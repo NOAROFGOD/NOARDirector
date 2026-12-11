@@ -449,9 +449,9 @@ export interface SfxCue { t: number; kind: SfxKind; gain: number }
 export interface AmbSeg { start: number; end: number; kind: AmbKind }
 
 const AMBIENCE: Record<string, AmbKind> = {
-  field_day: 'birds', field_dawn: 'birds', forest_day: 'birds', temple_yard_day: 'birds',
-  village_night: 'crickets', forest_night: 'crickets', river_dawn: 'water', river_night: 'water',
-  village_evening: 'wind', temple_yard_evening: 'wind', space_dark: 'space', lab_day: 'lab',
+  village_day: 'birds', temple_yard_day: 'birds', forest_day: 'birds', paddy_day: 'birds',
+  village_night: 'crickets', temple_yard_night: 'crickets', forest_night: 'crickets', paddy_night: 'crickets',
+  riverside_day: 'water', riverside_night: 'water', space_day: 'space', space_night: 'space', hospital_day: 'lab',
 }
 const PRIORITY: Record<SfxKind, number> = { whoosh: 5, hit: 4, bell: 3, chime: 3, sparkle: 2, pop: 1 }
 const GAIN: Record<SfxKind, number> = { whoosh: 0.8, hit: 0.9, bell: 0.6, chime: 0.6, sparkle: 0.5, pop: 0.55 }
@@ -469,10 +469,14 @@ export function planSfx(p: Production): { cues: SfxCue[]; ambience: AmbSeg[] } {
     if (sc !== cur) {
       cur = sc
       seen = new Set()
-      if (i > 0) add(t.start - 0.3, 'whoosh') // ตรงกับแผ่นกระดาษกวาดจอตอนตัดฉาก
+      if (i > 0 && !t.trans) add(t.start - 0.3, 'whoosh') // ตรงกับแผ่นกระดาษกวาดจอตอนตัดฉาก
       if (p.scenes[sc]?.bg.startsWith('temple')) add(t.start + 0.4, 'bell')
     }
     if (i === 0) add(0.15, 'chime')
+    // ทรานซิชัน เอฟเฟกต์ลุ้น และ HUD มีเสียงของตัวเอง
+    if (t.trans && t.trans !== 'fade') add(t.start + 0.05, t.trans === 'black' ? 'hit' : t.trans === 'white' ? 'sparkle' : 'whoosh')
+    if (t.fx?.some((f) => ['impact', 'shockwave', 'blackout', 'heartbeat'].includes(f))) add(t.start + 0.1, 'hit')
+    if (t.hud && !t.card) add(t.start + 0.2, t.hud.type === 'warning' ? 'hit' : t.hud.type === 'quest' || t.hud.type === 'place' ? 'chime' : 'pop')
     for (const m of t.items) if (PERSON.includes(m) && !seen.has(m)) { seen.add(m); add(t.start + 0.15, 'pop') }
     if (['shock', 'shout', 'angry'].includes(t.mood)) add(t.start + 0.08, 'hit')
     if (t.mood === 'wonder') add(t.start + 0.2, 'sparkle')

@@ -32,6 +32,20 @@ const HELD = {
   paper: (c, x, y) => { P(c, box(x - 22, y - 72, 64, 82, 4), '#fbf7ec'); [-54, -38, -22, -6].forEach((d) => line(c, [[x - 12, y + d], [x + 30, y + d]], '#8a94a0', 4)); },
 };
 
+// ขนาดของถือเทียบมือ (รัศมีมือ = 11): [ย่อ, จุดจับ x, จุดจับ y] จุดจับ = ตำแหน่งในรูปเดิมที่ให้อยู่กลางมือ
+const GRIP = {
+  spear: [0.62, 2, 0], sword: [0.5, -6, 12], staff: [0.62, 1, 0], torch: [0.55, 2, -8], scroll: [0.46, 6, -16], book: [0.44, -2, -12],
+  flask: [0.52, 6, -20], phone: [0.52, 8, -18], magnifier: [0.5, 7, -5], basket: [0.48, 8, -20], bowl: [0.5, 6, 4], flower: [0.55, 3, 6],
+  lantern: [0.52, 4, -2], flag: [0.55, 1, 0], telescope: [0.48, 18, -22], hammer: [0.55, 4, -4], coin: [0.48, 10, -6], apple: [0.5, 10, -4], paper: [0.46, -4, -10],
+};
+function drawHeld(g, id, x, y, t, skin) {
+  const [k, gx, gy] = GRIP[id] || [0.55, 0, 0];
+  g.save(); g.translate(x, y); g.scale(k, k); HELD[id](g, -gx, -gy, t); g.restore();
+  // นิ้วโอบทับของ ให้ดูจับอยู่จริง
+  vol(g, ell(x + 4, y + 3, 9, 4.6, -0.2), skin, x + 4, y + 3, 10);
+  vol(g, ell(x + 3, y - 5, 5, 3.4, 0.5), skin, x + 3, y - 5, 6);
+}
+
 // ---------- เครื่องแต่งกาย ----------
 const coatDeco = (color) => (c) => {
   [-1, 1].forEach((m) => vol(c, (g) => { g.moveTo(m * 8, -152); g.quadraticCurveTo(m * 44, -150, m * 48, -120); g.lineTo(m * 56, -20); g.lineTo(m * 12, -18); g.lineTo(m * 10, -108); g.closePath(); }, color, m * 30, -90, 80));
@@ -81,7 +95,7 @@ function drawPerson(c, t, base, p) {
   const o = { ...T, ...base, x: 0, y: 0, s: 1, face, t, seed: p.seed || 1, alpha: 1, ...mood, pose, sweat: !!mood.sweat };
   ['skin', 'shirt', 'pants', 'sash', 'hairColor'].forEach((k) => { if (p[k]) o[k] = p[k]; });
   if (p.talk && Math.sin(t * 19) > 0.1) o.mouth = o.mouth === 'open' ? 'smile' : 'open';
-  if (held && held !== 'none') { const item = HELD[held]; o.held = (g, x, y) => item(g, x, y, t); }
+  if (held && held !== 'none' && HELD[held]) o.held = (g, x, y) => drawHeld(g, held, x, y, t, o.gloveColor || o.skin);
   if (mood.tears) { const deco = o.headDeco; o.headDeco = (g) => { if (deco) deco(g, t); [[0, 16], [50, 14]].forEach(([x, y], i) => { const k = (t * 1.1 + i * 0.5) % 1; P(g, ell(x, y + k * 44, 7, 11), '#bfe8ff', { shadow: false }); }); }; }
   villager(c, o);
 }

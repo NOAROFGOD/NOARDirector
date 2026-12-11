@@ -1,5 +1,6 @@
 // แปลง Production JSON -> คำสั่งของเอนจินกระดาษตัด (public/engine) ไม่มีการเรียก AI
 import { splitCaption, type Production } from '../../shared/director'
+import { upgradeBg } from '../../shared/engine-catalog'
 
 export interface Catalog {
   models: { id: string; kind: string; solemn: boolean }[]
@@ -17,7 +18,7 @@ export function toEngine(p: Production, catalog: Catalog, simple = false) {
   const bgs = new Set(catalog.bgs.map((b) => b.id))
   const duration = p.meta?.duration > 0 ? p.meta.duration : 120
   const each = duration / Math.max(1, p.timeline.length)
-  let lastBg = 'field_day'
+  let lastBg = 'village_day'
   let lastScene = ''
   let seen = new Set<string>()
   const cuts: number[] = []
@@ -28,13 +29,14 @@ export function toEngine(p: Production, catalog: Catalog, simple = false) {
     const end = Number.isFinite(t.end) && t.end > start ? t.end : start + each
     times.push({ t0: start + 0.14, t1: Math.max(start + 0.7, end - 0.22) })
 
-    const bg = bgs.has(t.bg) ? t.bg : lastBg
+    const wanted = upgradeBg(t.bg)
+    const bg = bgs.has(wanted) ? wanted : lastBg
     lastBg = bg
     const key = `${t.scene}|${bg}`
     const newScene = key !== lastScene
     if (newScene) {
       seen = new Set()
-      if (i > 0) cuts.push(start)
+      if (i > 0 && !(t.trans && !simple)) cuts.push(start) // มีทรานซิชันแล้ว ไม่ซ้อนแผ่นกวาดเดิม
     }
     lastScene = key
 
@@ -47,6 +49,8 @@ export function toEngine(p: Production, catalog: Catalog, simple = false) {
     ).filter((m) => models.has(m)))]
     const people = ids.filter((m) => models.get(m)!.kind === 'person')
     const slots = SLOTS[people.length - 1]
+    // ท่า/ของถือที่ AI Director เลือกจากคลัง ใช้กับตัวละครหลัก (คนพูด ไม่งั้นคนแรก) ตัวอื่นใช้ท่าตามอารมณ์
+    const lead = people.includes(t.speaker) ? t.speaker : people[0]
 
     const items = ids.map((m) => {
       const info = models.get(m)!
@@ -59,19 +63,17 @@ export function toEngine(p: Production, catalog: Catalog, simple = false) {
       if (info.solemn && !['calm', 'smile', 'serene', 'pray', 'closed'].includes(mood)) mood = 'calm'
       let pose = POSE[mood] ?? (talk ? 'point' : 'stand')
       if (info.solemn) pose = mood === 'pray' ? 'wai' : 'calm'
+      else if (m === lead && t.pose) pose = t.pose
       const item: Record<string, unknown> = { m, mood, pose, talk }
+      if (m === lead && t.hold && !info.solemn) item.hold = t.hold
+      // ยืนประจำตำแหน่ง ไม่เดินเข้าออก ฉากใหม่ค่อยๆ ปรากฏ
       if (slots) item.at = slots[n]
-      if (first && newScene && slots) {
-        // เดินเข้าฉากจากขอบจอ
-        const left = n < people.length / 2
-        item.at = left ? 'far-left' : 'far-right'
-        item.to = slots[n]
-        item.flip = !left
-      } else if (first) item.in = 'rise'
+      if (first) item.in = 'fade'
+      if (item.pose === 'walk' || item.pose === 'run') item.pose = 'stand'
       if (first && talk) item.tag = p.characters?.find((c) => c.model === m)?.name
       return item
     })
-    return { ...base, items }
+    return { ...base, items, ...(t.fx?.length ? { fx: t.fx } : {}), ...(t.hud && !t.card ? { hud: t.hud } : {}), ...(t.trans ? { trans: t.trans } : {}) }
   })
 
   return {

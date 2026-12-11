@@ -2,6 +2,7 @@
 // ใช้ร่วมกันทั้ง Backend (functions/) และหน้าเว็บ (src/)
 import { characters as library, scenes } from '../src/data/mock'
 import { creativeDirectionBlock } from './creative-intelligence'
+import { ENGINE_BGS, ENGINE_MODELS, PACK_PLACES, upgradeBg } from './engine-catalog'
 
 export const MODEL = '@cf/google/gemma-4-26b-a4b-it' // Primary Creator (เขียนบท / แบ่งฉากบทของผู้ใช้)
 export const ASSISTANT_MODEL = '@cf/zai-org/glm-4.7-flash' // ผู้ช่วย: ถามรายละเอียดบท + เกลางานภาพ
@@ -23,13 +24,37 @@ export const MUSICS = ['auto', 'calm', 'mystery', 'tense', 'wonder', 'happy', 's
 export const VIEWS = ['wide', 'mid', 'close', 'face'] as const
 export const CAMS = ['still', 'push', 'pull', 'left', 'right', 'drift'] as const
 export const MOODS = ['calm', 'smile', 'happy', 'serene', 'pray', 'closed', 'sad', 'cry', 'worry', 'shock', 'angry', 'shout', 'tired', 'sly', 'wonder']
+// คลังท่า/ของถือ/เอฟเฟกต์ของเอนจิน (public/engine) — ต้องตรงกับ people.js และ fx.js (ตรวจด้วย scripts/test-vocab.ts)
+export const POSES = ['stand', 'walk', 'run', 'wai', 'kneel', 'sit', 'tired', 'cheer', 'point', 'carry', 'calm', 'halt', 'wave', 'think', 'hold', 'shock', 'plead', 'pull', 'fall', 'cling'] as const
+export const HELDS = ['spear', 'sword', 'staff', 'torch', 'scroll', 'book', 'flask', 'phone', 'magnifier', 'basket', 'bowl', 'flower', 'lantern', 'flag', 'telescope', 'hammer', 'coin', 'apple', 'paper'] as const
+export const SHOT_FX = ['rain', 'storm', 'snow', 'ash', 'confetti', 'petals', 'leaves', 'sparkle', 'fireflies', 'bubbles', 'smoke', 'embers', 'dust', 'meteors', 'stars', 'rays', 'speed', 'flash', 'shake', 'dark', 'night', 'warm', 'cold', 'memory', 'alert', 'tilt', 'motes', 'impact', 'heartbeat', 'electric', 'fireedge', 'goldedge', 'frost', 'shockwave', 'suspense', 'blackout', 'cinema'] as const
+// HUD บนจอและทรานซิชันของเอนจิน — ต้องตรงกับ public/engine/hud.js
+export const HUDS = ['quest', 'stat', 'warning', 'target', 'profile', 'place', 'countdown', 'notify', 'scan', 'rec'] as const
+export const TRANSITIONS = ['fade', 'black', 'white', 'iris', 'wipe', 'slide', 'zoom', 'glitch', 'blinds'] as const
+const HUD_NEEDS_TEXT: readonly string[] = ['quest', 'stat', 'profile', 'place', 'notify']
+export const HUD_HINT = 'quest=กล่องภารกิจ/เป้าหมาย stat=หลอดค่าพลัง/สถานะแบบเกม warning=แถบเตือนภัย target=กรอบล็อกเป้าตัวละคร profile=การ์ดแนะนำตัวละคร place=ป้ายหมุดสถานที่ countdown=วงจับเวลา notify=แจ้งเตือนมือถือ scan=เส้นสแกนวิเคราะห์ rec=กรอบกล้องบันทึก'
+export const TRANS_HINT = 'black=จอดำมืด(เวลาผ่านไป/เรื่องหนัก) white=จอขาววาบ(ตื่นรู้/ความทรงจำ) iris=วงกลมหุบเปิด wipe=กระดาษกวาด slide=ดันฉากซ้อนชั้น zoom=พุ่งทะลุ(ตื่นเต้น) glitch=ภาพกระตุก(เทคโนโลยี/ผิดปกติ) blinds=ม่านแถบ fade=ละลาย'
+// ความหมายสั้นๆ ที่ส่งให้ AI เลือกใช้ (ลดการเดา ประหยัด token)
+export const POSE_HINT = 'stand=ยืนเฉย walk=เดิน run=วิ่งหนี wai=ไหว้ kneel=คุกเข่า sit=นั่ง tired=ท้อ/ทรุด cheer=ดีใจชูมือ point=ชี้/อธิบาย carry=แบกของ calm=สงบ halt=ยกมือห้าม wave=โบกมือ think=ครุ่นคิด hold=ถือของ shock=ตกใจ plead=อ้อนวอน pull=ดึง/ลาก fall=ล้ม/ตก cling=เกาะ/กอด'
+export const FX_HINT = 'rain=ฝน storm=พายุ snow=หิมะ ash=เถ้า confetti=กระดาษโปรย petals=กลีบดอกไม้ leaves=ใบไม้ปลิว sparkle=ประกาย fireflies=หิ่งห้อย bubbles=ฟอง smoke=ควัน embers=สะเก็ดไฟ dust=ฝุ่นตลบ meteors=ดาวตก stars=ดาว rays=รัศมีแสง speed=เส้นความเร็ว flash=แสงวาบ shake=จอสั่น dark=มืดลง night=โทนกลางคืน warm=โทนอุ่น cold=โทนเย็น memory=ย้อนอดีต alert=ขอบแดงอันตราย tilt=เบลอขอบบนล่างแบบถ่ายจิ๋ว(ฉากเล่าเรื่องในร่ม) motes=ฝุ่นละอองลอยในแสง(บรรยากาศอึดอัด/เงียบ) impact=เส้นพุ่งขอบจอ(ตื่นเต้น) heartbeat=ขอบจอเต้นตามหัวใจ(ลุ้น) electric=สายฟ้าขอบจอ fireedge=ไฟลุกขอบจอ(เดือด) goldedge=ขอบทอง(ชัยชนะ) frost=น้ำแข็งเกาะขอบ shockwave=คลื่นกระแทก suspense=ความมืดบีบเข้า(ระทึก) blackout=จอมืดสนิทแล้วสว่าง cinema=แถบดำแบบหนัง'
 export const MODES = ['story', 'explainer', 'mix'] as const // AI เลือกเองตามหัวข้อ
 export const ENDINGS = ['twist', 'takeaway', 'cliffhanger', 'question'] as const
-const SOLEMN_MODELS = ['monk', 'monk_elder']
+const SOLEMN_MODELS = ['monk', 'monk_elder', 'novice', 'nun', 'white_robe']
 const SOLEMN_MOODS = ['calm', 'smile', 'serene', 'pray', 'closed']
-const BGS = scenes.map((s) => s.id)
-const ITEMS = library.map((c) => c.id)
-const PEOPLE = library.filter((c) => c.category === 'คน' || ['deva', 'ghost', 'yaksha'].includes(c.id)).map((c) => c.id)
+// คลังที่ AI เลือกได้ = คลังใน UI + ทุกอย่างที่เอนจินวาดได้จริง (เดิม AI เห็นแค่ราว 40 จาก 273 โมเดล)
+const BGS = [...new Set([...scenes.map((s) => s.id), ...ENGINE_BGS.map(([id]) => id)])]
+const ITEMS = [...new Set([...library.map((c) => c.id), ...ENGINE_MODELS.map(([id]) => id)])]
+const PEOPLE = [...new Set([
+  ...library.filter((c) => c.category === 'คน' || ['deva', 'ghost', 'yaksha'].includes(c.id)).map((c) => c.id),
+  ...ENGINE_MODELS.filter(([, , kind]) => kind === 'person').map(([id]) => id),
+])]
+const itemName = (id: string) => library.find((c) => c.id === id)?.name ?? ENGINE_MODELS.find(([m]) => m === id)?.[1] ?? id
+const bgName = (id: string) => scenes.find((s) => s.id === id)?.name ?? ENGINE_BGS.find(([b]) => b === id)?.[1] ?? id
+/** รายการให้ AI อ่าน: คนก่อน แล้วของ/สัตว์/ฉาก (id=ชื่อไทย) */
+const castList = () => [...PEOPLE.filter((id) => ITEMS.includes(id)), ...ITEMS.filter((id) => !PEOPLE.includes(id))].map((id) => `${id}=${itemName(id)}`).join(', ')
+// ฉากคู่สว่าง/มืดส่งเป็นชื่อฐานครั้งเดียว เพื่อประหยัด token
+const PACK_IDS = new Set(PACK_PLACES.flatMap(([k]) => [`${k}_day`, `${k}_night`]))
+const placeList = () => `${BGS.filter((id) => !PACK_IDS.has(id)).map((id) => `${id}=${bgName(id)}`).join(', ')}; ฉากคู่ (id ต้องต่อท้าย _day=สว่าง หรือ _night=มืด เช่น market_night): ${PACK_PLACES.map(([k, th]) => `${k}=${th}`).join(', ')}`
 
 export interface DirectorRequest {
   topic: string
@@ -62,6 +87,11 @@ export interface PlanShot {
   action?: string // บันทึกกำกับ (Renderer ยังไม่วาดสามช่องนี้โดยตรง)
   lighting?: string
   atmosphere?: string
+  pose?: (typeof POSES)[number] // ท่าของตัวละครหลักในช็อต (คนพูด หรือคนแรก)
+  hold?: (typeof HELDS)[number] // ของที่ตัวละครหลักถือ
+  fx?: (typeof SHOT_FX)[number][] // เอฟเฟกต์เต็มจอ ไม่เกิน 2
+  hud?: { type: (typeof HUDS)[number]; text?: string; value?: number } // HUD บนจอ 1 อย่างต่อช็อต
+  trans?: (typeof TRANSITIONS)[number] // ทรานซิชันเข้าช็อตนี้
 }
 export interface Plan {
   title: string
@@ -129,8 +159,8 @@ export function parseRequest(body: unknown): DirectorRequest {
 }
 
 export function buildMessages(req: DirectorRequest) {
-  const cast = library.map((c) => `${c.id}=${c.name}`).join(', ')
-  const places = scenes.map((s) => `${s.id}=${s.name}`).join(', ')
+  const cast = castList()
+  const places = placeList()
   return [
     {
       role: 'system',
@@ -156,7 +186,7 @@ ${creativeDirectionBlock(req)}
 - ภาพ (bg, items) ต้องตรงกับสิ่งที่กำลังพูดในช็อตนั้น ไม่ใช่ของประดับ ห้าม 3 ช็อตติดใช้ view และ cam เดิม
 - intent = ภาพช็อตนี้ต้องสื่ออะไรของบท วลีไทยสั้นไม่เกิน 40 ตัวอักษร เช่น "ต้นเงยหน้าเห็นฟ้าไร้ดวงจันทร์" ทุกช็อตต้องมี
 - key = คำสำคัญ 1 คำ คัดมาจาก say ตรงตัว
-- move = "left" หรือ "right" ให้ตัวละครเดินในช็อต (ราว 8-10 ช็อต) นอกนั้น "none" ตัวละครที่กำลังเดินทางไปทางเดียวกันให้คงทิศเดิมข้ามช็อต
+- move = "none" ทุกช็อต ตัวละครยืนประจำตำแหน่งในฉาก ไม่เดินข้ามจอ
 - cardTitle และ cardLines คือการ์ดข้อมูลบนจอ ใส่เฉพาะ 6-8 ช็อต (mode explainer/mix ใส่ได้มากกว่า story) ไม่เกิน 3 บรรทัด บรรทัดละไม่เกิน 24 ตัวอักษร การ์ดต้องสรุปสิ่งที่ say ช็อตนั้นพูด ตัวเลขบนการ์ดต้องเป็นตัวเลขที่ say พูดออกมาแล้ว หรือที่ผู้ใช้ให้มาเท่านั้น
 - speaker = "narrator" ทุกช็อต ไม่มีเสียงตัวละคร ผู้บรรยายคนเดียวเล่าทั้งเรื่อง ห้ามเขียนบทเป็นคำพูดของตัวละคร
 - characters ไม่เกิน 5 ตัว หนึ่งรหัสต่อหนึ่งตัวละคร ใช้ชื่อและบทบาทเดิมตลอดเรื่อง ห้ามสลับรหัสของตัวละครเดิมกลางเรื่อง ใน items ใช้รหัสเดียวกับ characters
@@ -238,6 +268,8 @@ export const visualSchema = (n: number) => ({
         properties: {
           n: { type: 'number' }, bg: en(BGS), items: { type: 'array', items: en(ITEMS), maxItems: 3 },
           view: en(VIEWS), cam: en(CAMS), mood: en(MOODS), move: en(['none', 'left', 'right']),
+          pose: en(['', ...POSES]), hold: en(['', ...HELDS]), fx: { type: 'array', items: en(SHOT_FX), maxItems: 2 },
+          hudType: en(['', ...HUDS]), hudText: str, hudValue: { type: 'number' }, trans: en(['', ...TRANSITIONS]),
           key: str, intent: str, cardTitle: str, cardLines: { type: 'array', items: str, maxItems: 3 },
         },
         required: ['n', 'bg', 'items', 'view', 'cam', 'mood', 'move', 'key', 'intent'],
@@ -261,8 +293,8 @@ export function buildVisualMessages(script: unknown, from: number, to: number, r
   const shots = (Array.isArray(r.shots) ? r.shots : []).filter(isObj)
   const total = shots.length
   const count = to - from + 1
-  const cast = library.map((c) => `${c.id}=${c.name}`).join(', ')
-  const places = scenes.map((s) => `${s.id}=${s.name}`).join(', ')
+  const cast = castList()
+  const places = placeList()
   const chars = (Array.isArray(r.characters) ? r.characters : []).filter(isObj)
     .map((c) => `${text(c.model, 30)}=${text(c.name, 40)}${text(c.role, 60) ? ` (${text(c.role, 60)})` : ''}`).join(', ') || 'ไม่มี'
   const cards = req.source === 'user' ? 0 : Math.max(1, Math.round((7 * count) / total))
@@ -277,11 +309,16 @@ export function buildVisualMessages(script: unknown, from: number, to: number, r
       content: `คุณคือผู้กำกับภาพหนังการ์ตูนกระดาษตัดแนวตั้ง 9:16 ได้รับ "บทที่เขียนเสร็จแล้ว" ทั้งเรื่อง หน้าที่คือจัดภาพของช็อต ${from} ถึง ${to} เท่านั้น (รวม ${count} ช็อต) ห้ามเขียนหรือแก้บท ตอบ JSON ตาม schema เท่านั้น ใส่ n ให้ตรงเลขช็อต
 - ภาพ (bg, items) ต้องตรงกับสิ่งที่กำลังพูดในช็อตนั้น ไม่ใช่ของประดับ ช็อตในฉาก (scene) เดียวกันใช้ bg เดียวกัน ช่วงเวลา (กลางวัน/กลางคืน) เปลี่ยนเมื่อบทบอกว่าเวลาผ่านไปเท่านั้น
 - คิดเป็น visual arc ตลอดเรื่อง: เปิดภาพชวนหยุดดู → ขยายโลก → เพิ่มเดิมพัน → จุดพีค → ภาพปิดจำได้; ถ้ามีหลายสถานที่/หลายแนวคิด ห้าม bg ใดกินเกิน 40% ให้ใช้ฉากที่ตรงเรื่องจาก catalog อย่างมีเหตุผล ไม่วนหมู่บ้าน/ทุ่ง/อวกาศโดยอัตโนมัติ
-- เลือก items เป็นสิ่งที่คนดูควรเห็นจริงในช็อตนั้น เช่น สวรรค์ใช้ bg heaven, โรงงานใช้ item factory/gear, อาหารใช้ apple, เมืองใช้ city_day/city_night, วิทยาศาสตร์ใช้ lab, ภัยพิบัติใช้ flood/volcano_land; ห้ามแทนสิ่งเฉพาะด้วย orb หรือคนยืนมองทุกครั้ง
+- เลือก items เป็นสิ่งที่คนดูควรเห็นจริงในช็อตนั้น เช่น สวรรค์ใช้ bg heaven_day, โรงงานใช้ item factory/gear, อาหารใช้ apple, เมืองใช้ city_street_day/city_street_night, วิทยาศาสตร์ใช้ hospital_day หรือ office_day, ภัยพิบัติใช้ swamp_night/canyon_night; ห้ามแทนสิ่งเฉพาะด้วย orb หรือคนยืนมองทุกครั้ง
 - items ไม่เกิน 3 ต่อช็อต ใช้รหัสเดียวกับตัวละครของเรื่อง ใช้ตัวละครเดิมตลอดเรื่อง ห้ามสลับรหัสของตัวละครเดิม
 - view/cam สลับให้ไม่ซ้ำกัน ห้าม 3 ช็อตติดใช้ view และ cam เดิม จุดเปลี่ยนอารมณ์ใช้ close/face
 - mood ต้องตรงกับเหตุการณ์ในบท พระสงฆ์ใช้อารมณ์สุภาพเท่านั้น (calm, smile, serene, pray, closed)
-- move = "left" หรือ "right" ให้ตัวละครเดินในช็อต (ในชุดนี้ราว ${walks} ช็อต) นอกนั้น "none" ตัวละครที่เดินทางไปทางเดียวกันให้คงทิศเดิม
+- move = "none" ทุกช็อต ตัวละครยืนประจำตำแหน่งในฉาก ไม่เดินข้ามจอ
+- pose = ท่าของตัวละครหลักในช็อต (คนพูด/คนแรกใน items) เลือกจากคลังให้ตรงสิ่งที่บทกำลังเล่า ห้ามใช้ท่าเดิมติดกัน 2 ช็อต ช็อตไม่มีคนใช้ \"\" · ท่า: ${POSE_HINT}
+- hold = ของที่ตัวละครหลักถือ ใส่เมื่อบทพูดถึงของนั้นจริง (ราวหนึ่งในสาม) นอกนั้น \"\" · ของ: ${HELDS.join(', ')}
+- fx = เอฟเฟกต์เต็มจอ ใส่เฉพาะช็อตที่เหตุการณ์ต้องการ (ราวหนึ่งในสี่ ไม่เกิน 2 อย่าง) ช็อตเล่าเรื่องในห้อง/อาคารใช้ tilt หรือ motes เพื่อให้ภาพมีมิติ ห้ามใช้ fx เดิมติดกันเกิน 2 ช็อต · เอฟเฟกต์: ${FX_HINT}
+- hudType = HUD บนจอ ใส่เฉพาะจังหวะที่ช่วยเล่าเรื่อง (ไม่เกินราวหนึ่งในห้าของช็อต ห้ามติดกัน) นอกนั้น \"\" · hudText ข้อความไทยสั้นไม่เกิน 24 ตัวอักษร · hudValue 1-100 ใส่เฉพาะเมื่อบทบอกตัวเลขนั้น นอกนั้น 0 · ช็อตที่มีการ์ดไม่ต้องใส่ HUD · HUD: ${HUD_HINT}
+- trans = ทรานซิชันเข้าช็อต ใส่เฉพาะช็อตแรกของฉากใหม่ นอกนั้น \"\" · ${TRANS_HINT}
 - key = คำสำคัญ 1 คำ คัดมาจาก say ของช็อตนั้นตรงตัว
 - intent = ภาพช็อตนี้ต้องสื่ออะไรของบท วลีไทยสั้นไม่เกิน 40 ตัวอักษร ทุกช็อตต้องมี
 - ${cardInstruction}
@@ -295,6 +332,21 @@ bg ที่ใช้ได้: ${places}`,
       content: `หัวข้อ: ${req.topic}${req.brief ? `\nข้อเท็จจริง/ข้อห้ามจากผู้ใช้: ${req.brief}` : ''}\nบททั้งเรื่อง ${total} ช็อต:\n${JSON.stringify(list)}\n\nจัดภาพช็อต ${from}-${to} ตอนนี้`,
     },
   ]
+}
+
+/** ท่า/ของถือ/เอฟเฟกต์ที่ AI เลือก: รับเฉพาะรหัสที่มีในคลัง ที่เหลือทิ้ง (ไม่แตะบทพูด) */
+function actFields(d: unknown): Pick<PlanShot, 'pose' | 'hold' | 'fx' | 'hud' | 'trans'> {
+  if (!isObj(d)) return {}
+  const pose = POSES.find((x) => x === d.pose)
+  const hold = HELDS.find((x) => x === d.hold)
+  const fx = [...new Set((Array.isArray(d.fx) ? d.fx : []).filter((x): x is (typeof SHOT_FX)[number] => SHOT_FX.includes(x as any)))].slice(0, 2)
+  const h: Record<string, unknown> = isObj(d.hud) ? d.hud : { type: d.hudType, text: d.hudText, value: d.hudValue }
+  const type = HUDS.find((x) => x === h.type)
+  const label = text(h.text, 24)
+  const value = typeof h.value === 'number' && h.value > 0 && h.value <= 100 ? Math.round(h.value) : undefined
+  const hud = type ? { type, ...(label ? { text: label } : {}), ...(value !== undefined ? { value } : {}) } : undefined
+  const trans = TRANSITIONS.find((x) => x === d.trans)
+  return { ...(pose ? { pose } : {}), ...(hold ? { hold } : {}), ...(fx.length ? { fx } : {}), ...(hud ? { hud } : {}), ...(trans ? { trans } : {}) }
 }
 
 /** ประกอบบท (ขั้น 1) กับภาพ (ขั้น 2) เป็นแผนเดียวกับที่ normalizePlan รับ ภาพชุดไหนล้มจะใช้ค่าเริ่มต้นเฉพาะช็อตนั้น */
@@ -374,24 +426,26 @@ export function assertNarrationIntact(plan: Pick<Plan, 'shots'>, p: Pick<Product
 
 /** ข้อความสั่ง Gemma: แก้เฉพาะงานภาพ ห้ามแตะบท */
 export function buildAssistantMessages(plan: Plan) {
-  const shots = plan.shots.map((s, i) => ({ n: i + 1, scene: s.scene, say: s.say, intent: s.intent, items: s.items, bg: s.bg, view: s.view, cam: s.cam, mood: s.mood, move: s.move, ...(s.card ? { card: true } : {}) }))
+  const shots = plan.shots.map((s, i) => ({ n: i + 1, scene: s.scene, say: s.say, intent: s.intent, items: s.items, bg: s.bg, view: s.view, cam: s.cam, mood: s.mood, move: s.move, pose: s.pose, hold: s.hold, fx: s.fx, hud: s.hud, trans: s.trans, ...(s.card ? { card: true } : {}) }))
   const cast = plan.characters.map((c) => `${c.model}=${c.name}${c.role ? ` (${c.role})` : ''}`).join(', ') || 'ไม่มี'
   return [
     {
       role: 'system',
       content: `คุณคือ NOAR Executive Creative Director + ผู้กำกับภาพ + นักเล่าเรื่อง TikTok ใช้กระบวนการคิดเชิงลึกแบบ GPT เพื่อรับผิดชอบภาพทุกเฟรม ไม่ใช่ผู้ช่วยแต่งคำสวยๆ แต่ต้องคิดแบบคนทำหนังที่รับผิดชอบภาพทุกเฟรม
 ห้ามเขียน/แก้/ตัด/สลับบทพูด ห้ามเพิ่มข้อเท็จจริงหรือเปลี่ยนตัวละคร แต่มีอิสระเต็มที่ในการยกระดับภาพ: เลือกฉาก วัตถุ มุมกล้อง การกระทำ แสง บรรยากาศ และจังหวะภาพให้ทรงพลัง
-ตอบ JSON เท่านั้น: {"shots":[{"n":1,"view":"","cam":"","mood":"","move":"","bg":"","items":[],"action":"","lighting":"","atmosphere":""}]} ครบทุกช็อต
+ตอบ JSON เท่านั้น: {"shots":[{"n":1,"view":"","cam":"","mood":"","move":"","bg":"","items":[],"hudType":"","hudText":"","trans":"","action":"","lighting":"","atmosphere":""}]} ครบทุกช็อต
 หลักคิดระดับผู้กำกับ (ต้องทำจริง ไม่ใช่แค่บอกว่าจะทำ):
 1) อ่านบททั้งเรื่องแล้วหาแก่น/ความขัดแย้ง/ภาพจำหลักของเรื่อง จากนั้นออกแบบ visual arc: เปิดด้วยภาพหยุดนิ้ว → ขยายโลก → เพิ่มเดิมพัน → ภาพหักมุม/จุดสูงสุด → ภาพปิดที่จำได้
 2) ทุกช็อตต้องมีภาพเฉพาะเจาะจงที่ถ่ายได้จริง ห้ามใช้คำกำกับซ้ำๆ เช่น ยืนมอง/นั่ง/หันหน้า เว้นแต่มีเหตุผลทางอารมณ์ และห้ามให้ตัวละครทำท่าเดิมติดกัน
 3) ความหลากหลายต้องเกิดจากสถานที่และสิ่งที่เห็นจริง ไม่ใช่เปลี่ยนแค่ชื่อ scene: ใช้ bg ให้เหมาะกับเนื้อหา เช่น อวกาศ ห้องทดลอง เมือง/หมู่บ้าน ป่า แม่น้ำ ลานวัด ทุ่ง ตามบริบท ห้ามยึด bg เดียวเกิน 40% เมื่อเรื่องมีหลายสถานที่/หลายแนวคิด แต่ต้องไม่ teleport โดยไร้เหตุผล
-4) เลือก items ให้สื่อประเด็นของ say โดยตรงทุกครั้ง เช่น พูดถึงโรงงานให้เลือก item factory/gear, พูดถึงอาหารให้เลือก apple, พูดถึงสวรรค์ให้เลือก bg heaven และออกแบบองค์ประกอบตัวละคร/แสงให้ชัด ไม่ใช้ลูกแก้วแทนทุกอย่าง ห้ามใส่วัตถุประดับที่ไม่เกี่ยวข้อง; เลือกจากรายการที่อนุญาตเท่านั้น
+4) เลือก items ให้สื่อประเด็นของ say โดยตรงทุกครั้ง เช่น พูดถึงโรงงานให้เลือก item factory/gear, พูดถึงอาหารให้เลือก apple, พูดถึงสวรรค์ให้เลือก bg heaven_day และออกแบบองค์ประกอบตัวละคร/แสงให้ชัด ไม่ใช้ลูกแก้วแทนทุกอย่าง ห้ามใส่วัตถุประดับที่ไม่เกี่ยวข้อง; เลือกจากรายการที่อนุญาตเท่านั้น
 5) วางองค์ประกอบภาพแนวตั้ง 9:16 แบบ TikTok: จุดสนใจหลักอยู่กลางเฟรม/ช่วงกลางบน เผื่อพื้นที่ UI ด้านล่างและด้านขวา ห้ามวางข้อความสำคัญใน safe area ที่ถูกบัง
 6) view/cam ต้องมีจังหวะ: wide เพื่อเปิดโลก, mid เพื่อเล่า action, close/face เพื่ออารมณ์, push/pull/drift เพื่อเน้นจุดเปลี่ยน; ห้าม 3 ช็อตติดใช้ชุดเดิม การ์ดต้อง wide/mid เท่านั้น
 7) mood ต้องตรงกับเหตุการณ์ พระสงฆ์สำรวม ทิศเดินต้องต่อเนื่อง
 - โหมดเรื่อง: ${plan.mode ?? 'mix'} / อารมณ์: ${plan.tone || 'ตามบท'} / ตอนจบ: ${plan.ending ?? 'question'} / ตัวละคร: ${cast}
-- bg ที่ใช้ได้: ${BGS.join(', ')} / items ที่ใช้ได้: ${ITEMS.join(', ')}
+- bg ที่ใช้ได้: ${placeList()} / items ที่ใช้ได้: ${castList()}
+- pose/hold/fx เลือกจากคลังเท่านั้น: ท่า ${POSE_HINT} / ของถือ ${HELDS.join(', ')} / เอฟเฟกต์ ${FX_HINT} ตัวละครหลักห้ามทำท่าเดิมติดกัน
+- hudType/hudText/hudValue/trans: คงของเดิมถ้าไม่จำเป็นต้องเปลี่ยน (กติกาเดียวกับคลังนี้) HUD: ${HUD_HINT} / ทรานซิชัน: ${TRANS_HINT}
 - action: ระบุ subject + action + visual consequence ให้เห็นภาพชัดในวลีเดียว / lighting, atmosphere: สั้นและมีเอกลักษณ์ ไม่ใช้คำกว้างซ้ำ
 - ถ้าการ์ด (card) อยู่ในช็อตนั้น ให้รักษาพื้นที่อ่านการ์ดด้วย wide/mid และกล้องนิ่ง/ช้า
 - ทุกช็อตต้องส่งภาพเรื่องไปข้างหน้า และต้องแยกกันได้แม้ปิดเสียงดู; ช็อตแรกเป็นฮุก ช็อตท้ายตอบ ending จริง
@@ -422,6 +476,7 @@ export function applyDirection(plan: Plan, raw: unknown) {
       move: pick(d?.move, ['none', 'left', 'right'] as const, s.move ?? 'none'),
       items: Array.isArray(d?.items) ? (d!.items as unknown[]).filter((x): x is string => typeof x === 'string' && ITEMS.includes(x)).slice(0, 3) : s.items,
       ...note('action'), ...note('lighting'), ...note('atmosphere'),
+      ...(d ? actFields(d) : {}),
     }
   })
   return { plan: { ...plan, shots }, applied }
@@ -526,7 +581,7 @@ export function normalizePlan(raw: unknown, minShots: number, facts = '', fromAi
     if (fromAi && seen.has(sayKey)) return void warnings.push(`ตัดช็อต ${i + 1} ที่บทซ้ำกับช็อตก่อนหน้า`)
     seen.add(sayKey)
     const prev = shots[shots.length - 1]
-    if (!BGS.includes(s.bg as string)) warnings.push(`ช็อต ${i + 1}: ฉากไม่รู้จัก ใช้ฉากแทน`)
+    if (!BGS.includes(upgradeBg(s.bg as string))) warnings.push(`ช็อต ${i + 1}: ฉากไม่รู้จัก ใช้ฉากแทน`)
     const list = Array.isArray(s.items) ? (s.items as unknown[]) : []
     const items = [...new Set(list.filter((x): x is string => ITEMS.includes(x as string)))].slice(0, 5)
     // AI CREATOR: ผู้บรรยายคนเดียว / USER SCRIPT: คงผู้พูดตามบท (ตัวละครที่มีในคลัง) ไม่งั้นเป็นผู้บรรยาย
@@ -538,14 +593,24 @@ export function normalizePlan(raw: unknown, minShots: number, facts = '', fromAi
       .filter((l) => backed(l, `ช็อต ${i + 1} การ์ด`))
     const cardTitle = text(card.title, 24)
     const note = (k: 'intent' | 'action' | 'lighting' | 'atmosphere') => (text(s[k], 60) ? { [k]: text(s[k], 60) } : {})
+    // HUD ต้องไม่แต่งข้อมูลเพิ่ม: ตัวเลขต้องมีในบท และโหมดบทผู้ใช้แสดงได้เฉพาะข้อความที่อยู่ในบทพูดของช็อตนั้น
+    const act = actFields(s)
+    if (act.hud) {
+      let { type, text: label, value } = act.hud
+      if (label && ((userScript && !say.replace(/[\s|]/g, '').includes(label.replace(/\s/g, ''))) || !backed(label, `ช็อต ${i + 1} HUD`))) label = undefined
+      if (value !== undefined && !numbersBacked(String(value), sources)) value = undefined
+      if (!label && HUD_NEEDS_TEXT.includes(type)) delete act.hud
+      else act.hud = { type, ...(label ? { text: label } : {}), ...(value !== undefined ? { value } : {}) }
+    }
     shots.push({
       ...(text(s.key, 20) && say.includes(text(s.key, 20)) ? { key: text(s.key, 20) } : {}),
       move: pick(s.move, ['none', 'left', 'right'] as const, 'none'),
       ...(lines.length ? { card: { title: cardTitle && backed(cardTitle, `ช็อต ${i + 1} หัวการ์ด`) ? cardTitle : '', lines } } : {}),
       ...note('intent'), ...note('action'), ...note('lighting'), ...note('atmosphere'),
+      ...act,
       sec: Number.isFinite(sec) ? Math.min(userScript ? 20 : 8, Math.max(userScript ? 1 : 2, sec)) : 4,
       scene: text(s.scene, 60) || prev?.scene || 'ฉากเปิด',
-      bg: BGS.includes(s.bg as string) ? (s.bg as string) : prev?.bg || 'field_day',
+      bg: BGS.includes(upgradeBg(s.bg as string)) ? upgradeBg(s.bg as string) : prev?.bg || 'village_day',
       items,
       view: pick(s.view, VIEWS, 'mid'),
       cam: pick(s.cam, CAMS, 'drift'),
@@ -563,7 +628,7 @@ export function normalizePlan(raw: unknown, minShots: number, facts = '', fromAi
   for (const s of shots)
     for (const m of s.items)
       if (PEOPLE.includes(m) && !cast.some((c) => c.model === m))
-        cast.push({ model: m, name: library.find((c) => c.id === m)!.name, role: '' })
+        cast.push({ model: m, name: itemName(m), role: '' })
 
   const title = text(raw.title, 80)
   if (!title) throw new DirectorError('invalid_plan', 'ไม่มีชื่อเรื่อง')
@@ -631,18 +696,16 @@ export function buildProduction(raw: unknown, req: DirectorRequest, minShots = M
       bg: t.bg,
       items: t.items.map((m) => {
         if (!PEOPLE.includes(m)) return m
-        // ตัวละครตัวแรกของช็อตเป็นคนเดิน; เข้าฉากใหม่ให้เดินเข้าจากข้างจอ
-        const lead = m === t.items.find((x) => PEOPLE.includes(x)) && !SOLEMN_MODELS.includes(m)
-        const motion = !lead ? {}
-          : t.move && t.move !== 'none' ? { to: t.move }
-          : i > 0 && t.scene !== timeline[i - 1].scene ? { in: i % 2 ? 'left' : 'right' } : {}
         const mood = SOLEMN_MODELS.includes(m) && !SOLEMN_MOODS.includes(t.mood) ? 'calm' : t.mood
         const item = `${m}:${mood}`
-        return m === t.speaker ? { m, mood, talk: true, tag: plan.characters.find((c) => c.model === m)?.name, ...motion }
-          : Object.keys(motion).length ? { m, mood: item.split(':')[1], ...motion } : item
+        return m === t.speaker ? { m, mood, talk: true, tag: plan.characters.find((c) => c.model === m)?.name }
+          : item
       }),
       view: t.view,
       cam: t.cam,
+      ...(t.fx?.length ? { fx: t.fx } : {}),
+      ...(t.hud && !t.card ? { hud: t.hud } : {}),
+      ...(t.trans ? { trans: t.trans } : {}),
     })),
   }
 
@@ -837,7 +900,7 @@ export function scriptSchema(count: number) {
 
 /** ข้อความสั่ง Gemma โหมดบทผู้ใช้: จัดภาพ/ตัวละคร/กล้อง/อารมณ์ อ้างช็อตด้วยเลข ไม่ส่งบทกลับ */
 export function buildScriptMessages(req: DirectorRequest, segs: ScriptSegment[]) {
-  const people = library.filter((c) => PEOPLE.includes(c.id)).map((c) => `${c.id}=${c.name}`).join(', ')
+  const people = PEOPLE.map((id) => `${id}=${itemName(id)}`).join(', ')
   const names = [...new Set(segs.map((s) => s.who).filter(Boolean))]
   return [
     {

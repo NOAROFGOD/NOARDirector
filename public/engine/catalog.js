@@ -5,6 +5,7 @@ window.CATALOG = {
     models: Object.values(MODELS).map((m) => ({ id: m.id, cat: m.cat, th: m.th, kind: m.kind || 'thing', slot: m.slot, solemn: !!m.solemn })),
     bgs: Object.values(BGS).map((b) => ({ id: b.id, cat: b.cat, th: b.th })),
     fx: Object.values(FX).map((f) => ({ id: f.id, th: f.th })),
+    huds: Object.values(HUDS).map((h) => ({ id: h.id, th: h.th })), trans: Object.values(TRANS).map((x) => ({ id: x.id, th: x.th })),
     moods: Object.keys(MOODS), poses: POSES, holds: Object.keys(HELD), slots: Object.keys(SLOTS),
     views: VIEWS, cams: CAMS, itemFx: ITEM_FX, enter: ENTER, sounds: SOUNDS, shotKeys: SHOT_KEYS, itemKeys: ITEM_KEYS,
   }),

@@ -29,3 +29,69 @@ fx('warm', 'ย้อมโทนอุ่น', (c) => { c.save(); c.globalCompo
 fx('cold', 'ย้อมโทนเย็น', (c) => { c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = '#3c8aff'; c.fillRect(0, 0, W, H); c.restore(); });
 fx('memory', 'ย้อนอดีต (สีซีเปีย)', (c) => { c.save(); c.globalCompositeOperation = 'saturation'; c.globalAlpha = 0.72; c.fillStyle = '#808080'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.65; c.fillStyle = '#e8c490'; c.fillRect(0, 0, W, H); c.restore(); c.fillStyle = rgrad(c, 540, 940, 420, 1150, ['rgba(255,240,205,0)', 'rgba(255,240,205,.75)']); c.fillRect(0, 0, W, H); }, { hits: [['shine', 0.05]] });
 fx('alert', 'ขอบแดงกะพริบ (อันตราย)', (c, t) => { const a = 0.35 + 0.35 * Math.max(0, Math.sin(t * 7)); c.fillStyle = rgrad(c, 540, 960, 420, 1150, ['rgba(220,20,10,0)', `rgba(230,24,12,${a})`]); c.fillRect(0, 0, W, H); }, { hits: [['alarm', 0.0]] });
+// ถ่ายจิ๋ว (tilt-shift) แบบในคลิปตัวอย่าง: ขอบบน/ล่างเบลอไล่ระดับ + ขอบมืดนุ่ม ให้ฉากในร่มดูมีมิติ
+fx('tilt', 'เบลอขอบบนล่างแบบถ่ายจิ๋ว', (c) => {
+  const cv = c.canvas;
+  [[0, 230, 8], [230, 400, 3.5], [1520, 1920, 8], [1380, 1520, 3.5]].forEach(([y0, y1, b]) => {
+    c.save(); c.beginPath(); c.rect(0, y0, W, y1 - y0); c.clip(); c.filter = `blur(${b}px)`; c.drawImage(cv, 0, 0, W, H); c.restore();
+  });
+  c.fillStyle = rgrad(c, 540, 930, 480, 1250, ['rgba(24,14,8,0)', 'rgba(24,14,8,.38)']); c.fillRect(0, 0, W, H);
+});
+// ฝุ่นละอองเล็กๆ ลอยช้าในแสง ใช้กับช็อตเงียบ/อึดอัด
+fx('motes', 'ฝุ่นละอองลอยในแสง', (c, t) => {
+  c.save(); c.globalCompositeOperation = 'screen';
+  falling(c, t, 46, 91, 24, 34, (R) => { const r = 1.6 + R() * 3.4; glow(c, 0, 0, r * 4, 'rgba(255,236,190,.26)'); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = `rgba(255,246,220,${0.35 + R() * 0.4})`; c.fill(); });
+  c.restore();
+});
+
+// ---------- เอฟเฟกต์ขอบจอ (ตื่นเต้น/ลุ้น) และจอมืด ----------
+function edgeShade(c, rgb, a, inner = 430) { c.fillStyle = rgrad(c, 540, 960, inner, 1150, [`rgba(${rgb},0)`, `rgba(${rgb},${a})`]); c.fillRect(0, 0, W, H); }
+fx('impact', 'เส้นพุ่งขอบจอแบบมังงะ (ตื่นเต้น)', (c, t) => {
+  const R = rng(Math.floor(t * 16) + 19);
+  edgeShade(c, '10,6,12', 0.35, 520); c.save(); c.translate(540, 900);
+  for (let i = 0; i < 80; i++) { const a = R() * TAU, r0 = 1 + R() * 0.28, w = 0.006 + R() * 0.016, p = (ang, k) => [Math.cos(ang) * 440 * k, Math.sin(ang) * 790 * k]; P(c, poly([p(a, r0), p(a - w, 2.3), p(a + w, 2.3)]), i % 4 ? 'rgba(18,10,16,.85)' : 'rgba(255,255,255,.85)'); }
+  c.restore();
+}, { hits: [['whoosh', 0.0], ['boom', 0.1]] });
+fx('heartbeat', 'ขอบจอเต้นตามหัวใจ (ลุ้น)', (c, t) => {
+  const p = t % 1.1, beat = Math.max(Math.exp(-p * 9), 0.7 * Math.exp(-Math.abs(p - 0.28) * 14));
+  edgeShade(c, '90,0,8', 0.35 + 0.5 * beat, 360 - 60 * beat);
+}, { hits: [['heart', 0.05], ['heart', 1.15], ['heart', 2.25]] });
+fx('electric', 'สายฟ้าแลบรอบขอบจอ', (c, t) => {
+  const R = rng(Math.floor(t * 12) + 5);
+  c.save(); c.globalCompositeOperation = 'screen';
+  for (let side = 0; side < 4; side++) for (let k = 0; k < 2; k++) {
+    const vert = side < 2, len = vert ? H : W, base = side === 0 || side === 2 ? 26 : (vert ? W : H) - 26, from = R() * len * 0.6, pts = [];
+    for (let i = 0; i <= 8; i++) { const along = from + i * len * 0.05, off = base + (R() - 0.5) * 80; pts.push(vert ? [off, along] : [along, off]); }
+    line(c, pts, 'rgba(80,170,255,.45)', 18); line(c, pts, '#eaf8ff', 5);
+  }
+  c.restore(); edgeShade(c, '30,100,255', 0.3, 520);
+}, { hits: [['laser', 0.0]] });
+fx('fireedge', 'ไฟลุกขอบจอ (เดือด/โกรธ)', (c, t) => {
+  edgeShade(c, '255,80,0', 0.42, 480);
+  for (let i = 0; i < 9; i++) flame(c, 30 + i * 128, H + 20, 1.5 + (i % 3) * 0.45, t + i * 0.7);
+  [-1, 1].forEach((m) => { for (let i = 0; i < 4; i++) flame(c, m < 0 ? 6 : W - 6, 1800 - i * 260, 1.1 - i * 0.17, t + i * 1.3 + m); });
+}, { amb: 'fire', hits: [['fire', 0.0]] });
+fx('goldedge', 'ขอบทองเรืองรอง (ชัยชนะ/ศักดิ์สิทธิ์)', (c, t) => {
+  c.save(); c.globalCompositeOperation = 'screen'; edgeShade(c, '255,196,40', 0.6 + 0.15 * Math.sin(t * 3), 420); c.restore();
+  [0, 1].forEach((m) => twinkle(c, t, 41 + m, 16, m ? W - 200 : 20, 120, 180, 1650, 26));
+}, { hits: [['shine', 0.05]] });
+fx('frost', 'เกล็ดน้ำแข็งเกาะขอบจอ', (c, t, age) => {
+  const grow = easeOut(clamp(age / 1.2)), R = rng(57);
+  edgeShade(c, '190,230,255', 0.62 * grow, 460);
+  for (let i = 0; i < 70; i++) { const vert = R() > 0.4, x = vert ? (R() > 0.5 ? 0 : W) : R() * W, y = vert ? R() * H : (R() > 0.5 ? 0 : H), a = Math.atan2(960 - y, 540 - x) + (R() - 0.5) * 1.2, L = (50 + R() * 150) * grow; line(c, [[x, y], [x + Math.cos(a) * L, y + Math.sin(a) * L]], 'rgba(235,250,255,.8)', 4); [0.45, 0.7].forEach((k) => [-0.8, 0.8].forEach((s) => line(c, [[x + Math.cos(a) * L * k, y + Math.sin(a) * L * k], [x + Math.cos(a) * L * k + Math.cos(a + s) * L * 0.25, y + Math.sin(a) * L * k + Math.sin(a + s) * L * 0.25]], 'rgba(235,250,255,.65)', 2.5))); }
+}, { amb: 'wind', hits: [['shine', 0.1]] });
+fx('shockwave', 'คลื่นกระแทกจากกลางจอ', (c, t, age) => {
+  [0, 0.16, 0.34].forEach((d, i) => { const k = clamp((age - d) / 0.7); if (k <= 0 || k >= 1) return; c.beginPath(); c.arc(540, 900, 60 + easeOut(k) * 1150, 0, TAU); c.strokeStyle = `rgba(255,250,230,${(1 - k) * 0.85})`; c.lineWidth = (70 - i * 18) * (1 - k) + 4; c.stroke(); });
+}, { hits: [['boom', 0.0]] });
+fx('suspense', 'ความมืดบีบเข้าจากขอบ (ระทึก)', (c, t, age) => {
+  const k = ease(clamp(age / 2.2));
+  edgeShade(c, '0,0,0', 0.7 + 0.28 * k, 520 - 340 * k);
+}, { hits: [['riser', 0.0]] });
+fx('blackout', 'จอมืดสนิทแล้วค่อยสว่าง', (c, t, age) => {
+  const a = age < 0.45 ? 1 : 1 - ease((age - 0.45) / 0.7);
+  if (a > 0) { c.globalAlpha = a; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+}, { hits: [['thud', 0.0]] });
+fx('cinema', 'แถบดำบนล่างแบบหนัง', (c, t, age) => {
+  const h = 170 * easeOut(clamp(age / 0.5));
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, h); c.fillRect(0, H - h, W, h);
+});

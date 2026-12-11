@@ -14,7 +14,9 @@
     "test:audio": "tsx scripts/test-audio.ts && tsx scripts/test-engine.ts",
     "test:render": "tsx scripts/test-render.ts",
     "test:director": "tsx scripts/test-director.ts && tsx scripts/test-modes.ts",
-    "test:admin": "tsx scripts/test-auth.ts && tsx scripts/test-admin.ts"
+    "test:admin": "tsx scripts/test-auth.ts && tsx scripts/test-admin.ts",
+    "test:vocab": "tsx scripts/test-vocab.ts",
+    "test:hud": "tsx scripts/test-hud.ts"
   },
   "dependencies": {
     "lucide-react": "^0.460.0",

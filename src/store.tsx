@@ -44,7 +44,7 @@ export function DraftProvider({ children }: { children: ReactNode }) {
       const next: Shot = {
         id: 's' + Date.now(),
         say: 'ข้อความใหม่ | แก้ไขได้ที่นี่',
-        bg: last ? last.bg : 'field_day',
+        bg: last ? last.bg : 'village_day',
         items: [],
         view: 'mid',
         cam: 'still',

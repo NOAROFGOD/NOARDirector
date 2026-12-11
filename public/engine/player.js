@@ -2,6 +2,7 @@
 // อ่าน story.json แล้วจัดฉาก กล้อง ป้าย คำบรรยาย  ช่องต่อกับ scripts อยู่ที่ window.OP
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const buf = canvas(W, H), bx = buf.getContext('2d');
+const prevBuf = canvas(W, H), px = prevBuf.getContext('2d');
 const FADE = 0.2, CAP_Y = 1435;
 let STORY = null, SHOTS = [], CAPS = [], DUR = 0;
 
@@ -21,9 +22,9 @@ const CAMS = ['drift', 'push', 'pull', 'left', 'right', 'up', 'down', 'still', '
 const ITEM_FX = ['glow', 'aura', 'sparkle', 'shake', 'float', 'spin', 'pulse', 'silhouette', 'ghost', 'dim', 'smoke', 'dust', 'ripples', 'splash', 'fire'];
 const ENTER = ['pop', 'rise', 'left', 'right', 'fade', 'drop'];
 const SOUNDS = ['chime', 'shine', 'whoosh', 'water', 'splash', 'creak', 'snap', 'thud', 'pop', 'bubble', 'chalk', 'thunder', 'boom', 'rumble', 'alarm', 'tick', 'heart', 'drum', 'gong', 'magic', 'riser', 'rocket', 'bird', 'rooster', 'roar', 'laser', 'coin', 'wind', 'fire', 'rain'];
-const SHOT_KEYS = ['key', 'say', 'tts', 'bg', 'items', 'keep', 'same', 'view', 'focus', 'cam', 'title', 'label', 'date', 'big', 'card', 'number', 'bars', 'versus', 'timeline', 'map', 'stamp', 'bubble', 'fx', 'sfx', 'fg', 'light', 'cut', 'music', 'pause', 'amb', 'note'];
+const SHOT_KEYS = ['key', 'say', 'tts', 'bg', 'items', 'keep', 'same', 'view', 'focus', 'cam', 'title', 'label', 'date', 'big', 'card', 'number', 'bars', 'versus', 'timeline', 'map', 'stamp', 'bubble', 'fx', 'sfx', 'fg', 'light', 'cut', 'music', 'pause', 'amb', 'note', 'hud', 'trans'];
 const ITEM_KEYS = ['m', 'mood', 'pose', 'hold', 'at', 's', 'dx', 'dy', 'flip', 'z', 'in', 'on', 'delay', 'to', 'tag', 'fx', 'alpha', 'talk', 'text', 'level', 'color', 'speed', 'tilt', 'skin', 'shirt', 'pants', 'sash', 'hairColor', 'name', 'rot'];
-const TOP_KEYS = ['title', 'brand', 'music', 'sfx', 'shots', 'cover', 'post', 'voice', 'captionY', 'note', 'amb'];
+const TOP_KEYS = ['title', 'brand', 'music', 'sfx', 'shots', 'cover', 'post', 'voice', 'captionY', 'note', 'amb', 'flat'];
 
 const MUSIC = ['auto', 'calm', 'mystery', 'tense', 'wonder', 'happy', 'sad', 'epic', 'none'];
 const visibleLen = (s) => [...String(s || '').replace(/[\s|]/g, '')].filter((ch) => !/[ัิ-ฺ็-๎]/.test(ch)).length;
@@ -101,6 +102,8 @@ function compile(story, timeline) {
     [].concat(s.sfx || []).forEach((q) => { const n = String(q).split('@')[0]; if (!SOUNDS.includes(n)) errors.push(`${where}: ไม่มีเสียง "${n}" ใกล้เคียง: ${nearest(n, SOUNDS).join(', ')}`); });
     const chunks = String(s.say || '').split('|').map((x) => x.trim()).filter(Boolean);
     chunks.forEach((x) => { if (visibleLen(x) > 22) warnings.push(`${where}: คำบรรยายท่อน "${x}" ยาวไป ใส่ | แบ่งเพิ่ม`); });
+    [].concat(s.hud || []).forEach((h) => { if (!h || !HUDS[h.type]) errors.push(`${where}: ไม่มี HUD "${h && h.type}" ใช้ได้: ${Object.keys(HUDS).join(', ')}`); });
+    if (s.trans && !TRANS[s.trans]) errors.push(`${where}: ไม่มีทรานซิชัน "${s.trans}" ใช้ได้: ${Object.keys(TRANS).join(', ')}`);
     let focus = null;
     if (s.focus !== undefined) { focus = typeof s.focus === 'number' ? items[s.focus - 1] : items.find((it) => it.m === s.focus); if (!focus) errors.push(`${where}: "focus" ${s.focus} ไม่ตรงกับของในช็อตนี้`); }
     focus = focus || items.find((it) => MODELS[it.m].kind === 'person') || items.find((it) => !it.at.startsWith('sky')) || items[0] || null;
@@ -140,7 +143,10 @@ function compile(story, timeline) {
       it.appear = it.on ? (s.spans[Math.min(s.spans.length, it.on) - 1] || [s.start])[0] : s.start + (it.delay || 0);
       if (it.on && it.delay) it.appear += it.delay;
       const panel_ = !!(s.card || s.bars || s.timeline || s.number);
-      it.pos = place(it, m, it.at, panel_); if (it.to) it.dest = place(it, m, it.to, panel_);
+      it.pos = place(it, m, it.at, panel_);
+      // ตัวละครอยู่กับที่ ไม่เดินข้ามจอ และไม่สไลด์เข้าจากขอบ
+      if (m.kind === 'person') { if (it.in === 'left' || it.in === 'right') it.in = 'fade'; if (it.pose === 'walk' || it.pose === 'run') it.pose = 'stand'; }
+      else if (it.to) it.dest = place(it, m, it.to, panel_);
     });
   });
   return { errors, warnings, shots, caps, total };
@@ -229,7 +235,14 @@ function drawItem(c, sh, it, t, order) {
     g.translate(ox, oy); g.scale(s * (it.flip && m.kind !== 'person' ? -1 : 1), s);
     m.draw(g, t, opts); g.restore();
   };
-  if (has('silhouette')) C5.layer(c, paint, 1, '#170a12', 0.93); else if (has('dim')) C5.layer(c, paint, 1, '#0a1024', 0.55); else paint(c);
+  if (has('silhouette')) C5.layer(c, paint, 1, '#170a12', 0.93); else if (has('dim')) C5.layer(c, paint, 1, '#0a1024', 0.55);
+  else if (STORY.flat || has('glow')) paint(c);
+  else {
+    // กรอบเผื่อของถือ/ท่าทางที่ยื่นออกนอกตัว
+    const grow = Math.max(1, scale) * (rot || has('spin') || (it.in === 'pop') ? 1.35 : 1), mx = bw * 0.45 * grow + 40, my = bh * 0.3 * grow + 40;
+    const ground = m.anchor !== 'center' && !it.at.startsWith('sky') && !it.at.startsWith('air') && !rot && !has('spin') && !it.in;
+    D25.item(c, paint, [midX - bw / 2 - mx, midY - bh / 2 - my, midX + bw / 2 + mx, midY + bh / 2 + my], ground ? b[3] + oy - it.pos.oy : null, alpha);
+  }
   const base = b[3] + oy - it.pos.oy;
   if (has('sparkle')) twinkle(c, t, order + 31, 9, midX - bw * 0.65, midY - bh * 0.62, bw * 1.3, bh * 1.1, 28);
   if (has('smoke')) C4.smoke(c, midX, base, t, 0.8, 14, bw * 0.9, order + 3);
@@ -375,10 +388,7 @@ function mapLayer(c, sh, t) {
 // ---------- ประกอบภาพ ----------
 const grain = canvas(W, H);
 (() => {
-  const g = grain.getContext('2d'), tile = canvas(256, 256), tg = tile.getContext('2d'), img = tg.createImageData(256, 256), R = rng(123);
-  for (let i = 0; i < img.data.length; i += 4) { const v = R() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 15; }
-  tg.putImageData(img, 0, 0); g.fillStyle = g.createPattern(tile, 'repeat'); g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 2200; i++) { const x = R() * W, y = R() * H, a = R() * TAU; line(g, [[x, y], [x + Math.cos(a) * 14, y + Math.sin(a) * 14]], `rgba(${R() > 0.5 ? '255,245,225' : '60,35,20'},.06)`, 1.4); }
+  const g = grain.getContext('2d');
   const v = g.createRadialGradient(W / 2, H * 0.45, H * 0.28, W / 2, H * 0.5, H * 0.66); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(20,8,4,.4)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
 })();
 
@@ -386,18 +396,24 @@ function scene(c, i, t, clean = false) {
   const sh = SHOTS[i], back_ = BGS[sh.bg], m = camera(sh, t), age = t - sh.start;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
   // ฉากหลังขยับตามกล้องน้อยกว่าของข้างหน้า ให้ดูมีระยะ
-  c.save(); const D = sh.map ? 1 : 0.78, bz = 1 + (m.z - 1) * D;
+  c.save(); const D = 1, /* ฉากกับตัวละครขยับเท่ากัน เท้าไม่ไถล */ bz = 1 + (m.z - 1) * D;
   c.translate(540 + (m.ax - 540) * D, 960 + (m.ay - 960) * D); c.scale(bz, bz); c.translate(-(540 + (m.fx - 540) * D), -(960 + (m.fy - 960) * D));
-  back_.draw(c, t); mapLayer(c, sh, t); c.restore();
+  const sway = 0; // ไม่แกว่งชั้นภาพ ตัวละครจึงยืนติดพื้นฉาก
+  c.translate(-sway * 0.55, 0);
+  if (!STORY.flat && !sh.map && (sh.view === 'close' || sh.view === 'face')) D25.soft(c, (g) => back_.draw(g, t)); else back_.draw(c, t);
+  mapLayer(c, sh, t); c.restore();
   sh.fxs.forEach((f) => { if (FX[f].under) FX[f].draw(c, t, age); });
   c.save(); c.translate(m.ax, m.ay); c.scale(m.z, m.z); c.translate(-m.fx, -m.fy);
   const depth = (it) => it.z ?? (it.at.startsWith('sky') ? -2000 + it.pos.y : it.at.startsWith('air') && MODELS[it.m].kind !== 'person' ? 1195 : it.pos.y);
-  sh.items.map((it, k) => [it, k]).sort((a, b) => depth(a[0]) - depth(b[0])).forEach(([it, k]) => drawItem(c, sh, it, t, k + 1));
+  sh.items.map((it, k) => [it, k]).sort((a, b) => depth(a[0]) - depth(b[0])).forEach(([it, k]) => { c.save(); c.translate(sway * D25.factor(it.pos.y) / m.z, 0); drawItem(c, sh, it, t, k + 1); c.restore(); });
   c.restore();
   const light = sh.light ?? back_.light; if (light) lightShafts(c, t, '255,238,190', +light);
-  const fg = sh.fg ?? back_.fg; if (fg && sh.view !== 'face') foreground(c, typeof fg === 'string' ? fg : 'day', t);
+  const fg = sh.fg ?? back_.fg; if (fg && sh.view !== 'face') {
+    c.save(); if (sway) { c.translate(540 + sway * 1.7, 960); c.scale(1.07, 1.07); c.translate(-540, -960); }
+    typeof fg === 'function' ? fg(c, t) : foreground(c, typeof fg === 'string' ? fg : 'day', t); c.restore();
+  }
   sh.fxs.forEach((f) => { if (!FX[f].under) { c.save(); FX[f].draw(c, t, age); c.restore(); } });
-  if (!clean) { c.save(); overlays(c, sh, t, m); c.restore(); }
+  if (!clean) { c.save(); overlays(c, sh, t, m); c.restore(); c.save(); drawHuds(c, sh, t, m, toScreen); c.restore(); }
 }
 
 function captions(c, t) {
@@ -416,7 +432,14 @@ function draw(t) {
   t = clamp(t, 0, DUR - 0.001);
   let i = 0; while (i + 1 < SHOTS.length && t >= SHOTS[i + 1].start) i++;
   const since = t - SHOTS[i].start;
-  if (i > 0 && since < FADE && !SHOTS[i].cut) {
+  const tr = TRANS[SHOTS[i].trans], trDur = tr ? Math.min(tr.dur, (SHOTS[i].end - SHOTS[i].start) * 0.6) : 0;
+  if (tr && since < trDur) {
+    // ช็อตแรกเปิดจากจอดำ
+    if (i > 0) scene(px, i - 1, t); else { px.setTransform(1, 0, 0, 1, 0, 0); px.globalAlpha = 1; px.fillStyle = '#000'; px.fillRect(0, 0, W, H); }
+    scene(bx, i, t);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
+    ctx.save(); tr.draw(ctx, prevBuf, buf, clamp(since / trDur)); ctx.restore();
+  } else if (!tr && i > 0 && since < FADE && !SHOTS[i].cut) {
     scene(ctx, i - 1, t); scene(bx, i, t);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = ease(since / FADE); ctx.drawImage(buf, 0, 0); ctx.globalAlpha = 1;
   } else scene(ctx, i, t);
@@ -477,7 +500,7 @@ function sheet(first, count, cols = 6) {
 }
 // ลายเซ็นของช่วงภาพ ใช้ดูว่าท่อนวิดีโอเดิมยังใช้ได้ไหม
 function signature(a, b) {
-  const used = SHOTS.filter((s, i) => s.start < b + FADE && s.end > a - FADE);
+  const used = SHOTS.filter((s, i) => s.start < b + 1 && s.end > a - 1);
   return JSON.stringify([used, CAPS.filter((x) => x.s < b && x.e > a), STORY.brand || '', STORY.captionY || 0]);
 }
 
@@ -488,7 +511,9 @@ function cueList() {
     const add = (k, t, gain = 1) => cues.push({ k, t: +clamp(t, 0, DUR - 0.05).toFixed(3), gain });
     const auto = STORY.sfx !== false && sh.sfx === undefined;
     if (auto) {
-      if (i > 0 && sh.bg !== SHOTS[i - 1].bg) add('whoosh', sh.start - 0.12, 0.8);
+      if (TRANS[sh.trans]) { if (TRANS[sh.trans].sound) add(TRANS[sh.trans].sound, sh.start + 0.05, 0.8); }
+      else if (i > 0 && sh.bg !== SHOTS[i - 1].bg) add('whoosh', sh.start - 0.12, 0.8);
+      [].concat(sh.hud || []).slice(0, 2).forEach((h, k) => { if (HUDS[h.type]) add(HUDS[h.type].sound, sh.start + 0.2 + k * 0.35, 0.7); });
       if (sh.label) add('chime', appearAt(sh, sh.label), 0.8);
       ['big', 'card', 'bars', 'versus', 'date', 'bubble', 'timeline', 'title'].forEach((k) => { if (sh[k]) add('pop', appearAt(sh, sh[k]), 0.9); });
       if (sh.number) { add('riser', appearAt(sh, sh.number), 0.7); add('chime', appearAt(sh, sh.number) + (sh.number.dur || 1.5), 0.9); }
@@ -498,7 +523,7 @@ function cueList() {
       sh.fxs.forEach((f) => (FX[f].hits || []).forEach(([k, d]) => { if (sh.start + d < sh.end) add(k, sh.start + d); }));
     }
     [].concat(sh.sfx || []).forEach((q) => { const [k, when] = String(q).split('@'); let t = sh.start + 0.1; if (when) t = when.startsWith('end') ? sh.end + parseFloat(when.slice(3) || '0') : sh.start + parseFloat(when); add(k, t); });
-    const beds = new Set([sh.amb, ...sh.fxs.map((f) => FX[f].amb), /^sea_|^deck_|^river_|flood/.test(sh.bg) ? 'water' : null, /^underwater/.test(sh.bg) ? 'water' : null, /(forest|field|village|paddy|temple_yard)_night/.test(sh.bg) ? 'night' : null, sh.bg === 'space' || sh.bg.endsWith('_surface') ? 'space' : null].filter((x) => x && x !== 'none'));
+    const beds = new Set([sh.amb, ...sh.fxs.map((f) => FX[f].amb), /^(riverside|beach|waterfall|harbor|swamp|island|floating_market)_/.test(sh.bg) ? 'water' : null, /^underwater/.test(sh.bg) ? 'water' : null, /(forest|flower_field|village|paddy|temple_yard)_night/.test(sh.bg) ? 'night' : null, /^space_/.test(sh.bg) ? 'space' : null].filter((x) => x && x !== 'none'));
     if (STORY.amb !== 'none' && sh.amb !== 'none') beds.forEach((k) => { const last = amb.find((a) => a.k === k && Math.abs(a.t + a.d - sh.start) < 0.05); if (last) last.d = +(sh.end - last.t).toFixed(3); else amb.push({ k, t: +sh.start.toFixed(3), d: +(sh.end - sh.start).toFixed(3) }); });
   });
   return { cues, amb };

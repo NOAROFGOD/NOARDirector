@@ -18,18 +18,9 @@ function shade(hex, k) {
 // ---------- พื้นฐานกระดาษ ----------
 // เงานุ่มใต้ชิ้นกระดาษ + ขอบรับแสงและขอบเงา ให้ดูเป็นชั้นมีความหนา
 function P(c, path, fill, o = {}) {
-  const { shadow = true, sx = 5, sy = 9, sa = 0.2, stroke, lw = 3, edge = shadow } = o;
-  const m = c.getTransform(), k = Math.hypot(m.a, m.b);
-  c.save();
-  if (shadow) { c.shadowColor = `rgba(30,10,4,${Math.min(0.6, sa * 2)})`; c.shadowBlur = 14 * k; c.shadowOffsetX = sx * k * 0.9; c.shadowOffsetY = sy * k * 0.9; }
-  c.beginPath(); path(c); c.fillStyle = fill; c.fill(); c.restore();
-  if (edge) {
-    const dir = m.a < 0 ? -1 : 1;
-    c.save(); c.beginPath(); path(c); c.clip(); c.lineJoin = 'round';
-    c.translate(3 * dir, 4); c.beginPath(); path(c); c.strokeStyle = 'rgba(255,240,205,.34)'; c.lineWidth = 4.5; c.stroke();
-    c.translate(-9 * dir, -13); c.beginPath(); path(c); c.strokeStyle = 'rgba(45,14,2,.16)'; c.lineWidth = 13; c.stroke(); c.restore();
-  }
-  if (stroke) { c.beginPath(); path(c); c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+  const { stroke, lw = 3 } = o;
+  c.beginPath(); path(c); c.fillStyle = fill; c.fill();
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
 }
 const ell = (x, y, rx, ry, rot = 0) => (c) => { c.moveTo(x + Math.cos(rot) * Math.max(0.1, rx), y + Math.sin(rot) * Math.max(0.1, rx)); c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, TAU); };
 const box = (x, y, w, h, r = 0) => (c) => c.roundRect(x, y, w, h, r);
@@ -44,7 +35,13 @@ function lgrad(c, x0, y0, x1, y1, stops) { const g = c.createLinearGradient(x0, 
 const vgrad = (c, y0, y1, stops) => lgrad(c, 0, y0, 0, y1, stops);
 function rgrad(c, x, y, r0, r1, stops) { const g = c.createRadialGradient(x, y, r0, x, y, r1); stops.forEach((s, i) => (Array.isArray(s) ? g.addColorStop(s[0], s[1]) : g.addColorStop(i / (stops.length - 1), s))); return g; }
 function glow(c, x, y, r, color, alpha = 1) {
-  c.save(); c.globalAlpha *= alpha; c.globalCompositeOperation = 'lighter';
+  // บนชั้น 2.5D ให้แสงลงภาพจริงโดยตรง ไม่งั้นแสงโปร่งใสจะกลายเป็นวงหม่นตอนแปะชั้นลงฉาก
+  const under = c.under25;
+  if (under) {
+    const m = c.getTransform(), base = c.globalAlpha;
+    c = under.c; c.save(); c.setTransform(m.a, m.b, m.c, m.d, m.e + under.x, m.f + under.y); c.globalAlpha = base * under.alpha;
+  } else c.save();
+  c.globalAlpha *= alpha; c.globalCompositeOperation = 'lighter';
   c.fillStyle = rgrad(c, x, y, 0, r, [color, 'rgba(0,0,0,0)']); c.fillRect(x - r, y - r, r * 2, r * 2); c.restore();
 }
 function sparkle(c, x, y, r, alpha = 1, color = '#fff6cf') {
@@ -256,7 +253,7 @@ function thread(c, pts, t, alpha = 1) {
 
 // ---------- ตัวละคร ----------
 function vol(c, path, base, cx, cy, r, o = {}) {
-  P(c, path, rgrad(c, cx - r * 0.42, cy - r * 0.5, r * 0.05, r * 1.4, [[0, shade(base, 0.34)], [0.42, base], [1, shade(base, -0.4)]]), { sa: 0.17, edge: o.edge ?? true, ...o });
+  P(c, path, rgrad(c, cx - r * 0.4, cy - r * 0.5, r * 0.05, r * 1.5, [[0, shade(base, 0.22)], [0.45, base], [1, shade(base, -0.32)]]), o);
 }
 function limb(c, pts, color, lw) {
   const move = (dx, dy) => pts.map(([x, y]) => [x + dx, y + dy]);
@@ -271,130 +268,91 @@ function hand(c, x, y, skin, r = 15) {
 }
 // x,y = จุดกลางระหว่างเท้า
 function villager(c, o) {
-  const { x, y, s = 1, face = 1, t = 0, seed = 1, skin = '#b97c4f', hair = 'short', shirt = null, pants = '#3f5f6b', sash = '#c0433a', pose = 'stand', mouth = 'flat', hat = null, sweat = false, alpha = 1, lean = null, eyes = 'half', old = false, robe = false, child = false, wrinkle = false } = o;
-  c.save(); c.globalAlpha *= alpha; const ga = c.globalAlpha; c.translate(x, y); c.scale(s * face, s);
-  const bob = Math.sin(t * 2.4 + seed) * 2.5;
-  const rot = lean !== null ? lean : pose === 'pull' ? -0.26 + 0.07 * Math.sin(t * 7 + seed) : pose === 'fall' ? -1.25 : 0;
-  const sit = pose === 'tired' || pose === 'kneel' || pose === 'sit' ? 46 : 0;
-  c.fillStyle = rgrad(c, 0, 8, 4, 108, ['rgba(25,10,4,.45)', 'rgba(25,10,4,0)']); c.save(); c.translate(0, 8); c.scale(1, 0.24); c.translate(0, -8); c.beginPath(); c.arc(0, 8, 108, 0, TAU); c.fill(); c.restore();
-  if (pose === 'fall') c.translate(30, -34);
-  c.rotate(rot);
-  // ขาและเท้า
-  const step = pose === 'walk' ? Math.sin(t * 9 + seed) * 22 : pose === 'run' ? Math.sin(t * 14 + seed) * 38 : 0;
-  const legC = o.legColor || skin;
-  const foot = (fx, fy) => { if (o.shoeColor) { vol(c, ell(fx + 4, fy - 2, 28, 15), o.shoeColor, fx, fy, 26); return; } vol(c, ell(fx, fy, 23, 12), skin, fx, fy, 22); [8, 14, 19].forEach((d) => line(c, [[fx + d, fy - 1], [fx + d + 1, fy + 7]], 'rgba(80,35,15,.35)', 2.2)); };
-  if (sit) { vol(c, ell(24, -17, 58, 23), pants, 24, -17, 56); vol(c, ell(-24, -12, 46, 19), pants, -24, -12, 44); foot(74, -8); line(c, [[-20, -26], [14, -10], [60, -18]], shade(pants, -0.35), 4); }
-  else {
-    const spread = pose === 'pull' ? 30 : 17;
-    const gait = pose === 'walk' ? t * 9 + seed : pose === 'run' ? t * 14 + seed : null;
-    [[-1, -spread - step], [1, spread + step]].forEach(([side, fx]) => {
-      const up = gait === null ? 0 : Math.max(0, side * Math.cos(gait)) * (pose === 'run' ? 34 : 20);
-      limb(c, [[side * 14, -64], [(side * 14 + fx) / 2 + up * 0.7, -37 - up * 0.5], [fx, -10 - up]], legC, o.legColor ? 34 : 28); foot(fx + 8, -7 - up);
-    });
-  }
-  c.translate(0, sit + bob);
-  // ลำตัวถ่ายน้ำหนัก / โน้มตอนเดิน
-  const sway = pose === 'walk' ? 0.05 + Math.sin(t * 18 + seed) * 0.015 : pose === 'run' ? 0.16 : Math.sin(t * 1.7 + seed) * 0.035;
-  c.translate(0, -64); c.rotate(sway); c.translate(0, 64);
-  if (o.behind) o.behind(c, t);
-  let hands = {
-    stand: [[-52, -78], [52, -78]], walk: [[-48 + step, -80], [48 - step, -80]], pull: [[74, -112], [92, -104]], wai: [[8, -104], [18, -102]],
-    kneel: [[8, -102], [18, -100]], tired: [[-30, -54], [52, -58]], fall: [[-76, -180], [86, -176]], cheer: [[-78, -200], [80, -204]], point: [[-48, -82], [104, -148]], carry: [[36, -96], [66, -96]], calm: [[-6, -84], [20, -82]], halt: [[-54, -84], [112, -188]], cling: [[36, -306], [66, -292]],
-    sit: [[-14, -72], [34, -70]], run: [[-58 + step, -96], [58 - step, -96]], wave: [[-52, -78], [96 + Math.sin(t * 8) * 16, -236]],
-    think: [[-6, -92], [46, -138]], hold: [[-50, -80], [86, -120]], shock: [[-84, -150], [90, -150]], plead: [[30, -122], [44, -118]],
-  }[pose].map(([hx, hy_]) => [hx, hy_ + (child && (pose === 'wai' || pose === 'kneel') ? 24 : 0)]);
-  // ยืนพูด: สลับท่ามืออย่างนุ่มนวลทุก 1.6 วินาที
-  if (pose === 'stand' && !robe) {
-    const G = [[[-52, -78], [52, -78]], [[-54, -82], [90, -148]], [[-88, -132], [88, -132]], [[-50, -80], [46, -134]], [[-92, -150], [54, -86]]];
-    const k = t / 1.6 + seed, n = Math.floor(k), u = Math.min(1, (k - n) / 0.3), e = u * u * (3 - 2 * u);
-    const a = G[(n + G.length - 1) % G.length], b = G[n % G.length];
-    hands = a.map((h, i) => [h[0] + (b[i][0] - h[0]) * e, h[1] + (b[i][1] - h[1]) * e + Math.sin(t * 5 + i * 2) * 5]);
-  }
-  const sleeve = (sx, h, dx) => { const mid = [(h[0] + sx) / 2 + dx, (h[1] - 132) / 2 + 14]; limb(c, [[sx, -132], mid, h], skin, 25); if (shirt) limb(c, [[sx, -134], [(sx + mid[0]) / 2, (mid[1] - 134) / 2 + 2], [(sx + mid[0] * 2 + h[0]) / 4, (-134 + mid[1] * 2 + h[1]) / 4]], shirt, 30); if (o.sleeveColor) limb(c, [[sx, -134], mid, h], o.sleeveColor, 31); };
-  sleeve(-30, hands[0], -10); hand(c, hands[0][0], hands[0][1], skin, 13);
-  // คอ ลำตัว ผ้านุ่ง
-  limb(c, [[2, -150], [4, -178]], skin, 34);
-  const body = shirt || skin;
-  vol(c, (c) => { c.moveTo(-40, -148); c.quadraticCurveTo(0, -165, 40, -148); c.quadraticCurveTo(56, -108, 42, -64); c.lineTo(-42, -64); c.quadraticCurveTo(-54, -106, -40, -148); }, body, 0, -108, 62);
-  if (shirt) { line(c, [[-10, -156], [4, -134], [18, -156]], shade(shirt, -0.4), 5); line(c, [[4, -134], [5, -86]], shade(shirt, -0.32), 4); [-120, -102].forEach((by) => { c.beginPath(); ell(9, by, 3.5, 3.5)(c); c.fillStyle = shade(shirt, 0.55); c.fill(); }); }
-  else { line(c, [[-26, -124], [-6, -113], [8, -122]], 'rgba(80,35,15,.3)', 3.5); line(c, [[8, -122], [26, -113], [36, -124]], 'rgba(80,35,15,.3)', 3.5); }
-  if (o.belt) { vol(c, poly([[-44, -82], [44, -82], [40, -48], [8, -46], [0, -60], [-8, -46], [-40, -48]]), pants, 0, -64, 52); vol(c, box(-43, -86, 86, 11, 5), o.belt, 0, -80, 46); vol(c, box(-8, -87, 16, 13, 3), '#d8c078', 0, -81, 10); } else {
-  vol(c, poly([[-46, -82], [46, -82], [42, -36], [9, -42], [0, -58], [-9, -42], [-44, -36]]), pants, 0, -60, 56);
-  [-26, -2, 24].forEach((fx, i) => line(c, [[fx, -72], [fx + (i - 1) * 7, -56], [fx + (i - 1) * 10, -44]], shade(pants, -0.34), 3.5));
-  vol(c, box(-46, -89, 92, 17, 7), sash, 0, -80, 52); vol(c, poly([[16, -80], [34, -78], [38, -44], [26, -50], [17, -42]]), sash, 26, -62, 26); }
-  if (robe) {
-    // สบงยาวและจีวรพาดไหล่
-    vol(c, poly([[-47, -84], [47, -84], [42, -20], [-42, -20]]), pants, 0, -55, 60);
-    [-24, 0, 24].forEach((fx) => line(c, [[fx, -76], [fx + 3, -26]], shade(pants, -0.34), 3.5));
-    vol(c, (c) => { c.moveTo(-42, -150); c.quadraticCurveTo(-12, -162, 6, -150); c.quadraticCurveTo(34, -112, 48, -90); c.lineTo(42, -62); c.lineTo(-42, -62); c.quadraticCurveTo(-56, -108, -42, -150); }, sash, -8, -112, 66);
-    line(c, [[-4, -152], [24, -112], [44, -88]], shade(sash, -0.35), 5); line(c, [[-30, -140], [-10, -100], [-8, -66]], shade(sash, -0.3), 4);
-  }
-  if (o.bodyDeco) o.bodyDeco(c, t);
-  // แขนหน้า
-  sleeve(42, hands[1], 8); if (o.held) o.held(c, hands[1][0], hands[1][1], t); hand(c, hands[1][0], hands[1][1], o.gloveColor || skin, 15);
-  // หัว
-  const hy = -224 + (pose === 'tired' ? 22 : 0) + (child ? 2 : 0);
-  c.save(); c.translate(0, hy); c.rotate(pose === 'tired' ? 0.22 : Math.sin(t * 1.3 + seed) * 0.05 + Math.sin(t * 3.4 + seed) * 0.03); c.scale(child ? 1.36 : 1.14, child ? 1.3 : 1.08);
-  const hc = o.hairColor || (old ? '#ddd8cc' : '#2b1f1c');
-  if (hair === 'bun') vol(c, ell(-9, -2, 75, 85), hc, -9, -2, 80);
-  if (hair === 'long') vol(c, (c) => { c.moveTo(0, -86); c.bezierCurveTo(74, -88, 78, -10, 72, 34); c.quadraticCurveTo(78, 76, 54, 94); c.quadraticCurveTo(20, 80, 0, 84); c.quadraticCurveTo(-46, 104, -86, 84); c.quadraticCurveTo(-72, 56, -80, 14); c.bezierCurveTo(-92, -50, -56, -86, 0, -86); }, hc, -12, -8, 98);
-  vol(c, (c) => { c.moveTo(0, -78); c.bezierCurveTo(46, -78, 70, -42, 67, -4); c.bezierCurveTo(70, 34, 50, 78, 6, 78); c.bezierCurveTo(-42, 78, -68, 40, -66, -4); c.bezierCurveTo(-68, -46, -44, -78, 0, -78); }, skin, 6, -4, 80);
-  // หู
-  vol(c, ell(-47, 9, 17, 23, -0.1), skin, -47, 9, 22); line(c, [[-52, -2], [-37, 6], [-47, 22]], shade(skin, -0.45), 4.5); line(c, [[-47, 8], [-41, 12]], shade(skin, -0.3), 3.5);
-  const hairShape = (path, cx, cy) => vol(c, path, hc, cx, cy, 70);
-  if (hair === 'short') hairShape((c) => { c.moveTo(-65, -18); c.bezierCurveTo(-70, -108, 66, -110, 66, -28); c.quadraticCurveTo(34, -58, -16, -50); c.quadraticCurveTo(-46, -44, -52, -16); c.quadraticCurveTo(-58, -4, -65, -18); }, 0, -56);
-  if (hair === 'topknot') { hairShape((c) => { c.moveTo(-54, -50); c.quadraticCurveTo(0, -104, 56, -48); c.quadraticCurveTo(0, -72, -54, -50); }, 0, -66); hairShape(ell(2, -93, 29, 23), 2, -93); line(c, [[-22, -81], [0, -77], [26, -81]], '#efe0b4', 8); [-14, 2, 18].forEach((k) => line(c, [[k, -112], [k * 0.6, -90]], 'rgba(255,225,180,.22)', 3)); }
-  if (hair === 'long') { hairShape((c) => { c.moveTo(-70, 22); c.bezierCurveTo(-86, -112, 78, -114, 70, -8); c.quadraticCurveTo(52, -50, 18, -56); c.quadraticCurveTo(-20, -52, -40, -34); c.quadraticCurveTo(-60, -14, -70, 22); }, 0, -56); line(c, [[-36, -68], [0, -84], [40, -70]], 'rgba(255,225,180,.2)', 5); }
-  if (hair === 'bun') { hairShape((c) => { c.moveTo(-65, -8); c.bezierCurveTo(-72, -106, 68, -110, 67, -14); c.quadraticCurveTo(38, -64, 6, -60); c.quadraticCurveTo(-40, -56, -65, -8); }, 0, -58); hairShape(ell(-59, -52, 30, 28), -59, -52); line(c, [[-30, -66], [0, -80], [34, -70]], 'rgba(255,225,180,.2)', 5); }
-  if (o.hairColor && hair === 'topknot') { [-34, -12, 12, 34].forEach((k) => line(c, [[k - 8, -60 - (34 - Math.abs(k)) * 0.5], [k * 0.5, -80]], 'rgba(90,80,76,.3)', 2.5)); [-14, 2, 18].forEach((k) => line(c, [[k, -110], [k * 0.6, -90]], 'rgba(90,80,76,.32)', 2.5)); }
-  if (hair === 'short') line(c, [[-40, -62], [-6, -82], [34, -72]], 'rgba(255,225,180,.2)', 6);
-  if (hair === 'bald') { c.beginPath(); ell(-12, -48, 24, 14, -0.4)(c); c.fillStyle = 'rgba(255,236,210,.3)'; c.fill(); }
-  if (hat === 'ngob') { vol(c, (c) => { c.moveTo(-100, -42); c.quadraticCurveTo(-40, -84, 0, -140); c.quadraticCurveTo(40, -84, 102, -42); c.quadraticCurveTo(0, -20, -100, -42); }, '#d2a85e', 0, -80, 108); for (let i = -4; i <= 4; i++) line(c, [[i * 2, -134], [i * 23, -40 - (4 - Math.abs(i)) * 2]], 'rgba(90,55,20,.35)', 3); line(c, [[-62, -62], [0, -50], [64, -62]], 'rgba(90,55,20,.4)', 3.5); }
-  if (hat === 'cloth') { vol(c, (c) => { c.moveTo(-68, -32); c.bezierCurveTo(-64, -114, 64, -114, 70, -32); c.quadraticCurveTo(0, -60, -68, -32); }, sash, 0, -66, 76); vol(c, ell(-67, -30, 18, 28, 0.5), sash, -67, -30, 28); line(c, [[-46, -58], [6, -82], [52, -62]], shade(sash, -0.35), 5); }
-  if (hat === 'chada') {
-    // ชฎายอดแหลมสีทองและกรรเจียกจอน
-    const g = (y0, y1) => vgrad(c, y0, y1, ['#fff4b0', '#f2b822', '#a86a08']);
-    P(c, (c) => { c.moveTo(-58, -2); c.quadraticCurveTo(-104, -26, -96, -88); c.quadraticCurveTo(-74, -54, -50, -44); c.closePath(); }, g(-88, 0));
-    [[-52, 60, 26], [-76, 46, 28], [-100, 32, 30], [-124, 20, 32]].forEach(([y, w, h]) => { P(c, (c) => { c.moveTo(-w - 6, y); c.quadraticCurveTo(0, y - 14, w + 6, y); c.lineTo(w * 0.72, y - h); c.quadraticCurveTo(0, y - h - 8, -w * 0.72, y - h); c.closePath(); }, g(y - h, y), { sa: 0.24 }); for (let k = -2; k <= 2; k++) P(c, poly([[k * w / 2.6 - 7, y - 4], [k * w / 2.6, y - 22], [k * w / 2.6 + 7, y - 4]]), '#ffe88a', { shadow: false }); });
-    P(c, (c) => { c.moveTo(-14, -154); c.quadraticCurveTo(-4, -196, 22, -248); c.quadraticCurveTo(4, -190, 14, -154); c.closePath(); }, g(-248, -154));
-    [-30, 0, 30].forEach((dx) => { c.beginPath(); ell(dx, -60, 6.5, 8)(c); c.fillStyle = '#d8342c'; c.fill(); });
-  }
-  if (wrinkle) { line(c, [[-16, -58], [14, -64], [46, -57]], 'rgba(80,35,15,.3)', 3.5); line(c, [[-6, -49], [16, -53], [36, -48]], 'rgba(80,35,15,.24)', 3); line(c, [[-22, 16], [-14, 30], [-6, 40]], 'rgba(80,35,15,.26)', 3.5); }
-  // แก้ม ตา คิ้ว จมูก ปาก
-  c.beginPath(); ell(0, 29, 20, 13)(c); c.fillStyle = rgrad(c, 0, 29, 1, 21, ['rgba(205,70,50,.34)', 'rgba(205,70,50,0)']); c.fill();
-  const blink = (t * 0.9 + seed * 0.37) % 3.1 < 0.12;
-  const wide = eyes === 'wide';
-  [[7, -6, wide ? 19 : 18], [48, -6, wide ? 16 : 15]].forEach(([ex, ey, r]) => {
-    if (blink || eyes === 'closed') { line(c, [[ex - r, ey + 2], [ex, ey + 11], [ex + r, ey + 2]], '#33180e', 5.5); return; }
-    c.beginPath(); ell(ex, ey + 1, r + 3.5, r + 3.5)(c); c.fillStyle = shade(skin, -0.2); c.globalAlpha = ga * 0.55; c.fill(); c.globalAlpha = ga;
-    c.beginPath(); ell(ex, ey, r, r)(c); c.fillStyle = rgrad(c, ex - 3, ey - 1, 2, r * 1.15, [[0, '#ffffff'], [0.7, '#f6eee0'], [1, '#cdbba4']]); c.fill();
-    const px = ex + r * 0.24, py = ey + (eyes === 'half' ? r * 0.2 : 0), pr = r * (wide ? 0.34 : 0.43);
-    c.beginPath(); ell(px, py, pr, pr)(c); c.fillStyle = '#190c07'; c.fill(); c.beginPath(); ell(px - pr * 0.34, py - pr * 0.36, pr * 0.3, pr * 0.3)(c); c.fillStyle = '#fff'; c.fill();
-    if (eyes === 'half') { c.beginPath(); c.arc(ex, ey, r + 2, Math.PI * 1.0, Math.PI * 2.0); c.closePath(); c.fillStyle = vgrad(c, ey - r, ey, [shade(skin, 0.14), shade(skin, -0.08)]); c.fill(); line(c, [[ex - r - 1, ey], [ex, ey - 3], [ex + r + 1, ey - 1]], '#33180e', 4.5); }
-    else line(c, [[ex - r, ey - 5], [ex, ey - r - 5], [ex + r, ey - 5]], '#33180e', 4);
-    line(c, [[ex - r * 0.7, ey + r + 2], [ex, ey + r + 5], [ex + r * 0.7, ey + r + 1]], 'rgba(80,35,15,.28)', 2.5);
+  const T = o.top && TOPS[o.top], B = o.bottom && BOTTOMS[o.bottom], F = o.faceId && FACES[o.faceId];
+  if (F) o = { ...o, skin: F[8] };
+  if (T) o = { ...o, shirt: T[2] === '0' ? o.skin || '#e8b890' : T[1], sleeveColor: undefined, longSleeve: T[2] === '2', robe: false, bodyDeco: null };
+  if (B) o = { ...o, pants: B[2], skirt: ['long', 'short'].includes(B[1]) ? null : B[2], sash: null, belt: null };
+  // ตัวละคร 2D สีแบน สัดส่วนเพรียว แยกชิ้นแขนขา · x,y = จุดกลางระหว่างเท้า
+  const { x, y, s = 1, face = 1, t = 0, seed = 1, alpha = 1, skin = '#e8b890', hair = 'short', hairColor, shirt = '#f2f0ea', pants = '#2c3654',
+    sash, belt, pose = 'stand', mouth = 'flat', eyes = 'open', hat, sweat, old, robe, child, skirt, lean = null, held } = o;
+  const hc = hairColor || (old ? '#cfccc4' : '#231d1c');
+  const walk = pose === 'walk' ? Math.sin(t * 8 + seed) : pose === 'run' ? Math.sin(t * 13 + seed) * 1.6 : 0;
+  const sit = ['sit', 'kneel', 'tired'].includes(pose) ? 52 : 0;
+  c.save(); c.globalAlpha *= alpha; c.translate(x, y); c.scale(s * face * 0.94, s * 1.06);
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); ell(0, 2, 62, 10)(c); c.fill();
+  c.rotate(lean !== null ? lean : pose === 'pull' ? -0.22 : pose === 'fall' ? -1.2 : 0);
+  // ขา
+  [-1, 1].forEach((m) => {
+    const foot = sit ? [58 + m * 14, -8] : [m * 17 + m * walk * 30, -8 - Math.max(0, m * walk) * 14];
+    const hip = [m * 14, -112 + sit], knee = sit ? [40 + m * 12, -60] : [(hip[0] + foot[0]) / 2 + Math.abs(walk) * 8, -60];
+    tube(c, [hip, knee], skirt ? skin : pants, 21); tube(c, [knee, foot], skirt || (B && B[1] === 'short') ? skin : pants, 17);
+    P(c, box(foot[0] - 9, foot[1] - 6, 32, 14, 7), o.shoeColor || '#241f22');
   });
-  const up = mouth === 'open' || wide ? 10 : 0, sad = mouth === 'sad' ? 8 : 0;
-  const mad = o.brow === 'angry' ? 11 : 0;
-  line(c, [[-9, -33 - up + sad * 0.4 - mad * 0.5], [7, -39 - up + mad * 0.2], [23, -34 - up - sad + mad]], old ? '#efece4' : o.hairColor ? mix(o.hairColor, '#2b140c', 0.15) : '#2b140c', old ? 8 : 6);
-  line(c, [[37, -33 - up - sad + mad], [50, -37 - up + mad * 0.2], [61, -30 - up + sad * 0.4 - mad * 0.5]], old ? '#efece4' : o.hairColor ? mix(o.hairColor, '#2b140c', 0.15) : '#2b140c', old ? 8 : 5.5);
-  vol(c, (c) => { c.moveTo(31, 4); c.quadraticCurveTo(42, 4, 52, 17); c.quadraticCurveTo(56, 28, 42, 28); c.quadraticCurveTo(29, 27, 31, 4); }, skin, 40, 18, 18, { shadow: false, edge: false });
-  line(c, [[34, 25], [40, 28], [47, 26]], shade(skin, -0.45), 3.5); c.beginPath(); ell(38, 15, 4, 5)(c); c.fillStyle = 'rgba(255,236,206,.55)'; c.fill();
-  if (mouth === 'open') { P(c, ell(25, 48, 15, 18), '#4e150f', { shadow: false }); c.beginPath(); ell(25, 58, 10, 7)(c); c.fillStyle = '#c4564a'; c.fill(); line(c, [[15, 37], [25, 34], [36, 37]], '#f4ead8', 4); }
-  else if (mouth === 'smile') { P(c, (c) => { c.moveTo(6, 40); c.quadraticCurveTo(28, 48, 50, 38); c.quadraticCurveTo(30, 72, 6, 40); }, '#5c1c14', { shadow: false }); line(c, [[12, 43], [28, 47], [44, 42]], '#f6ecdc', 4.5); }
-  else if (mouth === 'sad') line(c, [[11, 51], [28, 41], [45, 49]], '#571f14', 6);
-  else { line(c, [[13, 45], [28, 48], [43, 43]], '#571f14', 5.5); line(c, [[20, 55], [28, 57], [36, 55]], 'rgba(255,220,190,.35)', 3); }
-  if (old) { line(c, [[30, 34], [14, 35], [3, 47]], '#efece4', 7); line(c, [[34, 34], [48, 35], [57, 45]], '#efece4', 7); }
-  if (o.headDeco) o.headDeco(c, t);
+  c.translate(0, sit + Math.sin(t * 2.2 + seed) * 2);
+  const H = {
+    stand: [[-42, -100], [42, -100]], walk: [[-34 + walk * 28, -102], [34 - walk * 28, -102]], run: [[-40 + walk * 26, -130], [40 - walk * 26, -130]],
+    wai: [[4, -150], [10, -150]], kneel: [[4, -146], [10, -146]], plead: [[28, -156], [34, -154]], cheer: [[-62, -262], [62, -262]],
+    point: [[-38, -102], [96, -176]], carry: [[40, -126], [60, -126]], hold: [[-40, -100], [70, -138]], wave: [[-42, -100], [74 + Math.sin(t * 8) * 12, -250]],
+    think: [[-8, -122], [26, -196]], shock: [[-70, -178], [70, -178]], halt: [[-42, -100], [92, -200]], pull: [[66, -138], [82, -122]],
+    fall: [[-68, -210], [74, -206]], cling: [[30, -290], [56, -280]], sit: [[-6, -92], [36, -94]], tired: [[-18, -80], [36, -80]], calm: [[-8, -108], [14, -106]],
+  };
+  const hands = H[pose] || H.stand;
+  const arm = (m, h) => {
+    const sh = [m * 31, -180], el = [(sh[0] + h[0]) / 2 + m * 10, (sh[1] + h[1]) / 2 + 8];
+    tube(c, [sh, el], shirt, 19); tube(c, [el, h], o.sleeveColor || (o.longSleeve || robe ? shirt : skin), 15);
+    vol(c, ell(h[0], h[1], 11, 11), o.gloveColor || skin, h[0], h[1], 12);
+  };
+  if (o.behind) o.behind(c, t);
+  if (o.hairStyle) { c.save(); c.translate(0, -256); c.scale(0.9, 0.88); wearHair(c, o.hairStyle, true); c.restore(); } else if (hair === 'long') P(c, box(-48, -270, 96, 112, 34), hc);
+  arm(-1, hands[0]);
+  // คอและลำตัว
+  tube(c, [[0, -188], [0, -214]], skin, 17);
+  if (B) wearBottom(c, o.bottom);
+  if (T) wearTop(c, o.top, skin); else {
+  P(c, poly([[-36, -192], [36, -192], [27, -108], [-27, -108]]), shirt);
+  if (skirt) P(c, poly([[-28, -118], [28, -118], [48, -58], [-48, -58]]), skirt);
+  else P(c, box(-28, -120, 56, 22, 6), pants);
+  if (belt || sash) P(c, box(-28, -122, 56, 9, 3), belt || sash);
+  line(c, [[-12, -190], [0, -174], [12, -190]], 'rgba(0,0,0,.28)', 4);
+  }
+  roundShade(c, poly([[-36, -192], [36, -192], [27, -108], [-27, -108]]), -36, 36);
+  if (robe) P(c, poly([[-36, -192], [4, -192], [34, -64], [-34, -64]]), sash || '#d8862a');
+  if (o.bodyDeco) { c.save(); c.translate(0, -42); c.scale(0.72, 1); o.bodyDeco(c, t); c.restore(); }
+  arm(1, hands[1]); if (held) held(c, hands[1][0], hands[1][1], t);
+  // หัว
+  c.save(); c.translate(pose === 'tired' ? 8 : 0, -256 + (pose === 'tired' ? 10 : 0)); c.scale(0.9, 0.88); c.rotate(Math.sin(t * 1.4 + seed) * 0.035);
+  if (child) c.scale(1.18, 1.18);
+  vol(c, ell(-45, 6, 9, 13), skin, -45, 6, 14);
+  if (F) vol(c, box(-F[1] / 2, -50, +F[1], +F[2], +F[3]), skin, 6, 0, 70); else vol(c, box(-46, -50, 94, 102, 44), skin, 6, 0, 70);
+  if (!o.hairStyle && hair !== 'bald') P(c, (g) => { g.moveTo(-49, 8); g.bezierCurveTo(-62, -74, 56, -80, 52, -14); g.quadraticCurveTo(20, -22, -2, -38); g.quadraticCurveTo(-28, -14, -36, 14); g.closePath(); }, hc);
+  if (!o.hairStyle && (hair === 'bun' || hair === 'topknot')) P(c, ell(hair === 'bun' ? -42 : 0, -56, 21, 19), hc);
+  const blink = (t * 0.9 + seed * 0.37) % 3.1 < 0.12 || eyes === 'closed';
+  const wide = eyes === 'wide', mad = o.brow === 'angry' ? 7 : 0, sad = mouth === 'sad' ? 6 : 0;
+  if (F) wearFace(c, o.faceId, { blink, mouth, eyes, brow: o.brow }); else {
+  [4, 33].forEach((ex) => {
+    if (blink) line(c, [[ex - 7, 5], [ex + 7, 5]], '#231d1c', 4);
+    else P(c, ell(ex, 4, wide ? 8 : 5.5, wide ? 10 : eyes === 'half' ? 4 : 7.5), '#231d1c');
+  });
+  line(c, [[-5, -14 - mad + (wide ? -5 : 0)], [12, -14 + mad - sad - (wide ? 5 : 0)]], hc, 4.5);
+  line(c, [[25, -14 + mad - sad - (wide ? 5 : 0)], [42, -14 - mad - (wide ? 5 : 0)]], hc, 4.5);
+  if (mouth === 'open') P(c, ell(20, 31, 9, 11), '#7a2a24');
+  else line(c, [[9, 30], [20, mouth === 'smile' ? 40 : mouth === 'sad' ? 22 : 30], [31, 30]], '#7a2a24', 4);
+  }
+  if (o.hairStyle) wearHair(c, o.hairStyle);
+  if (hat) { c.save(); c.translate(0, hat === 'chada' ? 8 : 0); c.scale(0.7, 0.75);
+    if (hat === 'ngob') P(c, poly([[-92, -40], [0, -120], [92, -40]]), '#d2a85e');
+    else if (hat === 'chada') P(c, poly([[-58, -44], [0, -200], [58, -44]]), '#f2b822');
+    else P(c, box(-70, -84, 140, 42, 20), sash || '#c0433a');
+    c.restore(); }
+  if (o.headDeco) { c.save(); c.scale(0.7, 0.68); o.headDeco(c, t); c.restore(); }
   c.restore();
-  if (pose === 'wai' || pose === 'kneel' || pose === 'plead') { if (child) c.translate(0, 24); vol(c, (c) => { c.moveTo(0, -96); c.quadraticCurveTo(0, -128, 14, -145); c.quadraticCurveTo(30, -124, 28, -94); c.closePath(); }, skin, 14, -118, 30); line(c, [[14, -139], [13, -98]], shade(skin, -0.4), 3); }
-  if (sweat) for (let i = 0; i < 3; i++) { const k = (t * 1.7 + i / 3 + seed * 0.2) % 1, px = 76 + i * 16 + k * 40, py = -292 + k * 70 + i * 14; c.globalAlpha = (1 - k) * ga; P(c, (c) => { c.moveTo(px, py - 22); c.quadraticCurveTo(px + 15, py + 6, px, py + 10); c.quadraticCurveTo(px - 15, py + 6, px, py - 22); }, '#c4ecff', { shadow: false }); c.beginPath(); ell(px - 3, py, 2.5, 4)(c); c.fillStyle = '#fff'; c.fill(); }
+  if (sweat) P(c, ell(58, -272, 7, 11), '#9fd8ff');
   c.restore();
 }
 // ตำแหน่งมือที่ใช้จับเชือกในท่า pull
 function pullHand(o, t) {
   const { x, y, s = 1, face = 1, seed = 1 } = o;
-  const a = -0.26 + 0.07 * Math.sin(t * 7 + seed), hx = 86, hy = -108 + Math.sin(t * 2.4 + seed) * 2.5;
+  const a = -0.22, hx = 82, hy = -122 + Math.sin(t * 2.2 + seed) * 2;
   return [x + (hx * Math.cos(a) - hy * Math.sin(a)) * s * face, y + (hx * Math.sin(a) + hy * Math.cos(a)) * s];
 }
 const LOOKS = [
