@@ -83,6 +83,104 @@ export const CREATIVE_PROFILES: CreativeProfile[] = [
   },
 ]
 
+/**
+ * Directing canon — distilled from the Lemo-Opuscar library's DIRECTOR.md and TECHNIQUE.md
+ * (story spine, pacing, camera, performance, sound, failure list), rewritten for NOAR's
+ * 9:16 paper-cut renderer. Knowledge only: nothing here adds renderer features or assets.
+ */
+export const DIRECTING_CANON = {
+  story: [
+    'One subject, one goal, one turn: something wants something, something changes, and the ending differs from the opening.',
+    'Before writing, weigh three structures silently (single journey / before-and-after / countdown / a list that turns) and pick the one the topic needs; the first idea is usually the cliché.',
+    'Cut extras: one beat the viewer reads at thumbnail size beats three they cannot; if a beat needs explaining, remove it.',
+    'Echo the ending with the opening image, a scale reveal, or the same action done right the second time.',
+  ],
+  pacing: [
+    'Vary the pace: alternate fast and slow, include one clear acceleration or deceleration, and give one breath (a held shot or pause). One even speed fails.',
+    'Do not cut on every beat; leave time to see. Make it fast with fewer words per screen, never by cutting before people finish reading.',
+    'Narration and cards stay long enough to read: no card under 3 seconds, and the key word is visible before the line ends.',
+  ],
+  camera: [
+    'Use at least four different cam moves and real changes of view across the film; every move needs a reason.',
+    'At key moments the subject fills at least a third of the frame height with a readable silhouette, clear of the caption area.',
+    'One signature shot at the emotional peak (a reveal of scale, a transition made from the medium itself, e.g. a paper fold or tear).',
+    'Transitions follow one consistent grammar inside the paper-cut medium; avoid default fades and blank frames.',
+  ],
+  performance: [
+    'Anticipation, action, follow-through on every meaningful move; characters change emotion across beats instead of sliding in one pose.',
+    'Check expressions at final size: worried and angry are one flip apart, so pick mood by the line, not by habit.',
+  ],
+  sound: [
+    'Three layers: ambience, foley tied to visible actions, music; duck music under narration and key foley.',
+    'At least two real near-silences, one right before the turn; the first sound after a silence is one of the film\'s most important sounds.',
+    'Use sound as a transition at least twice: bring the next scene\'s sound in early, or let the last scene\'s sound run over the cut.',
+  ],
+  failures: [
+    'subject too small, far away, or against the frame edge',
+    'colour on the same colour, or too dark to read',
+    'text or card covering the subject',
+    'a gag or failure too fast to understand',
+    'blank frames in transitions',
+    'a follow effect that stops tracking the subject after the camera moves',
+  ],
+  redLines: [
+    'References teach grammar only: never copy characters, designs, shots, logos, melodies or type from existing works; no real brands or events unless the user supplied them.',
+    'On map or globe shots, draw coast and terrain without national borders unless the topic is about borders, and keep disputed areas out of frame.',
+  ],
+} as const
+
+/** Per-profile craft notes (structure that suits the profile, its native moves, where silence goes, what usually breaks). */
+export const PROFILE_CRAFT: Record<string, { structures: string; nativeMoves: string; silence: string; watchFor: string }> = {
+  'cinematic-story': {
+    structures: 'single journey or before/after built on one want',
+    nativeMoves: 'a cut-paper layer slides away to reveal the next scene; silhouette shared across a match cut',
+    silence: 'just before the character\'s decision or the reveal',
+    watchFor: 'characters sliding between poses without anticipation; subject lost in a wide shot',
+  },
+  'visual-investigation': {
+    structures: 'countdown or list that turns, each shot answers one question',
+    nativeMoves: 'a document or label is lifted off the page to expose the next clue; zoom from a detail to the whole picture',
+    silence: 'when the key piece of evidence is revealed',
+    watchFor: 'inventing dates, names or sources; text cards covering the evidence',
+  },
+  'precision-explainer': {
+    structures: 'countdown or list that turns, one mechanism step per shot',
+    nativeMoves: 'parts separate in working order then reassemble to show cause and effect',
+    silence: 'just before the result of the mechanism appears',
+    watchFor: 'scale changes without a bridging image; colours that change meaning between shots',
+  },
+  'picture-book': {
+    structures: 'single journey with a gentle repeat and a kind echo ending',
+    nativeMoves: 'an object or drawn line turns into the next scene or character',
+    silence: 'a soft held beat after the emotional moment',
+    watchFor: 'saturated colours, busy props that steal focus from the character',
+  },
+  'ink-noir': {
+    structures: 'before/after where the viewer\'s first reading is wrong',
+    nativeMoves: 'a shadow or empty space reveals the true shape of what was misread',
+    silence: 'the pause that holds before every reveal',
+    watchFor: 'subjects sinking into darkness; loud continuous sound that removes tension',
+  },
+  watercolor: {
+    structures: 'single journey that drifts, ending on the opening place at a different time',
+    nativeMoves: 'colour or texture of one scene flows into the next through a shared shape or hue',
+    silence: 'ambience alone while the picture does the work',
+    watchFor: 'everything equally detailed; contrast not reserved for the subject',
+  },
+  'graphic-editorial': {
+    structures: 'list that turns or comparison that ends on one decisive fact',
+    nativeMoves: 'a chart or timeline changes into the real event it describes',
+    silence: 'before the single fact the whole film was built to land',
+    watchFor: 'accent colour used on more than the key fact; cards too long to read',
+  },
+  'mechanical-3d': {
+    structures: 'overview, then into the parts, then back to the whole',
+    nativeMoves: 'cut through the surface or separate layers to expose the structure inside',
+    silence: 'while the viewer reads the exposed detail',
+    watchFor: 'parts that mean different things in different shots; music covering readable detail',
+  },
+}
+
 const includesAny = (s: string, words: string[]) => words.some((w) => s.includes(w))
 
 /** Deterministic style routing; always maps the selected visual language back to NOAR's paper-cut renderer. */
@@ -101,5 +199,22 @@ export function selectCreativeProfile(req: CreativeRequest): CreativeProfile {
 export function creativeDirectionBlock(req: CreativeRequest): string {
   const p = selectCreativeProfile(req)
   const chosenStyle = req.styleId && req.styleId !== 'auto' ? `\n- User-selected LEMO visual style: ${req.styleLabel || req.styleId} (catalogue id: ${req.styleId}). Prioritize this visual language over automatic profile selection; translate its material, palette, shapes, typography, composition and motion into supported NOAR assets.` : '\n- User-selected LEMO visual style: Automatic — choose the best-fitting visual language from the story and genre.'
-  return `\nCREATIVE INTELLIGENCE (LEMO-INSPIRED, ADAPTED TO NOAR):\n- Creative profile: ${p.label} — ${p.bestFor}${chosenStyle}\n- Visual language: ${p.visualLanguage}\n- Camera grammar: ${p.camera}\n- Light & color: ${p.lightAndColor}\n- Signature move: ${p.signatureMove}\n- Sound direction: ${p.sound}\n- Adaptation rule: preserve NOAR's existing paper-cut characters, scene IDs, 9:16 composition and renderer capabilities. Translate the reference style into composition, palette, lighting, staging, shot scale and motion; do not invent unsupported assets, renderer features, scene IDs or effects.\n- Directing discipline: one clear subject and visual idea per shot; hook immediately; vary pace and shot scale; every action has anticipation/action/follow-through; use motivated transitions; hold key information long enough to read; reserve a memorable signature image for the emotional peak; finish with a visual echo of the opening.\n- Sound discipline: align music hits and foley with visible actions; use ambience + action foley + music as separate layers where supported; create at least one deliberate quiet beat before the major turn.\n- Quality gate: reject repeated poses, decorative props, unexplained location jumps, unreadable contrast, tiny subjects, text covering the subject and transitions that produce empty frames.`
+  return `\nCREATIVE INTELLIGENCE (LEMO-INSPIRED, ADAPTED TO NOAR):\n- Creative profile: ${p.label} — ${p.bestFor}${chosenStyle}\n- Visual language: ${p.visualLanguage}\n- Camera grammar: ${p.camera}\n- Light & color: ${p.lightAndColor}\n- Signature move: ${p.signatureMove}\n- Sound direction: ${p.sound}\n- Adaptation rule: preserve NOAR's existing paper-cut characters, scene IDs, 9:16 composition and renderer capabilities. Translate the reference style into composition, palette, lighting, staging, shot scale and motion; do not invent unsupported assets, renderer features, scene IDs or effects.${craftLines(p)}\n- Quality gate: reject repeated poses, decorative props, unexplained location jumps, unreadable contrast, tiny subjects, text covering the subject and transitions that produce empty frames.`
+}
+
+const list = (a: readonly string[]) => a.join(' ')
+
+function craftLines(p: CreativeProfile): string {
+  const c = PROFILE_CRAFT[p.id]
+  const C = DIRECTING_CANON
+  return [
+    `- Story spine: ${list(C.story)}`,
+    c ? `- Fit for this profile: structure = ${c.structures}; native move = ${c.nativeMoves}; place the quiet beat ${c.silence}; typical mistake = ${c.watchFor}.` : '',
+    `- Pacing: ${list(C.pacing)}`,
+    `- Camera & staging: ${list(C.camera)}`,
+    `- Performance: ${list(C.performance)}`,
+    `- Sound discipline: ${list(C.sound)} Map sound to what is visible, and only to supported renderer sounds.`,
+    `- Common failures to avoid: ${C.failures.join('; ')}.`,
+    `- Red lines: ${list(C.redLines)}`,
+  ].filter(Boolean).map((l) => `\n${l}`).join('')
 }

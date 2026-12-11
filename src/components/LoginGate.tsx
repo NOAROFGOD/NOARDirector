@@ -95,7 +95,7 @@ export default function LoginGate({ children }: { children: ReactNode }) {
     return (
       <main
         className="flex min-h-screen flex-col items-center bg-ink-800 px-4 py-8"
-        style={{ backgroundImage: 'radial-gradient(60% 35% at 15% 25%,rgba(255,90,31,.38),transparent 70%),radial-gradient(70% 35% at 70% 85%,rgba(255,90,31,.16),transparent 70%)' }}
+        style={{ backgroundImage: 'radial-gradient(60% 35% at 15% 25%,rgba(242,97,159,.4),transparent 70%),radial-gradient(70% 35% at 70% 85%,rgba(255,154,198,.18),transparent 70%)' }}
       >
         <h1 className="font-display text-5xl font-extrabold italic tracking-wide text-white">
           NOAR<span className="text-gold-400">Studio</span>

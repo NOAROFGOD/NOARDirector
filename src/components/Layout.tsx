@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Menu,
   Mountain,
+  Settings as SettingsIcon,
   NotebookPen,
   Users,
   X,
@@ -47,6 +48,7 @@ const groups: { title: string; items: Item[] }[] = [
       { to: '/movies', label: 'My Movies', icon: FolderOpen },
     ],
   },
+  { title: 'ระบบ', items: [{ to: '/settings', label: 'Settings', icon: SettingsIcon }] },
 ]
 
 function Brand() {

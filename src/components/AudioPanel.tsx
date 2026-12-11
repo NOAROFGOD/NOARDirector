@@ -40,7 +40,7 @@ const Slider = ({ label, value, onChange, muted, onMute }: {
   <div className="flex items-center gap-2">
     <span className="w-20 shrink-0 text-xs text-ink-300">{label}</span>
     <input type="range" aria-label={`ระดับเสียง${label}`} min={0} max={1} step={0.01} value={value}
-      onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 accent-[#ff5a1f]" />
+      onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 accent-[#f2619f]" />
     <span className="w-9 text-right text-xs tabular-nums text-ink-400">{Math.round(value * 100)}</span>
     {onMute && (
       <button type="button" onClick={onMute} aria-label={`${muted ? 'เปิด' : 'ปิด'}เสียง${label}`} aria-pressed={muted}

@@ -78,7 +78,7 @@ export default function Dashboard() {
             {me.plan === 'free' && <p className="text-xs text-ink-400">แพ็ก Free นับโควตาคลิปและ AI รวมต่ออุปกรณ์และเครือข่ายด้วย</p>}
           </section>
 
-          <button onClick={() => nav('/create')} className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-gold-400 to-gold-300 font-semibold text-white">
+          <button onClick={() => nav('/create')} className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-gold-400 to-gold-300 font-semibold text-ink-950">
             <Plus size={18} /> สร้างหนังเรื่องใหม่
           </button>
           <div className="grid grid-cols-3 gap-3">

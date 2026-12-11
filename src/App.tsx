@@ -9,6 +9,7 @@ import SceneLibrary from './pages/SceneLibrary'
 import MovieStudio from './pages/MovieStudio'
 import RenderCenter from './pages/RenderCenter'
 import MyMovies from './pages/MyMovies'
+import Settings from './pages/Settings'
 
 export default function App() {
   const empty = !useDraft().draft.shots.length // ยังไม่มีบท ให้ไปสร้างก่อน
@@ -23,7 +24,7 @@ export default function App() {
         <Route path="studio" element={empty ? <Navigate to="/create" replace /> : <MovieStudio />} />
         <Route path="render" element={<RenderCenter />} />
         <Route path="movies" element={<MyMovies />} />
-        <Route path="settings" element={<Navigate to="/" replace />} />
+        <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Dashboard />} />
       </Route>
     </Routes>
