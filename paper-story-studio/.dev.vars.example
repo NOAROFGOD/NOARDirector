@@ -1,0 +1,9 @@
+# คัดลอกเป็น .dev.vars (ไฟล์นี้ถูก gitignore) สำหรับ npx wrangler pages dev
+ADMIN_KEY=ใส่รหัสยาวๆ
+# เลือกอย่างน้อยหนึ่งผู้ให้บริการเสียง (ภาษาไทย)
+AZURE_SPEECH_KEY=
+# GOOGLE_TTS_API_KEY=
+# ELEVENLABS_API_KEY=
+# ELEVENLABS_VOICES=[{"id":"รหัสเสียงจากไลบรารีของคุณ","name":"ชื่อ","gender":"female"}]
+# ทดสอบ UI โดยไม่เสียเงิน: เปิดผู้ให้บริการเสียงบี๊บจำลอง
+# TTS_ALLOW_MOCK=1
