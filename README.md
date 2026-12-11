@@ -305,3 +305,14 @@ npm run test:render   # ตัวห่อ MP4 (โครงสร้าง/edit
 - สามเณร แม่ชี คนนุ่งขาวห่มขาว ถูกจัดเป็นตัวละครสำรวม (ท่า/อารมณ์สุภาพเท่านั้น)
 - `npm run test:vocab` ตรวจท่า ของถือ เอฟเฟกต์ และว่าฉากในเอนจินอยู่ในคลังครบ — เพิ่มโมเดล/ฉากใหม่ในเอนจินแล้วต้องสร้าง `engine-catalog.ts` ใหม่
 - หน้า Character/Scene Library ยังแสดงตาม `mock.ts` เดิม (ยังไม่ได้ขยาย)
+
+
+## NOAR Production Brain V2 — Retrieval + AI Council
+- วางไฟล์ `NOAR_PRODUCTION_BRAIN_V2_MERGED_10-20MB.txt` ไว้ที่ `public/knowledge/noar-production-brain-v2.txt` (รวมไว้ใน ZIP นี้แล้ว)
+- ทุกคำขอ `POST /api/generate` จะอ่านไฟล์ Production Brain V2 จาก Cloudflare Pages Static Assets ก่อนเรียกโมเดล หากอ่านไฟล์ไม่ได้ ระบบหยุดพร้อม `503 brain_unavailable` แทนการสร้างบทโดยไม่ใช้ฐานความรู้
+- ระบบค้นหัวข้อความรู้ตาม topic / genre / brief แล้วแนบเฉพาะส่วนที่เกี่ยวข้อง ไม่ส่งไฟล์ 11 MB ทั้งก้อนเข้า prompt
+- ลำดับการทำงาน: GLM Story Consultant อ่านโจทย์และความรู้ → ส่ง creative memo ให้ Gemma 4 → Gemma สร้างบท → Gemma จัดภาพโดยใช้ knowledge retrieval → GLM Executive Creative Director ตรวจ/เสนอแก้ภาพ โดยยังรักษา Production JSON schema เดิม
+- USER SCRIPT mode ยังคงล็อกบทผู้ใช้เหมือนเดิม: โมเดลใช้ความรู้เพื่อวางภาพเท่านั้น ห้ามแก้ narration
+- ไม่ต้องสร้าง R2 bucket เพิ่มสำหรับ Brain; เป็น static asset ของ Pages ใช้ `ASSETS.fetch()` และ cache ใน isolate 10 นาที
+- การเรียก GLM รอบประชุมเพิ่มต้นทุน Neurons ต่อเรื่อง แต่จำกัดงบไว้ไม่เกิน 75 Neurons และยังอยู่ภายใต้ `GENERATE_BUDGET` 940 Neurons (งบรวมที่ระบบเดิมกันไว้)
+- หลังเพิ่มไฟล์นี้ต้อง deploy Pages ใหม่เพื่อให้ static asset ถูกเผยแพร่
