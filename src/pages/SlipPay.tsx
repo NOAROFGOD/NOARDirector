@@ -1,21 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { call } from '../api'
 import { PLANS } from '../../shared/plans'
-
-/** วาด QR ในเครื่องจากข้อความพร้อมเพย์ */
-function QrImage({ text }: { text: string }) {
-  const [src, setSrc] = useState('')
-  useEffect(() => {
-    const draw = () => { const q = (window as any).qrcode(0, 'M'); q.addData(text); q.make(); setSrc(q.createDataURL(8, 16)) }
-    if ((window as any).qrcode) return draw()
-    const s = document.createElement('script')
-    s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'
-    s.onload = draw
-    document.head.appendChild(s)
-  }, [text])
-  return src ? <img src={src} alt="QR พร้อมเพย์" className="mx-auto w-64 bg-white" /> : <p className="text-sm">กำลังสร้าง QR…</p>
-}
 
 const loadQr = () => new Promise<any>((ok) => {
   const w = window as any
@@ -44,7 +30,7 @@ async function prepare(file: File) {
 
 export default function SlipPay() {
   const plan = useSearchParams()[0].get('plan') === 'pro' ? 'pro' : 'plus'
-  const [order, setOrder] = useState<{ orderId: string; price: number; qr: string } | null>(null)
+  const [order, setOrder] = useState<{ orderId: string; price: number; qr?: string } | null>(null)
   const [msg, setMsg] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
@@ -66,7 +52,9 @@ export default function SlipPay() {
         <button disabled={busy} onClick={() => run(async () => setOrder(await call('/api/slip', 'POST', { plan })))} className="w-full rounded-lg bg-gold-500 py-3 font-semibold text-white">แสดง QR พร้อมเพย์</button>
       ) : (
         <>
-          <QrImage text={order.qr} />
+          <img src="/pay-qr.jpg" alt="QR พร้อมเพย์" className="mx-auto w-72 bg-white" />
+          <p className="text-lg font-bold text-ink-100">ใส่ยอด {order.price} บาท</p>
+          <a href="/pay-qr.jpg" download="noar-pay-qr.jpg" className="block text-sm underline">บันทึกรูป QR แล้วเปิดจากแอปธนาคาร</a>
           <p className="text-sm text-ink-100">ผู้รับ: นาย สิรภัทร นิตทิม</p>
           <p className="text-sm text-ink-300">โอนภายใน 10 นาที แล้วแนบสลิป</p>
           <input type="file" accept="image/*" disabled={busy} className="field" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setMsg('') }} />
