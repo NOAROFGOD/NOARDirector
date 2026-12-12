@@ -1,4 +1,5 @@
 // ทดสอบ Gemma (Creator) -> GLM (ผู้ช่วย) -> Validation -> บันทึก ด้วย AI จำลอง (ไม่เสีย Neurons): npx tsx scripts/test-director.ts
+import { assets } from './mock-assets'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -45,12 +46,13 @@ const bgs = ['village_night', 'river_night', 'space_dark', 'field_day', 'forest_
 const plan = {
   title: 'ถ้าคืนหนึ่งดวงจันทร์หายไป', mode: 'mix', ending: 'question', hook: 'ฟ้าคืนนี้ขาดอะไรไป', tone: 'ชวนคิด', caption: 'เรื่องสมมติที่อิงวิทยาศาสตร์', hashtags: ['#whatif'],
   characters: [{ model: 'boy', name: 'ต้น', role: 'เด็กช่างสงสัย' }],
-  shots: says.map((say, i) => ({ sec: 4, scene: `ฉาก ${Math.floor(i / 4) + 1}`, bg: bgs[Math.floor(i / 4)], items: i % 2 ? ['boy'] : [], view: 'mid', cam: 'drift', mood: 'wonder', speaker: 'narrator', say, intent: `ภาพช็อต ${i + 1}` })),
+  shots: says.map((say, i) => ({ n: i + 1, sec: 4, scene: `ฉาก ${Math.floor(i / 4) + 1}`, bg: bgs[Math.floor(i / 4)], items: i % 2 ? ['boy'] : [], view: 'mid', cam: 'drift', mood: 'wonder', speaker: 'narrator', say, intent: `ภาพช็อต ${i + 1}` })),
 }
 const direction = { shots: plan.shots.map((_, i) => ({ n: i + 1, view: ['wide', 'mid', 'close'][i % 3], cam: ['push', 'left', 'pull'][i % 3], say: 'ห้ามแก้บท', lighting: 'แสงดาวสีเย็น', atmosphere: 'เงียบสงัด' })) }
 const called: string[] = []
 let creator = JSON.stringify(plan), assistant: string | Error = JSON.stringify(direction)
 const env: any = {
+  ASSETS: assets,
   ADMIN_KEY: 'k', DB: { prepare: stmt },
   AI: {
     run: async (model: string, input: any) => {
@@ -75,7 +77,8 @@ const run = async () => {
 
 const { done } = await run()
 const p = done.production
-assert.deepEqual(called, [MODEL, ASSISTANT_MODEL])
+// ประชุม → เขียนบท → ตรวจบท → จัดภาพ → ผู้ช่วยผู้กำกับ
+assert.deepEqual(called, [ASSISTANT_MODEL, MODEL, ASSISTANT_MODEL, MODEL, ASSISTANT_MODEL])
 assert.equal(done.saved, true)
 assert.equal(p.timeline.length, 28)
 assert.equal(p.timeline.at(-1).end, 120)
@@ -94,7 +97,7 @@ assert.ok((await run()).done)
 called.length = 0
 creator = '{"shots":[tru' // บทเสีย: ไม่เรียก GLM
 assert.ok((await run()).error)
-assert.deepEqual(called, [MODEL])
+assert.deepEqual(called, [ASSISTANT_MODEL, MODEL]) // บทเสีย: หยุดหลังขั้นเขียน
 
 // ── ตัวตรวจตาม NOAR Core Directive ──
 assert.equal(p.plan.mode, 'mix')

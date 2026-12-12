@@ -38,6 +38,7 @@ export function useAudio(base: Production | null, projectId: string | undefined)
   const [clips, setClips] = useState<Record<number, Clip>>({})
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [job, setJob] = useState({ done: 0, total: 0 })
   const [online, setOnline] = useState<'unknown' | 'ok' | 'down'>('unknown')
   const stop = useRef(false)
   // สำเนาล่าสุดของแทร็ก/มิกซ์ที่ตัวเล่นใช้ — ให้ตัวเรนเดอร์ (Phase 5) หยิบไปมิกซ์ไฟล์เสียงชุดเดียวกับที่ได้ยินตอนพรีวิว
@@ -151,6 +152,7 @@ export function useAudio(base: Production | null, projectId: string | undefined)
     if (!targets.length) return
     stop.current = false
     setBusy(true)
+    setJob({ done: 0, total: targets.length })
     setNotice('')
     let failed = 0
     let fatal = ''
@@ -168,6 +170,7 @@ export function useAudio(base: Production | null, projectId: string | undefined)
           // ข้อผิดพลาดระดับระบบ (ไม่มีคีย์/โควตา/ไม่มีสิทธิ์) หยุดทั้งชุด ไม่ยิงซ้ำ
           if (e instanceof ApiError && FATAL.includes(e.code)) fatal = m
         }
+        setJob((j) => ({ ...j, done: j.done + 1 }))
       }
     }
     await Promise.all([worker(), worker()])
@@ -294,7 +297,7 @@ export function useAudio(base: Production | null, projectId: string | undefined)
   }
 
   return {
-    engine, transport, settings, patch, config, provider, providerReady, online, notice, setNotice, busy,
+    engine, transport, settings, patch, config, provider, providerReady, online, notice, setNotice, busy, job,
     script, clips, production, narration, downloadNarration, generate, cancel, save, previewLine, previewVoice, refreshConfig,
     snapshot: () => ({ production: production ?? base, tracks: tracksRef.current, mix: mixRef.current }),
     missing: script.filter((l) => l.request && (clips[l.index]?.state === 'missing' || clips[l.index]?.state === 'error')),

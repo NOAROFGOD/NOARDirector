@@ -455,6 +455,13 @@ export function buildAssistantMessages(plan: Plan) {
   ]
 }
 
+/** items จากผู้ช่วย: คนพูดต้องอยู่ในภาพเสมอ และรายการว่าง = ไม่เปลี่ยน */
+function directedItems(s: PlanShot, raw: unknown) {
+  const list = (Array.isArray(raw) ? raw : []).filter((x): x is string => typeof x === 'string' && ITEMS.includes(x))
+  if (!list.length) return s.items
+  return [...new Set([...(s.speaker !== 'narrator' ? [s.speaker] : []), ...list])].slice(0, 3)
+}
+
 /** รวมคำแนะนำของ Gemma แบบ whitelist: say, sec, speaker, items และตัวละครคงเดิมเสมอ */
 export function applyDirection(plan: Plan, raw: unknown) {
   const list = isObj(raw) && Array.isArray(raw.shots) ? raw.shots : []
@@ -474,7 +481,7 @@ export function applyDirection(plan: Plan, raw: unknown) {
       cam: pick(d?.cam, CAMS, s.cam),
       mood: pick(d?.mood, MOODS, s.mood),
       move: pick(d?.move, ['none', 'left', 'right'] as const, s.move ?? 'none'),
-      items: Array.isArray(d?.items) ? (d!.items as unknown[]).filter((x): x is string => typeof x === 'string' && ITEMS.includes(x)).slice(0, 3) : s.items,
+      items: directedItems(s, d?.items),
       ...note('action'), ...note('lighting'), ...note('atmosphere'),
       ...(d ? actFields(d) : {}),
     }
@@ -552,6 +559,15 @@ function numbersBacked(line: string, sources: string) {
 }
 
 /** fromAi = ผลจาก AI โดยตรง (ตัดบทซ้ำ) ส่วนแผนที่ผู้ใช้แก้เองไม่ตัด */
+/** HUD ต้องไม่แต่งข้อมูลเพิ่ม: ตัวเลขต้องมีในบท และโหมดบทผู้ใช้แสดงได้เฉพาะข้อความที่อยู่ในบทพูดของช็อตนั้น */
+function verifyHud(hud: NonNullable<PlanShot['hud']>, say: string, sources: string, userScript: boolean, backed: (label: string) => boolean): PlanShot['hud'] {
+  let { type, text: label, value } = hud
+  if (label && ((userScript && !say.replace(/[\s|]/g, '').includes(label.replace(/\s/g, ''))) || !backed(label))) label = undefined
+  if (value !== undefined && !numbersBacked(String(value), sources)) value = undefined
+  if (!label && HUD_NEEDS_TEXT.includes(type)) return undefined
+  return { type, ...(label ? { text: label } : {}), ...(value !== undefined ? { value } : {}) }
+}
+
 export function normalizePlan(raw: unknown, minShots: number, facts = '', fromAi = false, source: DirectorRequest['source'] = 'ai') {
   if (!isObj(raw) || !Array.isArray(raw.shots)) throw new DirectorError('invalid_plan', 'ไม่มีรายการช็อต')
   const userScript = source === 'user'
@@ -596,11 +612,9 @@ export function normalizePlan(raw: unknown, minShots: number, facts = '', fromAi
     // HUD ต้องไม่แต่งข้อมูลเพิ่ม: ตัวเลขต้องมีในบท และโหมดบทผู้ใช้แสดงได้เฉพาะข้อความที่อยู่ในบทพูดของช็อตนั้น
     const act = actFields(s)
     if (act.hud) {
-      let { type, text: label, value } = act.hud
-      if (label && ((userScript && !say.replace(/[\s|]/g, '').includes(label.replace(/\s/g, ''))) || !backed(label, `ช็อต ${i + 1} HUD`))) label = undefined
-      if (value !== undefined && !numbersBacked(String(value), sources)) value = undefined
-      if (!label && HUD_NEEDS_TEXT.includes(type)) delete act.hud
-      else act.hud = { type, ...(label ? { text: label } : {}), ...(value !== undefined ? { value } : {}) }
+      const hud = verifyHud(act.hud, say, sources, userScript, (l) => backed(l, `ช็อต ${i + 1} HUD`))
+      if (hud) act.hud = hud
+      else delete act.hud
     }
     shots.push({
       ...(text(s.key, 20) && say.includes(text(s.key, 20)) ? { key: text(s.key, 20) } : {}),
@@ -646,7 +660,7 @@ export function normalizePlan(raw: unknown, minShots: number, facts = '', fromAi
   return { plan, warnings }
 }
 
-export function buildProduction(raw: unknown, req: DirectorRequest, minShots = MIN_AI_SHOTS, direction?: unknown, fromAi = false) {
+export function buildProduction(raw: unknown, req: DirectorRequest, minShots = MIN_AI_SHOTS, direction?: unknown, fromAi = false, polish?: (plan: Plan) => Plan) {
   const normalized = normalizePlan(raw, minShots, req.brief, fromAi, req.source)
   const warnings = normalized.warnings
   let plan = normalized.plan
@@ -655,6 +669,18 @@ export function buildProduction(raw: unknown, req: DirectorRequest, minShots = M
     ;({ plan, applied } = applyDirection(plan, direction))
     if (applied < plan.shots.length) warnings.push(`ผู้ช่วยผู้กำกับปรับได้ ${applied}/${plan.shots.length} ช็อต ที่เหลือใช้ของเดิม`)
   }
+
+  // ผลจากผู้ช่วยต้องผ่านกติกาเดียวกับ Creator: ห้ามแต่งข้อความ/ตัวเลขบน HUD
+  if (direction !== undefined) {
+    const sources = squash([req.brief ?? '', ...plan.shots.map((s) => s.say)].join(' '))
+    plan = { ...plan, shots: plan.shots.map((s) => {
+      if (!s.hud) return s
+      const { hud, ...rest } = s
+      const ok = verifyHud(hud, s.say, sources, req.source === 'user', (l) => numbersBacked(l, sources))
+      return ok ? { ...rest, hud: ok } : rest
+    }) }
+  }
+  if (polish) plan = polish(plan)
 
   // คำนวณเวลาเองให้รวมเท่ากับความยาวเรื่องพอดี (หน่วยภายใน 0.1 วินาที)
   // AI CREATOR = 120 วินาที / USER SCRIPT = ตามความยาวบทจริง (ห้ามบีบหรือตัดบท)

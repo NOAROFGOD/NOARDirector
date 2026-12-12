@@ -31,6 +31,7 @@ function reportCard(r) {
     ${r.ab ? `<div class="nb-ab">เทียบระบบเดิม: เดิม ${r.ab.baselineTotal} → ใช้ Brain ${r.ab.brainTotal} (${r.ab.delta >= 0 ? '+' : ''}${r.ab.delta})</div>` : ''}
     ${r.error ? `<div class="nb-err">${esc(r.error)}</div>` : ''}
     <h4>Brain ที่ถูกใช้</h4>${usage || '<div class="nb-muted">ไม่มี</div>'}
+    ${(r.applied || []).length ? `<details><summary>ความรู้/กฎที่เปลี่ยนภาพจริง (${r.applied.length})</summary><ul>${r.applied.map((a) => `<li>ช็อต ${esc(a.n)}: ${esc(a.field)} = ${esc(a.to || '(เอาออก)')} <span class="nb-muted">${esc(a.card || a.rule)}</span></li>`).join('')}</ul></details>` : ''}
     <h4>คะแนนคุณภาพ</h4>${scoreBars(qa && qa.scores)}
     <h4>ขั้นตอน</h4>
     <div>${(r.stages || []).map((s) => `<span class="nb-chip ${s.valid === false ? 'bad' : ''}">${esc(STAGE_LABEL[s.stage] || s.stage)} ${s.ms ?? ''}ms</span>`).join('')}</div>
@@ -61,7 +62,7 @@ export async function mountBrainAdminPanel(el, { baseUrl = '/api/admin/brain', f
     const stats = (await s.json()).stats, reports = (await r.json()).reports;
     const c = stats.counts;
     wrap.innerHTML = `<h3>NOAR Brain V3</h3>
-      <div class="nb-muted">Scenarios ${c.v3_scenarios.toLocaleString()} · V2 ${c.v2_entries} · หมวดหลัก ${c.core_sections} · Bank ${Object.values(c.bank_rows).reduce((a, b) => a + b, 0).toLocaleString()}</div>
+      <div class="nb-muted">Scenarios ${c.v3_scenarios.toLocaleString()} · V2 ${c.v2_entries} · การ์ดกำกับ ${c.craft_cards} · Expansion ${c.expansion_entries} · หมวดหลัก ${c.core_sections} · Bank ${Object.values(c.bank_rows).reduce((a, b) => a + b, 0).toLocaleString()}</div>
       ${reports.length ? reports.map(reportCard).join('') : '<p class="nb-muted">ยังไม่มีรายงาน</p>'}`;
   } catch (e) { wrap.textContent = 'โหลดไม่สำเร็จ: ' + e.message; }
 }

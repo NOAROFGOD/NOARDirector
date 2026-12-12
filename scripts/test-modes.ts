@@ -1,4 +1,5 @@
 // ทดสอบ 2 โหมด (AI CREATOR / USER SCRIPT) + ขั้นถามรายละเอียด + งบ Neurons ด้วย AI จำลอง: npx tsx scripts/test-modes.ts
+import { assets } from './mock-assets'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { onRequestPost as login } from '../functions/api/login'
@@ -89,6 +90,7 @@ let visualReply: (input: any) => string = (input) => {
 let assistantReply: (input: any) => string = () => '{}'
 let questionReply = '{"questions":[{"q":"ตัวเอกเป็นใคร","options":["เด็ก","ผู้ใหญ่"]},{"q":"จบแบบไหน","options":["หักมุม","ซึ้ง"]}]}'
 const env: any = {
+  ASSETS: assets,
   ADMIN_KEY: 'k', DB: { prepare: stmt },
   AI: {
     run: async (model: string, input: any) => {
@@ -138,6 +140,7 @@ creatorReply = (input) => {
   })
 }
 assistantReply = (input) => {
+  if (!input.messages[1].content.startsWith('[')) return '{}' // ขั้นประชุม
   const shots = JSON.parse(input.messages[1].content)
   return JSON.stringify({ shots: shots.map((s: any) => ({ n: s.n, view: 'close', cam: 'still', say: 'แก้บทอีก', speaker: 'narrator' })) })
 }
@@ -195,17 +198,27 @@ creatorReply = (input) => {
 assistantReply = () => '{"shots":[]}'
 const a = (await gen({ topic: 'ถ้าดวงจันทร์หายไป', genre: 'whatif', brief: answersToBrief(qr.questions, ['เด็ก']) })).done
 assert.ok(a, 'สร้างโหมด AI ไม่สำเร็จ')
-assert.deepEqual(calls.map((c) => c.model), [MODEL, ASSISTANT_MODEL])
-assert.equal(calls[0].input.stream, true)
+assert.deepEqual(calls.map((c) => c.model).slice(0, 3), [ASSISTANT_MODEL, MODEL, ASSISTANT_MODEL]) // ประชุม → เขียน → ตรวจ
+assert.equal(calls.at(-1)!.model, ASSISTANT_MODEL)
+assert.equal(calls[1].input.stream, true) // calls[0] = ขั้นประชุม
 assert.equal(a.production.meta.source, undefined) // โปรเจกต์ AI ใช้รูปแบบเดิม
 assert.equal(a.production.meta.duration, 120)
 assert.ok(a.production.timeline.every((t: any) => t.speaker === 'narrator'))
 const total = a.production.meta.neurons.spent + QUESTION_BUDGET
 assert.ok(total <= STORY_BUDGET, `เกินงบ ${total}`)
 // เพดานกรณีแย่สุด (คิดจาก max_tokens ที่ส่งจริง + input เผื่อสูง) ต้องไม่เกินงบ
-const worst = calls.reduce((s, c) => s + neurons(c.model, Math.ceil(JSON.stringify(c.input.messages).length * 1.1) + 16, c.input.max_tokens), 0)
-assert.ok(worst + QUESTION_BUDGET <= STORY_BUDGET, `กรณีแย่สุดเกินงบ ${worst}`)
-console.log(`AI CREATOR: ใช้ ${a.production.meta.neurons.spent} Neurons (กรณีแย่สุด ${Math.round(worst)} + ถาม ≤${QUESTION_BUDGET})`)
+// เพดานต่อครั้ง: ที่ใช้ไปแล้ว + กรณีแย่สุดของครั้งนี้ (max_tokens ที่ส่งจริง + input เผื่อสูง) ต้องไม่เกินงบ
+const steps = a.production.meta.neurons.steps
+assert.equal(steps.length, calls.length)
+let used = 0
+let peak = 0
+calls.forEach((c, i) => {
+  const chars = c.input.messages.reduce((n: number, m: any) => n + m.content.length + 8, 0)
+  peak = Math.max(peak, used + neurons(c.model, Math.ceil(chars * 1.1) + 16, c.input.max_tokens))
+  used += steps[i].neurons
+})
+assert.ok(peak <= GENERATE_BUDGET + 1, `กรณีแย่สุดเกินงบ ${peak}`)
+console.log(`AI CREATOR: ใช้ ${a.production.meta.neurons.spent} Neurons (จุดสูงสุดกรณีแย่สุด ${Math.round(peak)}/${GENERATE_BUDGET} + ถาม ≤${QUESTION_BUDGET})`)
 
 // โปรเจกต์เก่า (ไม่มี source) ยังสร้าง Production ได้เหมือนเดิม
 const legacy = buildProduction(a.production.plan, parseRequest({ topic: 'ทดสอบเก่า', genre: 'other' })).production

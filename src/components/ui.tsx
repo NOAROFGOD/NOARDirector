@@ -16,7 +16,7 @@ export function Card({
     <div
       onClick={onClick}
       className={cn(
-        'rounded-xl border border-ink-700 bg-white shadow-card',
+        'rounded-xl border border-ink-700 bg-white',
         onClick && 'cursor-pointer transition hover:border-ink-600 hover:shadow-md',
         className,
       )}
@@ -112,8 +112,6 @@ export function PageHeader({
   title,
   subtitle,
   actions,
-  icon: Icon,
-  eyebrow,
 }: {
   title: string
   subtitle?: string
@@ -122,14 +120,8 @@ export function PageHeader({
   eyebrow?: string
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        {(eyebrow || Icon) && (
-          <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gold-500">
-            {Icon && <Icon size={14} />}
-            {eyebrow}
-          </div>
-        )}
         <h1 className="font-display text-2xl font-bold tracking-tight text-ink-100 sm:text-[28px]">{title}</h1>
         {subtitle && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-400">{subtitle}</p>}
       </div>
@@ -157,9 +149,9 @@ export function Panel({
   bodyClassName?: string
 }) {
   return (
-    <section className={cn('rounded-2xl border border-ink-700 bg-white shadow-card', className)}>
+    <section className={cn('rounded-2xl border border-ink-700 bg-white', className)}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-3 border-b border-ink-700 px-5 py-3.5">
+        <header className="flex items-center justify-between gap-3 px-5 pt-4">
           <div className="flex min-w-0 items-center gap-3">
             {step !== undefined && (
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gold-500 text-xs font-semibold text-white">{step}</span>
@@ -223,7 +215,7 @@ export function StatStrip({ items, className }: { items: { label: string; value:
     <div className={cn('grid grid-cols-2 divide-ink-700 overflow-hidden rounded-2xl border border-ink-700 bg-white shadow-card sm:grid-cols-4 sm:divide-x', className)}>
       {items.map((it, i) => (
         <div key={it.label} className={cn('flex items-center gap-3 p-4', i > 1 && 'border-t border-ink-700 sm:border-t-0', i % 2 === 1 && 'border-l border-ink-700 sm:border-l-0')}>
-          {it.icon && <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gold-400/10 text-gold-500"><it.icon size={17} /></span>}
+          
           <div className="min-w-0">
             <div className="text-xs text-ink-400">{it.label}</div>
             <div className="font-display text-2xl font-bold leading-tight text-ink-100">{it.value}</div>

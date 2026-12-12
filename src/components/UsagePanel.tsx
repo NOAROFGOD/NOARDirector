@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { call } from '../api'
-import { STORY_BUDGET } from '../../shared/budget'
 import { Badge, Button, Card, Progress } from './ui'
 
 type Sum = { n: number; s: number | null; f: number | null; q: number | null }
@@ -44,7 +43,7 @@ export default function UsagePanel() {
     ['วันนี้', nf(totals.today.n, 1), `${nf(totals.today.s)} เรื่อง · ถาม ${nf(totals.today.q)} ครั้ง`],
     ['7 วัน', nf(totals.week.n, 1), `${nf(totals.week.s)} เรื่อง`],
     ['30 วัน', nf(totals.month.n, 1), `${nf(done)} เรื่อง · ล้ม ${nf(totals.month.f)}`],
-    ['เฉลี่ยต่อเรื่อง (30 วัน)', nf(avg, 1), `งบ ${nf(STORY_BUDGET)} / เรื่อง`],
+    ['เฉลี่ยต่อเรื่อง (30 วัน)', nf(avg, 1), 'ไม่จำกัด'],
   ]
 
   return (
@@ -125,7 +124,7 @@ export default function UsagePanel() {
                   <div className="shrink-0 text-right">
                     {s.neurons === null
                       ? <span className="text-xs text-ink-400">ไม่มีข้อมูล (ก่อน v9)</span>
-                      : <span className={s.neurons > STORY_BUDGET ? 'text-red-700' : 'text-ink-100'}>{nf(s.neurons, 1)} <span className="text-xs text-ink-400">/ {nf(STORY_BUDGET)}</span></span>}
+                      : <span className="text-ink-100">{nf(s.neurons, 1)}</span>}
                     <div className="mt-0.5"><Badge tone={s.source === 'user' ? 'iris' : 'gold'}>{s.source === 'user' ? 'USER SCRIPT' : 'AI CREATOR'}</Badge></div>
                   </div>
                 </div>

@@ -71,16 +71,10 @@ export default function StorySetup() {
           {draft.production.meta.source === 'user'
             ? <Badge tone="iris">USER SCRIPT · บทของคุณ AI ไม่แก้บทพูด</Badge>
             : <Badge tone="gold">AI CREATOR · Gemma 4 + GLM</Badge>}
-          {draft.production.meta.neurons && (
-            <span>
-              ใช้ AI {draft.production.meta.neurons.spent.toLocaleString()} / {draft.production.meta.neurons.budget.toLocaleString()} Neurons
-              {draft.production.meta.source !== 'user' && ' (+ ขั้นถามรายละเอียด ≤ 60)'}
-            </span>
-          )}
         </div>
       )}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid items-start gap-6">
         {/* ซ้าย: รายการช็อต (งานหลักของหน้านี้) */}
         <div className="min-w-0 space-y-4">
           <Readiness checks={checks} compact />

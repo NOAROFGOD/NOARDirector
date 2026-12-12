@@ -57,24 +57,10 @@ export async function authenticate(env: Env, db: DB, request: Request): Promise<
   return u
 }
 
-/** หักโควตา 1 คลิป (atomic ต่อแถว) คืนฟังก์ชันคืนโควตา */
-export async function consume(db: DB, u: User, request: Request, kind: 'ai' | 'clip' = 'clip') {
+/** นับการใช้งานไว้ดูสถิติ (ไม่จำกัดจำนวน) คืนฟังก์ชันยกเลิกการนับเมื่องานล้ม */
+export async function consume(db: DB, u: User, _request: Request, kind: 'ai' | 'clip' = 'clip') {
   if (u.plan === 'admin') return async () => {}
-  const device = request.headers.get('x-device-id') ?? ''
-  if (!/^[0-9a-f-]{36}$/.test(device)) throw new HttpError(400, 'bad_request', 'ไม่พบรหัสอุปกรณ์')
-  const day = today()
-  const rows: [string, number][] = [[`${day}:${kind}:u:${u.id}`, u.plan === 'plus' ? u.quota : 3]]
-  if (u.plan === 'free') {
-    const ip = request.headers.get('cf-connecting-ip')
-    rows.push([`${day}:${kind}:d:${device}`, 3])
-    if (ip) rows.push([`${day}:${kind}:ip:${await sha(ip)}`, 6]) // กันล้างข้อมูลเบราว์เซอร์ (เผื่อเน็ตที่ใช้ร่วมกัน)
-  }
-  const taken: string[] = []
-  const refund = async () => { for (const k of taken) await db.prepare('UPDATE quota SET count=count-1 WHERE k=?').bind(k).run() }
-  for (const [k, max] of rows) {
-    const ok = max > 0 && (await db.prepare('INSERT INTO quota (k,count) VALUES (?,1) ON CONFLICT(k) DO UPDATE SET count=count+1 WHERE count < ? RETURNING count').bind(k, max).first())
-    if (!ok) { await refund(); throw new HttpError(429, 'daily_limit', `ครบโควตา ${max} คลิปของวันนี้แล้ว`) }
-    taken.push(k)
-  }
-  return refund
+  const k = `${today()}:${kind}:u:${u.id}`
+  await db.prepare('INSERT INTO quota (k,count) VALUES (?,1) ON CONFLICT(k) DO UPDATE SET count=count+1').bind(k).run()
+  return async () => { await db.prepare('UPDATE quota SET count=count-1 WHERE k=?').bind(k).run() }
 }

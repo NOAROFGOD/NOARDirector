@@ -1,195 +1,180 @@
-// NOAR Brain V3 — retrieval (pure ESM, zero dependencies, Workers/Pages/Node safe)
-//
-// Design rules
-//  * Additive: nothing here touches existing NOAR code.
-//  * Selective: returns a SMALL set (default ~12 items), never the whole brain.
-//  * Diversity-aware: V3 has 50,000 rows but only 50 settings / 20 conflicts / 20 props /
-//    10 emotions / 10 visual plans / 10 twists. Returning the top-N by score would give
-//    near-duplicates, so scenarios are chosen with a greedy diversity (MMR-like) pass.
-//  * Every returned item carries an id so the Admin panel can show exactly what was used.
+// NOAR Brain — ค้นความรู้จากคลังไฟล์เดียว (pure ESM, ไม่มี dependency)
+//  * ค้นด้วย "คำ" ภาษาไทย (Intl.Segmenter) ไม่ใช้ n-gram ที่จับได้ทุกอย่าง
+//  * การ์ดกำกับ (craft) จับคู่ด้วย cue ที่ต้องตรงขอบคำ และไม่นับเมื่อมีคำปฏิเสธนำหน้า
+//  * formatBrainContext ใส่ทีละรายการทั้งก้อน แล้วรายงานเฉพาะ id ที่เข้า prompt จริง (ไม่ตัดกลางคัน)
 
-const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'is', 'are']);
+export const BRAIN_FILE = 'noar-brain.json';
 
-// Thai has no spaces. Use Intl.Segmenter when available; always add char n-grams as fallback.
-function segmentWords(s) {
-  const out = [];
-  try {
-    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-      const seg = new Intl.Segmenter('th', { granularity: 'word' });
-      for (const p of seg.segment(s)) if (p.isWordLike) out.push(p.segment.toLowerCase());
-    }
-  } catch (_) { /* ignore */ }
-  if (!out.length) for (const w of s.toLowerCase().split(/[^\p{L}\p{N}]+/u)) if (w) out.push(w);
+const STOP = new Set(['the', 'and', 'ที่', 'ใน', 'ของ', 'และ', 'เป็น', 'มี', 'ได้', 'ให้', 'ว่า', 'จะ', 'ไม่', 'กับ', 'การ', 'ความ', 'คน', 'แล้ว', 'ก็', 'มา', 'ไป', 'อยู่', 'หนึ่ง', 'นี้', 'นั้น', 'ถ้า', 'เลย', 'อย่า', 'ซึ่ง', 'จาก', 'ต้อง', 'ใช้']);
+const segmenter = new Intl.Segmenter('th', { granularity: 'word' });
+const norm = (s) => String(s || '').normalize('NFC').toLowerCase();
+
+export function tokenize(text) {
+  const out = new Set();
+  for (const p of segmenter.segment(norm(text))) if (p.isWordLike && p.segment.length >= 2 && !STOP.has(p.segment)) out.add(p.segment);
   return out;
 }
 
-export function tokenize(text) {
-  const s = String(text || '').normalize('NFC');
-  const words = segmentWords(s).filter((w) => w.length > 0 && !STOP.has(w));
-  const grams = new Set(words);
-  // Thai bigrams/trigrams over the raw string help when the segmenter splits oddly.
-  const compact = s.replace(/\s+/g, '');
-  for (let n = 2; n <= 3; n++) {
-    for (let i = 0; i + n <= compact.length && grams.size < 400; i++) {
-      const g = compact.slice(i, i + n).toLowerCase();
-      if (/[\u0E00-\u0E7F]/.test(g)) grams.add(g);
+/** ตำแหน่งขอบคำของข้อความ ใช้กัน cue ไปจับกลางคำอื่น (เช่น "ตา" ใน "ตาม") */
+function boundaries(s) {
+  const b = new Set([0, s.length]);
+  for (const p of segmenter.segment(s)) b.add(p.index);
+  return b;
+}
+
+/** คืน cue ของการ์ดที่พบในข้อความ (ยาวสุดก่อน) */
+export function matchCues(text, cards) {
+  const s = norm(text);
+  const b = boundaries(s);
+  const hits = [];
+  for (const card of cards) {
+    let best = '';
+    for (const cue of card.cues) {
+      const c = norm(cue);
+      for (let i = s.indexOf(c); i >= 0; i = s.indexOf(c, i + 1)) {
+        if (!b.has(i) || !b.has(i + c.length) || /(ไม่|อย่า|ไม่ได้|หาย)\s*$/.test(s.slice(0, i))) continue;
+        if (c.length > best.length) best = c;
+        break;
+      }
     }
+    if (best) hits.push({ card, cue: best });
   }
-  return grams;
+  return hits.sort((x, y) => y.cue.length - x.cue.length || x.card.id.localeCompare(y.card.id));
 }
 
-function overlapScore(queryTokens, text, boost = 1) {
-  if (!text) return 0;
-  const hay = String(text).toLowerCase();
-  let s = 0;
-  for (const t of queryTokens) {
-    if (t.length < 2) continue;
-    if (hay.includes(t)) s += t.length >= 4 ? 2 : 1;
-  }
-  return s * boost;
+const CONTRACT = new Set(['S00', 'S01', 'S19', 'S20', 'S23', 'S24']); // กติการะบบ: prompt หลักมีอยู่แล้ว
+const variantKey = (e) => e.principle + '|' + e.execution.split(/\s(?:เวอร์ชัน|รูปแบบ|วิธี|ตัวอย่าง)/)[0];
+
+function index(data) {
+  const seen = new Set();
+  const expansion = data.expansion.entries.filter((e) => !seen.has(variantKey(e)) && seen.add(variantKey(e)))
+    .map((e) => ({ e, words: tokenize([e.trigger, e.principle, e.execution, ...(e.tags || [])].join(' ')) }));
+  return {
+    data, expansion,
+    principles: data.core.sections.filter((s) => !CONTRACT.has(s.id)).map((s) => ({ s, words: tokenize(s.title + ' ' + s.text.slice(0, 1500)) })),
+    v2: data.v2.entries.map((e) => ({ e, words: tokenize([e.f.CONTEXT, e.f.DEFINITION, e.skill].join(' ')) })),
+    doctrine: data.doctrine.map((d) => ({ d, words: tokenize(d.title + ' ' + d.text) })),
+  };
 }
 
-// ---------------------------------------------------------------------------
-// Loader: takes a `fetchJson(name)` function so it works with Pages assets,
-// KV, R2, or fs. Results are memoised per isolate.
 export function createBrain(fetchJson) {
   let cache = null;
-  async function load() {
-    if (cache) return cache;
-    const [core, banks, v2, v3, manifest] = await Promise.all([
-      fetchJson('core.json'), fetchJson('banks.json'), fetchJson('v2.json'),
-      fetchJson('v3.json'), fetchJson('manifest.json'),
-    ]);
-    cache = { core, banks, v2, v3, manifest };
-    return cache;
-  }
-  return { load, retrieve: (req, opts) => retrieve(load, req, opts), stats: async () => (await load()).manifest };
+  const load = async () => (cache ??= index(await fetchJson(BRAIN_FILE)));
+  return {
+    load,
+    cards: async () => (await load()).data.craft,
+    stats: async () => (await load()).data.meta,
+    retrieve: async (req, options = {}) => retrieve(await load(), req, options),
+  };
 }
 
-const DEFAULTS = {
-  principles: 4,   // V1/V2 doctrine sections
-  v2Entries: 3,    // V2 entries
-  scenarios: 5,    // V3 scenarios (diverse)
-  bankRows: 4,     // V1 banks (shot/prop/environment/dramatic/recipe) total
-  seed: 1,
+const PROFILE = {
+  think: { craft: [['psy', 'rel', 'emo'], 4], expansion: [['story_structure', 'relationship_dynamics', 'human_emotion'], 2], principles: 1, v2: 0, scenarios: 0, banks: 0, doctrine: 0 },
+  create: { craft: [['prop', 'psy', 'emo', 'rel', 'dlg', 'dir'], 9], expansion: [['dialogue_subtext', 'relationship_dynamics', 'human_emotion', 'story_structure'], 3], principles: 1, v2: 1, scenarios: 2, banks: 0, doctrine: 1 },
+  critique: { craft: [['dir', 'dlg', 'psy', 'emo'], 6], expansion: [['dialogue_subtext', 'story_structure'], 1], principles: 1, v2: 0, scenarios: 0, banks: 0, doctrine: 0 },
+  visual: { craft: [['cam', 'dir', 'fx'], 3], expansion: [['cinematography', 'environment_life', 'prop_story_mechanics', 'fx_direction', 'hud_direction'], 3], principles: 0, v2: 0, scenarios: 0, banks: 2, doctrine: 0 },
 };
 
-// request: { prompt, genre?, setting?, mood?, props?:[], stage?: 'think'|'create'|'critique'|'revise'|'qa' }
-async function retrieve(load, request, options = {}) {
-  const t0 = Date.now();
-  const opt = { ...DEFAULTS, ...options };
-  const { core, banks, v2, v3 } = await load();
-  const q = [request.prompt, request.genre, request.setting, request.mood, ...(request.props || [])]
-    .filter(Boolean).join(' ');
-  const qt = tokenize(q);
-  const used = { principles: [], v2: [], scenarios: [], banks: [] };
-
-  // --- 1. principles (V1 sections + V2 doctrine). Stage-specific always-on picks + scored picks.
-  const stageSections = {
-    think: ['S02', 'S03', 'S26', 'S27'],
-    create: ['S04', 'S06', 'S09', 'S10'],
-    critique: ['S21', 'S22', 'S17', 'S25'],
-    revise: ['S22', 'S09', 'S04'],
-    qa: ['S19', 'S21', 'S17'],
-  };
-  const pinned = new Set(stageSections[request.stage] || []);
-  const scored = core.sections.map((s) => ({
-    s, score: overlapScore(qt, s.title, 3) + overlapScore(qt, s.text.slice(0, 1200)) + (pinned.has(s.id) ? 6 : 0),
-  })).sort((a, b) => b.score - a.score);
-  for (const { s, score } of scored.slice(0, opt.principles)) {
-    used.principles.push({ id: s.id, title: s.title, score, text: s.text.slice(0, 900) });
-  }
-
-  // --- 2. V2 entries: score on context/definition/skill; cap per skill for diversity.
-  const v2Scored = v2.entries.map((e) => {
-    const hay = (e.f.CONTEXT || '') + ' ' + (e.f.DEFINITION || '') + ' ' + e.skill + ' ' + (e.f.AUDIENCE_LENS || '');
-    return { e, score: overlapScore(qt, hay) };
+function rank(list, qt, filter = () => true) {
+  return list.filter(filter).map((x) => {
+    let score = 0;
+    for (const w of qt) if (x.words.has(w)) score += w.length >= 4 ? 2 : 1;
+    return { ...x, score };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
-  const skillSeen = new Set();
-  for (const { e, score } of v2Scored) {
-    if (used.v2.length >= opt.v2Entries) break;
-    if (skillSeen.has(e.skill)) continue;
-    skillSeen.add(e.skill);
-    used.v2.push({
-      id: e.id, domain: e.domain, skill: e.skill, score,
-      text: [e.f.DEFINITION, e.f['SCENE FACTS'], e.f.AVOID, e.f.WARNING].filter(Boolean).join('\n').slice(0, 700),
-    });
-  }
-
-  // --- 3. V3 scenarios, diversity-aware greedy selection.
-  const F = v3.fields; const col = Object.fromEntries(F.map((f, i) => [f, i]));
-  const vocabScore = {};
-  for (const f of ['setting', 'trigger', 'conflict', 'conflict_detail', 'prop', 'prop_function', 'emotion', 'acting']) {
-    vocabScore[f] = v3.vocab[f].map((v) => overlapScore(qt, v, f === 'setting' || f === 'prop' ? 2 : 1));
-  }
-  // Candidate pass: score all rows cheaply via vocab lookup (50k * 8 lookups is fine).
-  const cands = [];
-  let h = (opt.seed >>> 0) || 1;
-  for (let i = 0; i < v3.rows.length; i++) {
-    const r = v3.rows[i];
-    let sc = 0;
-    for (const f in vocabScore) sc += vocabScore[f][r[col[f]]];
-    // deterministic tiny jitter so ties don't always pick the lowest ids
-    h = (Math.imul(h ^ i, 2654435761) >>> 0);
-    if (sc > 0) cands.push({ i, sc: sc + (h % 100) / 1000 });
-  }
-  // If the prompt matched nothing, fall back to a deterministic spread across the library.
-  if (!cands.length) for (let k = 0; k < 400; k++) cands.push({ i: (k * 125 + (opt.seed % 125)) % v3.rows.length, sc: 0 });
-  cands.sort((a, b) => b.sc - a.sc);
-  const pool = cands.slice(0, 600);
-  // Normalise scores to 0..1 so that diversity can actually compete with keyword overlap.
-  const maxSc = pool.length ? Math.max(1e-9, pool[0].sc) : 1;
-  for (const c of pool) c.n = c.sc / maxSc;
-  // Axes the prompt already pinned (e.g. it names the setting or the prop) must stay on-topic, so
-  // novelty is only rewarded on axes the prompt did NOT decide.
-  const pinnedAxis = (f) => vocabScore[f] && vocabScore[f].some((v) => v > 0);
-  const axes = ['conflict', 'emotion', 'visual_plan', 'twist', 'setting', 'prop'].filter((a) => !((a === 'setting' || a === 'prop') && pinnedAxis(a)));
-  const seenAxis = Object.fromEntries(axes.map((a) => [a, new Set()]));
-  while (used.scenarios.length < opt.scenarios && pool.length) {
-    let bestK = 0, bestV = -Infinity;
-    for (let k = 0; k < pool.length; k++) {
-      const r = v3.rows[pool[k].i];
-      let novelty = 0;
-      for (const a of axes) if (!seenAxis[a].has(r[col[a]])) novelty++;
-      const val = pool[k].n + novelty * 0.35;
-      if (val > bestV) { bestV = val; bestK = k; }
-    }
-    const pick = pool.splice(bestK, 1)[0];
-    const r = v3.rows[pick.i];
-    for (const a of axes) seenAxis[a].add(r[col[a]]);
-    const rec = { id: 'NOAR-SIM-' + String(pick.i + 1).padStart(5, '0'), score: +pick.sc.toFixed(2) };
-    for (const f of F) rec[f] = v3.vocab[f][r[col[f]]];
-    used.scenarios.push(rec);
-  }
-
-  // --- 4. V1 banks: match mood / location / beat / prop object against the prompt.
-  const bankKinds = ['dramatic', 'prop', 'shot', 'environment'];
-  const per = Math.max(1, Math.floor(opt.bankRows / bankKinds.length));
-  for (const kind of bankKinds) {
-    const rows = banks[kind] || [];
-    const best = rows.map((r) => ({
-      r, score: Object.values(r.tags).reduce((s, v) => s + overlapScore(qt, v, 2), 0),
-    })).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, per);
-    for (const { r, score } of best) {
-      used.banks.push({ id: `${kind.toUpperCase()}-${String(r.n).padStart(5, '0')}`, kind, score, tags: r.tags, text: r.body.join('\n').slice(0, 500) });
-    }
-  }
-
-  const total = used.principles.length + used.v2.length + used.scenarios.length + used.banks.length;
-  return { used, summary: { total, ms: Date.now() - t0, matchedPrompt: cands.some((c) => c.sc > 0) } };
 }
 
-// Compact text block that is injected into model prompts. Bounded in size on purpose.
-export function formatBrainContext(result, { maxChars = 6000 } = {}) {
+function retrieve(ix, request, options) {
+  const t0 = Date.now();
+  const stage = options.stage === 'qa' || options.stage === 'revise' ? 'critique' : options.stage || 'create';
+  const p = { ...PROFILE[stage], ...options };
+  const text = [request.prompt, request.genre, request.setting, request.mood, ...(request.props || [])].filter(Boolean).join(' ');
+  const qt = tokenize(text);
+  const used = { craft: [], expansion: [], principles: [], v2: [], scenarios: [], banks: [], doctrine: [] };
+
+  const [cats, nCraft] = p.craft;
+  const hits = matchCues(text, ix.data.craft.filter((c) => cats.includes(c.cat)));
+  used.craft = hits.slice(0, nCraft).map((h) => ({ ...h.card, cue: h.cue }));
+  // การ์ดกำกับพื้นฐานใช้ได้ทุกเรื่อง เติมให้ครบเมื่อโจทย์ไม่ตรง cue
+  for (const c of ix.data.craft) if (used.craft.length < nCraft && c.cat === 'dir' && cats.includes('dir')) used.craft.push({ ...c, cue: '*' });
+
+  const [xc, nX] = p.expansion;
+  const perCat = new Set();
+  for (const { e, score } of rank(ix.expansion, qt, (x) => xc.includes(x.e.category))) {
+    if (used.expansion.length >= nX) break;
+    if (perCat.has(e.category)) continue;
+    perCat.add(e.category);
+    used.expansion.push({ ...e, score });
+  }
+  const pinned = stage === 'critique' ? ['S21', 'S22'] : [];
+  used.principles = [
+    ...ix.principles.filter((x) => pinned.includes(x.s.id)),
+    ...rank(ix.principles, qt, (x) => !pinned.includes(x.s.id)),
+  ].slice(0, p.principles).map(({ s }) => ({ id: s.id, title: s.title, text: s.text }));
+  used.v2 = rank(ix.v2, qt).slice(0, p.v2).map(({ e }) => ({ id: e.id, skill: e.skill, text: [e.f.DEFINITION, e.f.AVOID].filter(Boolean).join(' ') }));
+  used.doctrine = rank(ix.doctrine, qt).slice(0, p.doctrine).map(({ d }) => d);
+  used.scenarios = p.scenarios ? scenarios(ix.data.v3, qt, p.scenarios) : [];
+  if (p.banks) {
+    for (const kind of ['shot', 'dramatic']) {
+      const best = (ix.data.banks[kind] || []).map((r) => ({ r, words: tokenize(Object.values(r.tags).join(' ')) }));
+      const top = rank(best, qt)[0];
+      if (top) used.banks.push({ id: `${kind.toUpperCase()}-${String(top.r.n).padStart(5, '0')}`, kind, tags: top.r.tags, text: top.r.body.join(' ') });
+    }
+  }
+  const total = Object.values(used).reduce((a, v) => a + v.length, 0);
+  return { used, summary: { total, ms: Date.now() - t0, matchedPrompt: hits.length > 0 || used.expansion.length > 0 } };
+}
+
+/** เมล็ดสถานการณ์ V3: เอาเฉพาะแถวที่ตรงโจทย์จริง และต่างแกนขัดแย้งกัน ไม่ตรง = ไม่ใส่ */
+function scenarios(v3, qt, n) {
+  const col = Object.fromEntries(v3.fields.map((f, i) => [f, i]));
+  const scores = {};
+  for (const f of ['setting', 'trigger', 'conflict_detail', 'prop', 'emotion']) {
+    scores[f] = v3.vocab[f].map((v) => { let s = 0; for (const w of tokenize(v)) if (qt.has(w)) s++; return s; });
+  }
+  const cands = [];
+  for (let i = 0; i < v3.rows.length; i++) {
+    let sc = 0;
+    for (const f in scores) sc += scores[f][v3.rows[i][col[f]]];
+    if (sc >= 2) cands.push({ i, sc: sc + ((i * 7919) % 997) / 10000 });
+  }
+  cands.sort((a, b) => b.sc - a.sc);
+  const out = [], seen = new Set();
+  for (const c of cands) {
+    if (out.length >= n) break;
+    const r = v3.rows[c.i];
+    if (seen.has(r[col.conflict])) continue;
+    seen.add(r[col.conflict]);
+    const rec = { id: 'NOAR-SIM-' + String(c.i + 1).padStart(5, '0') };
+    for (const f of v3.fields) rec[f] = v3.vocab[f][r[col[f]]];
+    out.push(rec);
+  }
+  return out;
+}
+
+const one = (s, max) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > max ? t.slice(0, max) + '…' : t; };
+
+/** คืน { text, ids }: ids = รายการที่อยู่ใน text จริง */
+export function formatBrainContext(result, { maxChars = 2800 } = {}) {
   const u = result.used;
-  const parts = [];
-  parts.push('[NOAR BRAIN — ความรู้ที่ค้นมาให้ ใช้เป็นแนวทาง ห้ามคัดลอกตรง ๆ และห้ามขัดกับ schema/renderer หลัก]');
-  if (u.principles.length) parts.push('หลักการ:\n' + u.principles.map((p) => `• (${p.id}) ${p.title}: ${p.text.replace(/\s+/g, ' ').slice(0, 420)}`).join('\n'));
-  if (u.v2.length) parts.push('กรณี/ทักษะ:\n' + u.v2.map((e) => `• (${e.id}) ${e.skill}: ${e.text.replace(/\s+/g, ' ').slice(0, 360)}`).join('\n'));
-  if (u.scenarios.length) parts.push('เมล็ดสถานการณ์ (ดัดแปลงให้เข้ากับเรื่อง ไม่ใช่เนื้อเรื่องสำเร็จรูป):\n' + u.scenarios.map((s) =>
-    `• (${s.id}) ที่=${s.setting}; เหตุ=${s.trigger}; ขัดแย้ง=${s.conflict_detail}; พร็อพ=${s.prop} (${s.prop_function}); อารมณ์=${s.emotion}; ภาพ=${s.visual_plan}; ${s.twist}`).join('\n'));
-  if (u.banks.length) parts.push('ตัวช่วยกำกับ:\n' + u.banks.map((b) => `• (${b.id}) ${Object.entries(b.tags).map(([k, v]) => `${k}=${v}`).join(', ')} :: ${b.text.replace(/\s+/g, ' ').slice(0, 220)}`).join('\n'));
-  let s = parts.join('\n\n');
-  if (s.length > maxChars) s = s.slice(0, maxChars) + '\n…(ตัดเพื่อจำกัดขนาด)';
-  return s;
+  const groups = [
+    ['การ์ดที่ต้องนำไปใช้ (ทำ/เลี่ยง)', u.craft.map((c) => [c.id, `${c.name}: ${c.do} / เลี่ยง: ${c.avoid}`])],
+    ['เทคนิคเสริม', u.expansion.map((e) => [e.id, one(`${e.trigger}: ${e.execution.split(/\s(?:เวอร์ชัน|รูปแบบ|วิธี|ตัวอย่าง)/)[0]}`, 220)])],
+    ['หลักการ', u.principles.map((p) => [p.id, one(`${p.title}: ${p.text}`, 380)])],
+    ['ทักษะ', [...u.v2.map((e) => [e.id, one(`${e.skill}: ${e.text}`, 220)]), ...u.doctrine.map((d) => [d.id, one(`${d.title}: ${d.text}`, 300)])]],
+    ['เมล็ดสถานการณ์ (ดัดแปลงได้ ไม่บังคับ)', u.scenarios.map((s) => [s.id, `${s.setting}; ${s.trigger}; ${s.conflict_detail}; พร็อพ ${s.prop} (${s.prop_function})`])],
+    ['ตัวช่วยกำกับ', u.banks.map((b) => [b.id, one(b.text, 220)])],
+  ];
+  let text = '[NOAR BRAIN] ความรู้สำหรับเรื่องนี้ ห้ามคัดลอกข้อความหรือรหัสลงในผลลัพธ์ ห้ามขัดกับ schema';
+  const ids = [];
+  for (const [title, items] of groups) {
+    let head = `\n${title}:`;
+    for (const [id, body] of items) {
+      const line = `${head}\n• ${body}`;
+      if (text.length + line.length > maxChars) continue;
+      text += line;
+      head = '';
+      ids.push(id);
+    }
+  }
+  return { text, ids };
 }

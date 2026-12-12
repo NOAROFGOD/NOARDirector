@@ -1,4 +1,5 @@
 // ทดสอบหน้า Admin: สถิติ Neurons + คัดลอกคีย์ภายหลัง: npx tsx scripts/test-admin.ts
+import { assets } from './mock-assets'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { onRequestPost as login } from '../functions/api/login'
@@ -18,6 +19,7 @@ const stmt = (q: string, v: any[] = []): any => ({
 const script = 'ผู้บรรยาย: คืนนั้นดวงจันทร์หายไปจากฟ้า\nต้น: ยาย ดวงจันทร์ไปไหนแล้วครับ\nยาย: ใจเย็นๆ หลานรัก พรุ่งนี้มันก็กลับมา'
 let failCreator = false
 const env: any = {
+  ASSETS: assets,
   ADMIN_KEY: 'admin-secret', DB: { prepare: stmt },
   AI: {
     run: async (model: string, input: any) => {
@@ -73,7 +75,7 @@ const u = await (await req(adminGet, admin, '/api/admin?view=usage')).json()
 const spent = ok.done.production.meta.neurons.spent
 assert.equal(u.totals.today.s, 1)
 assert.equal(u.totals.today.q, 1)
-assert.equal(u.totals.today.f, 0) // ล้มก่อนเรียก AI สำเร็จ = ไม่เสีย Neurons ไม่บันทึก
+assert.equal(u.totals.today.f, 1) // ขั้นประชุม GLM ใช้ Neurons ไปแล้วก่อน Gemma ล้ม จึงบันทึกไว้
 assert.equal(u.stories.length, 1)
 assert.equal(u.stories[0].neurons, spent)
 assert.equal(u.stories[0].owner, 'สมชาย')

@@ -3,10 +3,10 @@
 // หลักการ: ก่อนเรียกโมเดลทุกครั้ง ประเมิน input แบบเผื่อสูง (1 ตัวอักษร ≈ 1.1 token) แล้วตั้ง max_tokens
 // ให้ "กรณีแย่ที่สุด" ยังไม่เกินงบที่เหลือ จึงรับประกันเพดานได้โดยไม่ต้องรู้ผลล่วงหน้า
 
-export const STORY_BUDGET = 1000 // Neurons ต่อเรื่อง (รวมขั้นถามรายละเอียด)
-export const QUESTION_BUDGET = 60 // ขั้น AI ถามรายละเอียดบท (กันไว้จากงบเรื่อง)
+export const STORY_BUDGET = 1_000_000_000 // ไม่จำกัด (ตัวเลขสูงมากเพื่อให้ทุกขั้นได้ max_tokens เต็ม)
+export const QUESTION_BUDGET = 1_000_000 // ขั้น AI ถามรายละเอียดบท (กันไว้จากงบเรื่อง)
 export const GENERATE_BUDGET = STORY_BUDGET - QUESTION_BUDGET // สร้างบท/กำกับภาพ
-export const BOOST_STORY_BUDGET = 5000 // โหมดงบไม่อั้นของ Admin (เพดานต่อเรื่อง)
+export const BOOST_STORY_BUDGET = STORY_BUDGET
 
 /** Neurons ต่อ 1 ล้าน token [input, output] */
 export const RATES: Record<string, [number, number]> = {

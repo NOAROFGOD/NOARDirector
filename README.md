@@ -308,7 +308,6 @@ npm run test:render   # ตัวห่อ MP4 (โครงสร้าง/edit
 
 
 ## NOAR Production Brain V2 — Retrieval + AI Council
-- วางไฟล์ `NOAR_PRODUCTION_BRAIN_V2_MERGED_10-20MB.txt` ไว้ที่ `public/knowledge/noar-production-brain-v2.txt` (รวมไว้ใน ZIP นี้แล้ว)
 - ทุกคำขอ `POST /api/generate` จะอ่านไฟล์ Production Brain V2 จาก Cloudflare Pages Static Assets ก่อนเรียกโมเดล หากอ่านไฟล์ไม่ได้ ระบบหยุดพร้อม `503 brain_unavailable` แทนการสร้างบทโดยไม่ใช้ฐานความรู้
 - ระบบค้นหัวข้อความรู้ตาม topic / genre / brief แล้วแนบเฉพาะส่วนที่เกี่ยวข้อง ไม่ส่งไฟล์ 11 MB ทั้งก้อนเข้า prompt
 - ลำดับการทำงาน: GLM Story Consultant อ่านโจทย์และความรู้ → ส่ง creative memo ให้ Gemma 4 → Gemma สร้างบท → Gemma จัดภาพโดยใช้ knowledge retrieval → GLM Executive Creative Director ตรวจ/เสนอแก้ภาพ โดยยังรักษา Production JSON schema เดิม
@@ -316,3 +315,11 @@ npm run test:render   # ตัวห่อ MP4 (โครงสร้าง/edit
 - ไม่ต้องสร้าง R2 bucket เพิ่มสำหรับ Brain; เป็น static asset ของ Pages ใช้ `ASSETS.fetch()` และ cache ใน isolate 10 นาที
 - การเรียก GLM รอบประชุมเพิ่มต้นทุน Neurons ต่อเรื่อง แต่จำกัดงบไว้ไม่เกิน 75 Neurons และยังอยู่ภายใต้ `GENERATE_BUDGET` 940 Neurons (งบรวมที่ระบบเดิมกันไว้)
 - หลังเพิ่มไฟล์นี้ต้อง deploy Pages ใหม่เพื่อให้ static asset ถูกเผยแพร่
+
+
+## NOAR Brain (ไฟล์เดียว)
+
+- คลังความรู้อยู่ที่ `public/brain/noar-brain.json` (เปิดให้เฉพาะฝั่งเซิร์ฟเวอร์ผ่าน `env.ASSETS`)
+- เพิ่ม/แก้การ์ดที่ `scripts/brain/craft-cards.txt` แล้วรัน `node scripts/build-brain.mjs` จากนั้น `npm run test:brain`
+- ลำดับงาน: Think (GLM) → Create (Gemma) → Critique (โค้ด + GLM) → Revise (Gemma) → QA (โค้ด + GLM) → จัดภาพ → ด่านภาพ (`shared/brain-v3/direct.ts`)
+- โหมดบทของผู้ใช้ไม่มี Critique/Revise เพราะห้ามแก้บท

@@ -6,10 +6,7 @@ pages_build_output_dir = "./dist"
 binding = "AI"
 
 [vars]
-DAILY_LIMIT = "100"
-TTS_USER_CHARS = "5000"
 # Phase 4: โควตาตัวอักษรเสียงพากย์ต่อวัน (นับเฉพาะบรรทัดที่สร้างใหม่ ไม่นับ cache)
-TTS_DAILY_CHARS = "16000"
 # ผู้ให้บริการเสียงเริ่มต้น: azure | google | elevenlabs (ถ้าไม่ตั้ง เลือกตัวแรกที่ใส่ Secret ครบ)
 TTS_PROVIDER = "azure"
 AZURE_SPEECH_REGION = "southeastasia"

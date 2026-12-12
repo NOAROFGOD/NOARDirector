@@ -4,8 +4,6 @@ import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import CreateMovie from './pages/CreateMovie'
 import StorySetup from './pages/StorySetup'
-import CharacterLibrary from './pages/CharacterLibrary'
-import SceneLibrary from './pages/SceneLibrary'
 import MovieStudio from './pages/MovieStudio'
 import RenderCenter from './pages/RenderCenter'
 import MyMovies from './pages/MyMovies'
@@ -19,8 +17,6 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="create" element={<CreateMovie />} />
         <Route path="story" element={empty ? <Navigate to="/create" replace /> : <StorySetup />} />
-        <Route path="characters" element={<CharacterLibrary />} />
-        <Route path="scenes" element={<SceneLibrary />} />
         <Route path="studio" element={empty ? <Navigate to="/create" replace /> : <MovieStudio />} />
         <Route path="render" element={<RenderCenter />} />
         <Route path="movies" element={<MyMovies />} />

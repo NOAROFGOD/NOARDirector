@@ -1,3 +1,4 @@
+import AiWaiting from './AiWaiting'
 import { Component, type ReactNode } from 'react'
 import { AlertTriangle, Loader2, Music, Play, Download, RefreshCw, Save, Sparkles, Volume2, VolumeX, Mic } from 'lucide-react'
 import {
@@ -196,6 +197,7 @@ export default function AudioPanel({ a, base }: { a: Audio; base: Production }) 
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {a.busy && <AiWaiting model="VOICE" label={`AI กำลังสร้างเสียง เสร็จแล้ว ${a.job.done} จาก ${a.job.total} รายการ`} pct={a.job.total ? (a.job.done / a.job.total) * 100 : 0} action={<Button onClick={a.cancel}>หยุดสร้าง</Button>} />}
         {a.busy ? (
           <Button onClick={a.cancel}>หยุดสร้าง</Button>
         ) : (
@@ -207,7 +209,7 @@ export default function AudioPanel({ a, base }: { a: Audio; base: Production }) 
         <Button icon={Save} onClick={a.save}>บันทึกการตั้งค่าเสียง</Button>
         <Button size="sm" icon={RefreshCw} aria-label="โหลดสถานะบริการเสียงใหม่" onClick={a.refreshConfig} />
       </div>
-      {q && <p className="text-[11px] text-ink-400">โควตาวันนี้ {q.chars.toLocaleString()} / {q.limit.toLocaleString()} ตัวอักษร · บรรทัดที่เคยสร้างแล้วใช้ cache ไม่เสียซ้ำ</p>}
+      {q && <p className="text-[11px] text-ink-400">วันนี้ใช้ {q.chars.toLocaleString()} ตัวอักษร (ไม่จำกัด)</p>}
 
       <details className="group rounded-xl border border-ink-700 p-3">
         <summary className="cursor-pointer text-sm text-ink-100">{s.narration ? 'เสียงผู้บรรยาย' : `เสียงตัวละคร (${castMembers(base).length})`}</summary>

@@ -19,10 +19,7 @@ export const onRequestPost = guard(async ({ request, env, user }, db) => {
   const max = allot(ASSISTANT_MODEL, QUESTION_BUDGET, inChars, QUESTION_MAX_TOKENS, 300)
   if (!max) return fallback('over_budget')
 
-  // เพดานรวมทั้งระบบ (แยกจากเพดานการสร้างบท) กันกดถามรัวๆ
-  const cap = Math.max(1, Number(env.DAILY_LIMIT) || 100) * 3
-  if (!(await db.prepare('INSERT INTO usage (day,count) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET count=count+1 WHERE count < ? RETURNING count').bind(`${today()}:q`, cap).first()))
-    return fallback('daily_limit')
+  await db.prepare('INSERT INTO usage (day,count) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET count=count+1').bind(`${today()}:q`).run()
 
   const budget = new Budget(QUESTION_BUDGET)
   try {

@@ -23,7 +23,6 @@ export async function ensureAudioSchema(db: DB) {
 }
 
 const day = () => new Date().toISOString().slice(0, 10)
-const dailyLimit = (env: Env) => Math.max(500, Math.floor(Number(env.TTS_DAILY_CHARS)) || 30_000)
 const TIMEOUT_MS = 25_000
 const HASH = /^[0-9a-f]{64}$/
 
@@ -61,7 +60,7 @@ export async function voiceConfig(env: Env, db: DB) {
     })),
     default: defaultProvider(env),
     storage: !!env.AUDIO,
-    quota: { chars: used?.chars ?? 0, limit: dailyLimit(env) },
+    quota: { chars: used?.chars ?? 0, limit: 0 },
   }
 }
 
@@ -109,12 +108,7 @@ export async function voiceSynthesize(env: Env, db: DB, body: unknown) {
   }
 
   const provider = requireProvider(p.provider, env) // ไม่มี Secret -> แจ้ง Error ก่อนแตะโควตา
-  const limit = dailyLimit(env)
-  const reserved = await db
-    .prepare('INSERT INTO tts_usage (day,chars) VALUES (?,?) ON CONFLICT(day) DO UPDATE SET chars=chars+? WHERE chars+? <= ? RETURNING chars')
-    .bind(day(), p.chars, p.chars, p.chars, limit)
-    .first<{ chars: number }>()
-  if (!reserved) throw new HttpError(429, 'tts_daily_limit', `ครบโควตาเสียงพากย์ ${limit} ตัวอักษรของวันนี้แล้ว (รีเซ็ต 07:00 น.) เสียงที่สร้างไว้แล้วยังเล่นได้`)
+  await db.prepare('INSERT INTO tts_usage (day,chars) VALUES (?,?) ON CONFLICT(day) DO UPDATE SET chars=chars+excluded.chars').bind(day(), p.chars).run()
 
   const refund = () =>
     db.prepare('UPDATE tts_usage SET chars=MAX(0,chars-?) WHERE day=?').bind(p.chars, day()).run().catch((e) => console.error('refund', e))

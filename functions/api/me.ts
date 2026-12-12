@@ -13,7 +13,6 @@ export const onRequestGet = guard(async ({ user, env }, db) => {
     .prepare('SELECT id,t,title,text,level FROM notices WHERE target=? OR target=? ORDER BY t DESC LIMIT 20')
     .bind('all', u.id)
     .all()
-  const daily = u.plan === 'free' ? 3 : u.quota
   return json({
     boost,
     name: u.name,
@@ -24,9 +23,9 @@ export const onRequestGet = guard(async ({ user, env }, db) => {
     expires: u.expires,
     today: today(),
     usage: {
-      clip: { used: await used('clip'), limit: admin ? null : daily },
-      ai: { used: await used('ai'), limit: admin ? null : daily },
-      tts: { used: await used('tts'), limit: admin ? null : Number(env.TTS_USER_CHARS) || 5000 },
+      clip: { used: await used('clip'), limit: null },
+      ai: { used: await used('ai'), limit: null },
+      tts: { used: await used('tts'), limit: null },
     },
     notices,
   })

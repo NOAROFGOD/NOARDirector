@@ -27,7 +27,7 @@ body {
 
 @layer components {
   .field {
-    @apply w-full rounded-lg border border-ink-600 bg-white px-3.5 py-2.5 text-base sm:text-sm text-ink-100 shadow-sm placeholder:text-ink-500 outline-none transition focus:border-gold-400 focus:ring-4 focus:ring-gold-400/15;
+    @apply w-full rounded-lg border border-ink-600 bg-white px-3.5 py-2.5 text-base sm:text-sm text-ink-100 placeholder:text-ink-500 outline-none transition focus:border-gold-400 focus:ring-4 focus:ring-gold-400/15;
   }
   .label {
     @apply mb-1.5 block text-sm font-medium text-ink-200;

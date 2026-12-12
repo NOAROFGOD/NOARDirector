@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2, Mic, Settings as SettingsIcon, XCircle } from 'lucide-react'
-import BoostToggle from '../components/BoostToggle'
 import { getVoiceConfig, type VoiceConfig } from '../audio/api'
 import { VOICES } from '../../shared/audio'
 import { Field, PageHeader, Panel } from '../components/ui'
@@ -26,7 +25,6 @@ export default function Settings() {
     <>
       <PageHeader eyebrow="บัญชี" icon={SettingsIcon} title="ตั้งค่า" subtitle="บันทึกอัตโนมัติในเครื่องนี้" />
       <div className="mx-auto max-w-3xl space-y-5">
-        <BoostToggle />
 
         <Panel title="เสียงบรรยาย" hint="เสียงที่ใช้เมื่อสร้างหนังเรื่องใหม่">
           <div className="flex items-start gap-4">

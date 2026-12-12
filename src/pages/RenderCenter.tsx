@@ -35,7 +35,7 @@ export default function RenderCenter() {
         { label: 'ล้มเหลว', value: count(['failed']), icon: XCircle },
       ]} />
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid items-start gap-6">
         <div className="min-w-0 space-y-3">
           {!rs.persistent && (
             <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">เบราว์เซอร์นี้เก็บไฟล์ชั่วคราวถาวรไม่ได้ งานจะหายถ้ารีเฟรชหรือปิดแท็บ</p>
