@@ -40,11 +40,11 @@ const Slider = ({ label, value, onChange, muted, onMute }: {
   <div className="flex items-center gap-2">
     <span className="w-20 shrink-0 text-xs text-ink-300">{label}</span>
     <input type="range" aria-label={`ระดับเสียง${label}`} min={0} max={1} step={0.01} value={value}
-      onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 accent-[#f2619f]" />
+      onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 accent-[#4f46e5]" />
     <span className="w-9 text-right text-xs tabular-nums text-ink-400">{Math.round(value * 100)}</span>
     {onMute && (
       <button type="button" onClick={onMute} aria-label={`${muted ? 'เปิด' : 'ปิด'}เสียง${label}`} aria-pressed={muted}
-        className={cn('rounded-md p-1', muted ? 'text-red-300' : 'text-ink-300 hover:text-white')}>
+        className={cn('rounded-md p-1', muted ? 'text-red-700' : 'text-ink-300 hover:text-ink-100')}>
         {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
       </button>
     )}
@@ -73,7 +73,7 @@ function Cast({ a, production }: { a: Audio; production: Production }) {
         return (
           <div key={m.key} className="rounded-xl border border-ink-700 p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="truncate text-sm text-white">{m.label}</span>
+              <span className="truncate text-sm text-ink-100">{m.label}</span>
               <Button size="sm" icon={Play} disabled={!a.providerReady} onClick={() => a.previewVoice(voice || auto, pitch, m.key === 'narrator')}>ฟังตัวอย่าง</Button>
             </div>
             <select className="field" aria-label={`เสียงของ ${m.label}`} value={voice} onChange={(e) => set({ voice: e.target.value })}>
@@ -110,13 +110,13 @@ function Lines({ a }: { a: Audio }) {
                   : c.duration ? <span>· {c.duration.toFixed(1)}s / {l.slot.toFixed(1)}s</span> : <span>· ช่อง {l.slot.toFixed(1)}s</span>}
               </div>
               <div className="line-clamp-2 text-xs text-ink-100">{l.text.replace(/\|/g, ' ')}</div>
-              {c.error && <div className="mt-0.5 text-[11px] text-red-300">{c.error}</div>}
+              {c.error && <div className="mt-0.5 text-[11px] text-red-700">{c.error}</div>}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               <Badge tone={over ? 'gold' : STATE[c.state].tone}>{over ? 'เกินเวลา' : STATE[c.state].label}</Badge>
               {l.request && (
                 <button type="button" aria-label={c.state === 'ready' ? 'ฟังบรรทัดนี้' : 'สร้างเสียงบรรทัดนี้'} disabled={a.busy || c.state === 'generating' || !a.providerReady && c.state !== 'ready'}
-                  onClick={() => a.previewLine(l.index)} className="rounded-md p-1 text-ink-300 hover:text-white disabled:opacity-40">
+                  onClick={() => a.previewLine(l.index)} className="rounded-md p-1 text-ink-300 hover:text-ink-100 disabled:opacity-40">
                   {c.state === 'generating' || c.state === 'loading' ? <Loader2 size={14} className="animate-spin" /> : c.state === 'ready' ? <Play size={14} /> : <RefreshCw size={14} />}
                 </button>
               )}
@@ -143,7 +143,7 @@ export default function AudioPanel({ a, base }: { a: Audio; base: Production }) 
   return (
     <Card className="space-y-5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-medium text-white"><Mic size={16} className="text-gold-300" />เสียงพากย์และดนตรี</h3>
+        <h3 className="flex items-center gap-2 text-sm font-medium text-ink-100"><Mic size={16} className="text-gold-300" />เสียงพากย์และดนตรี</h3>
         {status}
       </div>
 
@@ -157,7 +157,7 @@ export default function AudioPanel({ a, base }: { a: Audio; base: Production }) 
         </p>
       )}
       {!a.config && a.online === 'unknown' && (
-        <p className="text-xs text-ink-400">ใส่รหัสเข้าสตูดิโอที่หน้า My Movies เพื่อเชื่อมต่อบริการเสียง แล้วกดโหลดสถานะ</p>
+        <p className="text-xs text-ink-400">ใส่รหัสเข้าสตูดิโอที่หน้าหนังของฉัน เพื่อเชื่อมต่อบริการเสียง แล้วกดโหลดสถานะ</p>
       )}
 
       <div className="space-y-2">
@@ -210,11 +210,11 @@ export default function AudioPanel({ a, base }: { a: Audio; base: Production }) 
       {q && <p className="text-[11px] text-ink-400">โควตาวันนี้ {q.chars.toLocaleString()} / {q.limit.toLocaleString()} ตัวอักษร · บรรทัดที่เคยสร้างแล้วใช้ cache ไม่เสียซ้ำ</p>}
 
       <details className="group rounded-xl border border-ink-700 p-3">
-        <summary className="cursor-pointer text-sm text-white">{s.narration ? 'เสียงผู้บรรยาย' : `เสียงตัวละคร (${castMembers(base).length})`}</summary>
+        <summary className="cursor-pointer text-sm text-ink-100">{s.narration ? 'เสียงผู้บรรยาย' : `เสียงตัวละคร (${castMembers(base).length})`}</summary>
         <div className="mt-3"><Cast a={a} production={base} /></div>
       </details>
       <details className="rounded-xl border border-ink-700 p-3" open>
-        <summary className="flex cursor-pointer items-center gap-2 text-sm text-white"><Music size={14} />{s.narration ? `บทบรรยาย (${a.script.length} ท่อน)` : `บทพูดตามช็อต (${a.script.length})`}</summary>
+        <summary className="flex cursor-pointer items-center gap-2 text-sm text-ink-100"><Music size={14} />{s.narration ? `บทบรรยาย (${a.script.length} ท่อน)` : `บทพูดตามช็อต (${a.script.length})`}</summary>
         <div className="mt-3"><Lines a={a} /></div>
       </details>
     </Card>

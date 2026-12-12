@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Download, Save, Trash2 } from 'lucide-react'
+import { Download, FolderOpen, RefreshCw, Save, Trash2 } from 'lucide-react'
 import { deleteProject, listProjects, loadProject, saveDraft, toDraft, type ProjectRow } from '../api'
 import { useDraft } from '../store'
-import { Button, Card, Field } from './ui'
+import { Button, EmptyState, Panel } from './ui'
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'เกิดข้อผิดพลาด')
 
@@ -40,11 +40,11 @@ export function SaveBar() {
   }
 
   return (
-    <Card className="mb-6 flex flex-wrap items-center gap-3 p-4">
-      <Button variant="primary" icon={Save} disabled={busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึกโปรเจกต์'}</Button>
-      <Button icon={Download} onClick={download}>ดาวน์โหลด Production JSON (ฉบับที่บันทึกล่าสุด)</Button>
-      <span role="status" className="text-sm text-ink-300">{status}</span>
-    </Card>
+    <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-ink-700 bg-white px-3 py-2 shadow-card">
+      <Button size="sm" variant="primary" icon={Save} disabled={busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึกโปรเจกต์'}</Button>
+      <Button size="sm" icon={Download} onClick={download} title="ดาวน์โหลด Production JSON (ฉบับที่บันทึกล่าสุด)">Production JSON</Button>
+      <span role="status" className="min-w-0 flex-1 truncate px-1 text-xs text-ink-300">{status}</span>
+    </div>
   )
 }
 
@@ -69,32 +69,37 @@ export function SavedProjects() {
   }, [])
 
   return (
-    <Card className="mb-8 space-y-3 p-5">
-      <h3 className="font-medium text-white">โปรเจกต์ที่บันทึกไว้</h3>
-      <div className="flex flex-wrap items-end gap-2">
-        <Button onClick={refresh}>โหลดรายการ</Button>
-      </div>
-      <p role="status" className="text-sm text-ink-300">{status}</p>
-      {rows.map((r) => (
-        <div key={r.id} className="flex items-center gap-2">
-          <button
-            className="min-w-0 flex-1 rounded-xl border border-ink-700 p-3 text-left hover:border-ink-500"
-            onClick={() => run(async () => {
-              const p = await loadProject(r.id)
-              setDraft(toDraft(p.id, p.production))
-              nav('/story')
-            })}
-          >
-            <div className="truncate text-white">{r.title}</div>
-            <div className="text-xs text-ink-400">{r.shots} ช็อต · {new Date(r.updated).toLocaleString('th-TH')}</div>
-          </button>
-          <Button variant="danger" icon={Trash2} aria-label="ลบโปรเจกต์"
-            onClick={() => window.confirm(`ลบ "${r.title}" ?`) && run(async () => {
-              await deleteProject(r.id)
-              setRows((x) => x.filter((y) => y.id !== r.id))
-            })} />
-        </div>
-      ))}
-    </Card>
+    <Panel title="โปรเจกต์ที่บันทึกไว้" hint={rows.length ? `${rows.length} โปรเจกต์` : undefined}
+      action={<Button size="sm" variant="ghost" icon={RefreshCw} onClick={refresh}>รีเฟรช</Button>}>
+      {status && <p role="status" className="mb-3 text-sm text-ink-300">{status}</p>}
+      {!rows.length && !status && (
+        <EmptyState icon={FolderOpen} title="ยังไม่มีโปรเจกต์ที่บันทึกไว้" hint="สร้างหนังแล้วกดบันทึก โปรเจกต์จะมาอยู่ที่นี่" />
+      )}
+      <ul className="space-y-2">
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-center gap-2">
+            <button
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-ink-700 p-3 text-left transition hover:border-gold-400 hover:bg-ink-850"
+              onClick={() => run(async () => {
+                const p = await loadProject(r.id)
+                setDraft(toDraft(p.id, p.production))
+                nav('/story')
+              })}
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gold-400/10 text-sm font-bold text-gold-500">{r.title.slice(0, 1) || '?'}</span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium text-ink-100">{r.title}</span>
+                <span className="block text-xs text-ink-400">{r.shots} ช็อต · {new Date(r.updated).toLocaleString('th-TH')}</span>
+              </span>
+            </button>
+            <Button variant="danger" icon={Trash2} aria-label="ลบโปรเจกต์"
+              onClick={() => window.confirm(`ลบ "${r.title}" ?`) && run(async () => {
+                await deleteProject(r.id)
+                setRows((x) => x.filter((y) => y.id !== r.id))
+              })} />
+          </li>
+        ))}
+      </ul>
+    </Panel>
   )
 }

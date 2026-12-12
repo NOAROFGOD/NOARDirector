@@ -35,7 +35,7 @@ export default function RenderJobCard({ job, stats, active, onChanged }: { job: 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="truncate font-medium text-white">{job.title}</span>
+        <span className="truncate font-medium text-ink-100">{job.title}</span>
         <Badge tone={st.tone}>{st.label}</Badge>
         <Badge>{job.mode === 'webcodecs' ? `720×1280 · ${job.fps ?? 24} FPS · MP4` : 'โหมดสำรอง (บันทึกสด)'}</Badge>
       </div>
@@ -64,7 +64,7 @@ export default function RenderJobCard({ job, stats, active, onChanged }: { job: 
       )}
       {job.status === 'done' && (
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm text-emerald-300">
+          <div className="flex items-center gap-2 text-sm text-emerald-700">
             <CheckCircle2 size={16} /> เสร็จแล้ว · {clockText(job.totalFrames / 24)} · {job.size ? `${(job.size / 1048576).toFixed(1)} MB` : ''}
           </div>
           {job.report && (
@@ -85,11 +85,11 @@ export default function RenderJobCard({ job, stats, active, onChanged }: { job: 
       )}
 
       {job.error && (
-        <p role="alert" className="flex items-start gap-2 text-xs text-red-300"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{job.error}</p>
+        <p role="alert" className="flex items-start gap-2 text-xs text-red-700"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{job.error}</p>
       )}
       {job.note && <p role="status" className="text-xs text-gold-300">{job.note}</p>}
       {job.report?.warnings.length ? <ul className="list-inside list-disc text-xs text-gold-300">{job.report.warnings.map((w) => <li key={w}>{w}</li>)}</ul> : null}
-      {msg && <p role="alert" className="text-xs text-red-300">{msg}</p>}
+      {msg && <p role="alert" className="text-xs text-red-700">{msg}</p>}
 
       <div className="flex flex-wrap gap-2">
         {active && job.status === 'running' && <Button size="sm" icon={Pause} onClick={() => renderService.pause()}>หยุดชั่วคราว</Button>}
@@ -97,7 +97,7 @@ export default function RenderJobCard({ job, stats, active, onChanged }: { job: 
         {active && (job.status === 'running' || job.status === 'paused') && <Button size="sm" variant="danger" icon={X} onClick={() => renderService.cancel()}>ยกเลิก</Button>}
         {!active && resumable && <Button size="sm" variant="primary" icon={RotateCcw} onClick={() => run(() => renderService.resumeJob(job.id))}>ทำต่อจากเดิม ({pct}%)</Button>}
         {!active && !resumable && job.status !== 'done' && job.status !== 'cancelled' && (
-          <span className="self-center text-xs text-ink-400">{job.mode === 'realtime' ? 'โหมดบันทึกสดทำต่อไม่ได้' : 'ต้องเริ่มใหม่จาก Movie Studio'}</span>
+          <span className="self-center text-xs text-ink-400">{job.mode === 'realtime' ? 'โหมดบันทึกสดทำต่อไม่ได้' : 'ต้องเริ่มใหม่จากสตูดิโอ'}</span>
         )}
         {!active && <Button size="sm" variant="ghost" icon={Trash2} onClick={() => run(() => renderService.remove(job.id))}>ลบ</Button>}
         {active && (job.status === 'done' || job.status === 'failed') && <Button size="sm" variant="ghost" onClick={() => renderService.dismiss()}>ปิด</Button>}

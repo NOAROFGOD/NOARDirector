@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { CheckCircle2, Mic, Settings as SettingsIcon, XCircle } from 'lucide-react'
+import BoostToggle from '../components/BoostToggle'
 import { getVoiceConfig, type VoiceConfig } from '../audio/api'
 import { VOICES } from '../../shared/audio'
-import { Card, Field, PageHeader } from '../components/ui'
+import { Field, PageHeader, Panel } from '../components/ui'
 
 // เหลือเฉพาะค่าที่ใช้งานจริง: เสียงบรรยาย (บันทึกในเครื่อง) และสถานะบริการเสียง
 export default function Settings() {
@@ -22,26 +24,35 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="บันทึกอัตโนมัติในเครื่องนี้" />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="space-y-5 p-6">
-          <h3 className="font-medium text-white">เสียงบรรยาย</h3>
-          <Field label="เสียงที่ใช้บรรยาย">
-            <select className="field" value={narrator} onChange={(e) => pickVoice(e.target.value)}>
-              <option value="">อัตโนมัติ</option>
-              {options.map((o) => <option key={o.id} value={o.id}>{o.label} · {o.provider}</option>)}
-            </select>
-          </Field>
-        </Card>
-        <Card className="space-y-3 p-6">
-          <h3 className="font-medium text-white">การเชื่อมต่อ</h3>
-          <p className="text-sm text-ink-300">
-            {cfgError ? `โหลดสถานะเสียงไม่ได้: ${cfgError}`
-              : !cfg ? 'กำลังตรวจบริการเสียง…'
-              : ready.length ? `ตั้งค่าบริการเสียงแล้ว: ${ready.map((p) => p.label).join(', ')}`
-              : 'ยังไม่ได้ตั้งค่าบริการเสียง'}
-          </p>
-        </Card>
+      <PageHeader eyebrow="บัญชี" icon={SettingsIcon} title="ตั้งค่า" subtitle="บันทึกอัตโนมัติในเครื่องนี้" />
+      <div className="mx-auto max-w-3xl space-y-5">
+        <BoostToggle />
+
+        <Panel title="เสียงบรรยาย" hint="เสียงที่ใช้เมื่อสร้างหนังเรื่องใหม่">
+          <div className="flex items-start gap-4">
+            <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold-400/10 text-gold-500 sm:grid"><Mic size={18} /></span>
+            <div className="min-w-0 flex-1">
+              <Field label="เสียงที่ใช้บรรยาย">
+                <select className="field" value={narrator} onChange={(e) => pickVoice(e.target.value)}>
+                  <option value="">อัตโนมัติ</option>
+                  {options.map((o) => <option key={o.id} value={o.id}>{o.label} · {o.provider}</option>)}
+                </select>
+              </Field>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title="การเชื่อมต่อ" hint="สถานะบริการเสียง">
+          {cfgError ? (
+            <p role="alert" className="flex items-start gap-2 text-sm text-red-700"><XCircle size={16} className="mt-0.5 shrink-0" />โหลดสถานะเสียงไม่ได้: {cfgError}</p>
+          ) : !cfg ? (
+            <p role="status" className="text-sm text-ink-300">กำลังตรวจบริการเสียง…</p>
+          ) : ready.length ? (
+            <p className="flex items-start gap-2 text-sm text-ink-200"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" />ตั้งค่าบริการเสียงแล้ว: {ready.map((p) => p.label).join(', ')}</p>
+          ) : (
+            <p className="flex items-start gap-2 text-sm text-ink-300"><XCircle size={16} className="mt-0.5 shrink-0 text-ink-400" />ยังไม่ได้ตั้งค่าบริการเสียง</p>
+          )}
+        </Panel>
       </div>
     </>
   )

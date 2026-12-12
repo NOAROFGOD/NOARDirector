@@ -175,12 +175,12 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
       <div className="relative overflow-hidden rounded-2xl border border-ink-600 bg-black">
         <canvas ref={canvasRef} width={W} height={H} className="block aspect-[9/16] w-full" />
         {state !== 'ready' && (
-          <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-ink-200">
+          <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-[#e6e8ef]">
             {state === 'loading' ? 'กำลังเตรียมฉาก…' : 'เปิดตัวเล่นไม่ได้ ลองรีเฟรชหน้าเว็บ'}
           </div>
         )}
       </div>
-      <input type="range" aria-label="ตำแหน่งเวลา" className="w-full accent-amber-400" min={0} max={duration} step={1 / FPS}
+      <input type="range" aria-label="ตำแหน่งเวลา" className="w-full accent-indigo-600" min={0} max={duration} step={1 / FPS}
         value={time} onChange={(e) => seek(Number(e.target.value))} />
       <div className="flex items-center justify-between gap-2 text-xs text-ink-300">
         <Button size="sm" icon={RotateCcw} aria-label="เริ่มใหม่" onClick={() => seek(0)} />

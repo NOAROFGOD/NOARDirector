@@ -29,6 +29,10 @@ export async function ensureAuthSchema(db: DB) {
     try { await db.prepare(`ALTER TABLE keys ADD COLUMN ${col} TEXT`).run() } catch { /* มีคอลัมน์แล้ว */ }
 }
 
+/** โหมดงบไม่อั้น: สวิตช์ที่ Admin ตั้ง ใช้กับการสร้างของ Admin เท่านั้น */
+export const readBoost = async (db: DB, u: User) =>
+  u.plan === 'admin' && (await db.prepare("SELECT v FROM settings WHERE k='admin_boost'").first<{ v: string }>())?.v === '1'
+
 export const adminUser = (): User => ({ id: 'admin', name: 'Admin', plan: 'admin', quota: 1000, expires: null })
 
 export function assertUsable(u: User & { banned: number }) {

@@ -6,6 +6,7 @@
 export const STORY_BUDGET = 1000 // Neurons ต่อเรื่อง (รวมขั้นถามรายละเอียด)
 export const QUESTION_BUDGET = 60 // ขั้น AI ถามรายละเอียดบท (กันไว้จากงบเรื่อง)
 export const GENERATE_BUDGET = STORY_BUDGET - QUESTION_BUDGET // สร้างบท/กำกับภาพ
+export const BOOST_STORY_BUDGET = 5000 // โหมดงบไม่อั้นของ Admin (เพดานต่อเรื่อง)
 
 /** Neurons ต่อ 1 ล้าน token [input, output] */
 export const RATES: Record<string, [number, number]> = {

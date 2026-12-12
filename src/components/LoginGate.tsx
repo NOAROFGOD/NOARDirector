@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { SESSION_LOST, call } from '../api'
 import { Modal } from './Modal'
+import Logo from './Logo'
 
 export type Usage = { used: number; limit: number | null }
 export type Notice = { id: string; t: string; title: string; text: string; level: 'info' | 'warn' | 'promo' }
@@ -14,6 +15,7 @@ export type Me = {
   today: string
   usage: { clip: Usage; ai: Usage; tts: Usage }
   notices: Notice[]
+  boost?: boolean
 }
 
 export const RANK = { admin: 'ADMIN', plus: 'PLUS+', free: 'FREE' } as const
@@ -84,33 +86,36 @@ export default function LoginGate({ children }: { children: ReactNode }) {
 
   if (welcome)
     return (
-      <main role="status" className="grid min-h-screen place-content-center bg-ink-800 p-6 text-center">
-        <div className="font-display text-3xl tracking-[0.4em] text-ink-400">WELCOME</div>
-        <div className="my-3 break-words font-display text-6xl font-extrabold text-white sm:text-8xl">{welcome}</div>
+      <main role="status" className="grid min-h-screen place-content-center justify-items-center gap-4 p-6 text-center">
+        <Logo size={44} />
+        <div className="text-sm text-ink-400">ยินดีต้อนรับ</div>
+        <div className="break-words font-display text-4xl font-extrabold text-ink-100 sm:text-6xl">{welcome}</div>
         <div className="text-sm text-ink-400">กำลังเข้าสู่ระบบ…</div>
       </main>
     )
 
   if (!me)
     return (
-      <main
-        className="flex min-h-screen flex-col items-center bg-ink-800 px-4 py-8"
-        style={{ backgroundImage: 'radial-gradient(60% 35% at 15% 25%,rgba(242,97,159,.4),transparent 70%),radial-gradient(70% 35% at 70% 85%,rgba(255,154,198,.18),transparent 70%)' }}
-      >
-        <h1 className="font-display text-5xl font-extrabold italic tracking-wide text-white">
-          NOAR<span className="text-gold-400">Studio</span>
-        </h1>
-        <div className="flex w-full flex-1 items-center justify-center py-8">
-          <form
-            className="w-full max-w-md space-y-4 rounded-3xl border border-white/10 bg-ink-950/80 p-7 shadow-glow backdrop-blur"
-            onSubmit={(e) => { e.preventDefault(); login() }}
-          >
+      <main className="grid min-h-screen bg-white lg:grid-cols-2">
+        <section className="hidden flex-col justify-between bg-gradient-to-br from-indigo-600 to-violet-700 p-12 text-[#fff] lg:flex">
+          <div className="text-lg"><b className="font-extrabold">NOAR</b> tool</div>
+          <div>
+            <h2 className="max-w-md font-display text-4xl font-bold leading-tight">เปลี่ยนไอเดียเป็นหนังสั้นแนวตั้ง ในที่เดียว</h2>
+            <ul className="mt-8 space-y-3 text-indigo-100">
+              {['AI เขียนบทและกำกับภาพ หรือใช้บทของคุณเอง', 'เสียงพากย์ไทย ดนตรี และเอฟเฟกต์', 'ส่งออกวิดีโอ MP4 9:16 จากเบราว์เซอร์'].map((t) => <li key={t}>✓ {t}</li>)}
+            </ul>
+          </div>
+          <div className="text-xs text-indigo-200">© NOAR tool</div>
+        </section>
+        <section className="flex items-center justify-center px-5 py-10">
+          <form className="w-full max-w-sm space-y-4" onSubmit={(e) => { e.preventDefault(); login() }}>
+            <Logo size={40} />
             <div>
-              <h2 className="text-2xl font-bold text-white">เข้าสู่ระบบ</h2>
-              <p className="text-sm text-ink-400">ใส่ License Key</p>
+              <h1 className="font-display text-2xl font-bold text-ink-100">เข้าสู่ระบบ</h1>
+              <p className="text-sm text-ink-400">ใส่ License Key เพื่อเริ่มใช้งาน</p>
             </div>
             <input
-              className="h-14 w-full rounded-xl border border-white/10 bg-white/10 px-4 text-lg tracking-wider text-white outline-none focus:border-gold-400 focus:ring-4 focus:ring-gold-400/20"
+              className="field h-12"
               type="password"
               aria-label="License Key"
               placeholder="License Key"
@@ -119,14 +124,13 @@ export default function LoginGate({ children }: { children: ReactNode }) {
               value={key}
               onChange={(e) => { setKey(e.target.value); setMsg('') }}
             />
-            <p role="alert" className="min-h-[20px] text-sm text-red-300">{msg}</p>
-            <button disabled={busy} className="h-13 min-h-[52px] w-full rounded-xl bg-gradient-to-r from-gold-400 to-gold-300 text-lg font-bold text-white disabled:opacity-60">
+            <p role="alert" className="min-h-[20px] text-sm text-red-600">{msg}</p>
+            <button disabled={busy} className="min-h-[48px] w-full rounded-lg bg-gold-500 font-semibold text-white shadow-sm hover:bg-gold-600 disabled:opacity-60">
               {busy ? 'กำลังตรวจสอบ…' : 'เข้าสู่ระบบ'}
             </button>
             <p className="text-center text-xs text-ink-400">ยังไม่มีคีย์? ติดต่อผู้ดูแลระบบ</p>
           </form>
-        </div>
-        <footer className="text-xs text-ink-500">© NOARStudio</footer>
+        </section>
       </main>
     )
 
@@ -136,7 +140,7 @@ export default function LoginGate({ children }: { children: ReactNode }) {
       {fresh && (
         <Modal title={`${NOTICE_ICON[fresh.level]} ${fresh.title}`} onClose={() => dismiss(fresh.id)}>
           <p className="whitespace-pre-line break-words text-sm text-ink-200">{fresh.text}</p>
-          <button className="min-h-[44px] w-full rounded-xl bg-gold-400 font-semibold text-white" onClick={() => dismiss(fresh.id)}>รับทราบ</button>
+          <button className="min-h-[44px] w-full rounded-lg bg-gold-500 font-semibold text-white" onClick={() => dismiss(fresh.id)}>รับทราบ</button>
         </Modal>
       )}
     </Ctx.Provider>

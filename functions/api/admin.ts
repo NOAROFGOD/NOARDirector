@@ -139,6 +139,11 @@ export const onRequestPost = guard(async ({ user, request, env }, db) => {
         .run()
       return json({ ok: true })
     }
+    case 'boost': {
+      const on = b.on === true
+      await db.prepare("INSERT OR REPLACE INTO settings (k,v) VALUES ('admin_boost',?)").bind(on ? '1' : '0').run()
+      return json({ boost: on })
+    }
     case 'deleteNotice':
       await db.prepare('DELETE FROM notices WHERE id=?').bind(id).run()
       return json({ ok: true })

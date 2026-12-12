@@ -54,7 +54,7 @@ export default function ExportPanel({ audio, title, projectId, base }: { audio: 
   return (
     <Card className="space-y-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-medium text-white"><Film size={16} className="text-gold-300" /> ส่งออกวิดีโอ MP4</h3>
+        <h3 className="flex items-center gap-2 text-sm font-medium text-ink-100"><Film size={16} className="text-gold-300" /> ส่งออกวิดีโอ MP4</h3>
         <div className="flex gap-1.5"><Badge tone="gold">9:16</Badge><Badge>{OUT.width}×{OUT.height}</Badge><Badge>{fps} FPS</Badge></div>
       </div>
 
@@ -71,7 +71,7 @@ export default function ExportPanel({ audio, title, projectId, base }: { audio: 
           )}
           <label className="flex items-center gap-2 text-xs text-ink-300">
             เฟรมเรต
-            <select value={fps} onChange={(e) => pickFps(Number(e.target.value) as Fps)} className="rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5 text-white">
+            <select value={fps} onChange={(e) => pickFps(Number(e.target.value) as Fps)} className="rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5 text-ink-100">
               {FPS_OPTIONS.map((f) => <option key={f} value={f}>{f} FPS</option>)}
             </select>
             {fps > 30 && <span>เรนเดอร์นานขึ้นและไฟล์ใหญ่ขึ้น</span>}
@@ -79,11 +79,11 @@ export default function ExportPanel({ audio, title, projectId, base }: { audio: 
           <Button variant="primary" icon={starting ? Loader2 : Clapperboard} disabled={!production || busy || starting || pending > 0 || !sup || (!sup.webcodecs && !sup.realtime)} onClick={start}>
             {starting ? 'กำลังเริ่ม…' : `เรนเดอร์วิดีโอ (${clockText(duration)})`}
           </Button>
-          {busy && <p className="text-xs text-ink-400">มีงานอื่นกำลังเรนเดอร์ ดูที่ Render Center</p>}
+          {busy && <p className="text-xs text-ink-400">มีงานอื่นกำลังเรนเดอร์ ดูที่ศูนย์เรนเดอร์</p>}
         </>
       )}
 
-      {err && <p role="alert" className="text-xs text-red-300">{err}</p>}
+      {err && <p role="alert" className="text-xs text-red-700">{err}</p>}
 
       {!mine && left.map((j) => (
         <div key={j.id} className="rounded-xl border border-ink-700 p-3">

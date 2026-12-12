@@ -50,16 +50,16 @@ export default function UsagePanel() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-white">การใช้งาน AI (Neurons)</h2>
+        <h2 className="font-semibold text-ink-100">การใช้งาน AI (Neurons)</h2>
         <Button size="sm" icon={RefreshCw} disabled={busy} onClick={load}>รีเฟรช</Button>
       </div>
-      {err && <p role="alert" className="text-sm text-red-300">{err}</p>}
+      {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cards.map(([label, value, sub]) => (
           <Card key={label} className="p-4">
             <div className="text-xs text-ink-300">{label}</div>
-            <div className="font-display text-2xl font-bold text-white">{value}</div>
+            <div className="font-display text-2xl font-bold text-ink-100">{value}</div>
             <div className="text-[11px] text-ink-400">{sub}</div>
           </Card>
         ))}
@@ -68,14 +68,14 @@ export default function UsagePanel() {
       <Card className="space-y-2 p-4">
         <div className="flex justify-between text-xs text-ink-300">
           <span>วันนี้เทียบโควตาฟรีของ Workers AI (ทั้งบัญชี)</span>
-          <span className="text-white">{nf(totals.today.n, 1)} / {nf(u.freePerDay)}</span>
+          <span className="text-ink-100">{nf(totals.today.n, 1)} / {nf(u.freePerDay)}</span>
         </div>
         <Progress value={(totals.today.n / u.freePerDay) * 100} tone={totals.today.n > u.freePerDay ? 'red' : 'gold'} />
         <p className="text-[11px] text-ink-400">นับเฉพาะการเรียกจาก NOAR (ตัวเลขจาก usage จริงของ Workers AI ถ้ามี ไม่งั้นประเมินแบบเผื่อสูง) ตัวเลขทางการดูที่ Cloudflare Dashboard</p>
       </Card>
 
       <Card className="p-4">
-        <h3 className="mb-3 text-sm font-medium text-white">รายวัน (14 วัน)</h3>
+        <h3 className="mb-3 text-sm font-medium text-ink-100">รายวัน (14 วัน)</h3>
         {!u.daily.length && <p className="text-xs text-ink-400">ยังไม่มีข้อมูล</p>}
         <div className="space-y-1.5">
           {u.daily.map((d) => (
@@ -91,17 +91,17 @@ export default function UsagePanel() {
       </Card>
 
       <Card className="p-4">
-        <h3 className="mb-3 text-sm font-medium text-white">ต่อผู้ใช้ (30 วัน)</h3>
+        <h3 className="mb-3 text-sm font-medium text-ink-100">ต่อผู้ใช้ (30 วัน)</h3>
         {!u.users.length && <p className="text-xs text-ink-400">ยังไม่มีข้อมูล</p>}
         <div className="divide-y divide-ink-700">
           {u.users.map((x) => (
             <div key={x.user} className="flex items-center justify-between gap-2 py-2 text-sm">
               <div className="min-w-0">
-                <div className="truncate text-white">{x.name}</div>
+                <div className="truncate text-ink-100">{x.name}</div>
                 <div className="font-mono text-[11px] text-ink-400">{x.hint ?? (x.user === 'admin' ? 'ผู้ดูแล' : '')}</div>
               </div>
               <div className="shrink-0 text-right">
-                <div className="text-white">{nf(x.neurons, 1)} <span className="text-xs text-ink-400">Neurons</span></div>
+                <div className="text-ink-100">{nf(x.neurons, 1)} <span className="text-xs text-ink-400">Neurons</span></div>
                 <div className="text-[11px] text-ink-400">{x.stories} เรื่อง · ถาม {x.questions}{x.failed ? ` · ล้ม ${x.failed}` : ''}</div>
               </div>
             </div>
@@ -110,7 +110,7 @@ export default function UsagePanel() {
       </Card>
 
       <Card className="p-4">
-        <h3 className="mb-3 text-sm font-medium text-white">ต่อเรื่อง (ล่าสุด 100)</h3>
+        <h3 className="mb-3 text-sm font-medium text-ink-100">ต่อเรื่อง (ล่าสุด 100)</h3>
         {!u.stories.length && <p className="text-xs text-ink-400">ยังไม่มีเรื่อง</p>}
         <div className="divide-y divide-ink-700">
           {u.stories.map((s) => {
@@ -119,13 +119,13 @@ export default function UsagePanel() {
               <div key={s.id} className="space-y-1 py-2.5 text-sm">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="break-words text-white">{s.title}</div>
+                    <div className="break-words text-ink-100">{s.title}</div>
                     <div className="text-[11px] text-ink-400">{s.owner} · {when(s.created ?? s.updated)} · {s.shots} ช็อต{s.duration ? ` · ${Math.round(s.duration)} วิ` : ''}</div>
                   </div>
                   <div className="shrink-0 text-right">
                     {s.neurons === null
                       ? <span className="text-xs text-ink-400">ไม่มีข้อมูล (ก่อน v9)</span>
-                      : <span className={s.neurons > STORY_BUDGET ? 'text-red-300' : 'text-white'}>{nf(s.neurons, 1)} <span className="text-xs text-ink-400">/ {nf(STORY_BUDGET)}</span></span>}
+                      : <span className={s.neurons > STORY_BUDGET ? 'text-red-700' : 'text-ink-100'}>{nf(s.neurons, 1)} <span className="text-xs text-ink-400">/ {nf(STORY_BUDGET)}</span></span>}
                     <div className="mt-0.5"><Badge tone={s.source === 'user' ? 'iris' : 'gold'}>{s.source === 'user' ? 'USER SCRIPT' : 'AI CREATOR'}</Badge></div>
                   </div>
                 </div>
@@ -143,11 +143,11 @@ export default function UsagePanel() {
 
       {!!u.failed.length && (
         <Card className="p-4">
-          <h3 className="mb-2 text-sm font-medium text-white">สร้างไม่สำเร็จแต่เสีย Neurons แล้ว</h3>
+          <h3 className="mb-2 text-sm font-medium text-ink-100">สร้างไม่สำเร็จแต่เสีย Neurons แล้ว</h3>
           {u.failed.map((f, i) => (
             <div key={i} className="flex justify-between py-1 text-xs text-ink-300">
               <span>{f.owner} · {when(f.t)} · {f.source === 'user' ? 'USER SCRIPT' : 'AI CREATOR'}</span>
-              <span className="text-red-300">{nf(f.neurons, 1)}</span>
+              <span className="text-red-700">{nf(f.neurons, 1)}</span>
             </div>
           ))}
         </Card>
