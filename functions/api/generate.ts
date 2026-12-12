@@ -285,7 +285,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       if (needReview) asMsgs[0].content += `\n\n${visual}\n${formatHints(shotHints(plan.shots, cards), 1400)}\n\n[STORY CONTINUITY BIBLE]\n${continuityContext}\nห้ามเสนอฟีเจอร์ที่ไม่มีใน renderer` 
       const asIn = messagesChars(asMsgs)
       const asMax = needReview ? allot(ASSISTANT_MODEL, budget.left, asIn, ASSISTANT_MAX_TOKENS, ASSISTANT_MIN_OUT) : 0
-      if (needReview && !asMax) throw new DirectorError('quality_gate_failed', 'ไม่สามารถเรียกผู้ช่วยผู้กำกับเพื่อตรวจคุณภาพได้ จึงไม่อนุญาตให้ส่งงาน')
+      if (needReview && !asMax) report.decisions.push('assistant_skipped:no_budget')
       else if (needReview) {
         send({ stage: 'assistant', model: ASSISTANT_MODEL, detail: 'GPT Creative Director กำลังวิจารณ์และยกระดับภาพทุกช็อต' })
         try {
@@ -304,7 +304,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           send({ stage: 'assistant', model: ASSISTANT_MODEL, detail: 'ผู้กำกับตรวจและเสนอการปรับภาพเสร็จ', neurons: budget.spent, budget: budget.total })
         } catch (e) {
           console.error('Assistant Director', e)
-          throw new DirectorError('quality_gate_failed', `ผู้ช่วยผู้กำกับตรวจงานไม่สำเร็จ: ${String(e).slice(0, 160)}`)
+          report.decisions.push('assistant_failed')
         }
       }
 
@@ -317,7 +317,6 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       })
 
       // Quality-driven visual revision: never persist or export a package with unresolved visual issues.
-      if (built.warnings.some((w) => w.includes('ผู้ช่วยผู้กำกับปรับได้'))) throw new DirectorError('quality_gate_failed', 'ผู้ช่วยผู้กำกับตรวจไม่ครบทุกช็อต จึงไม่อนุญาตให้ส่งงาน')
       let visualReview = reviewPlan(built.production.plan)
       let revision = 0
       let previousIssueSignature = ''
@@ -337,18 +336,20 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         revisionMsgs[0].content += `\n\n[STORY CONTINUITY BIBLE]\n${continuityContext}\nรอบแก้ไข ${revision}: แก้ปัญหาต่อไปนี้ให้หมด โดยแก้เฉพาะข้อมูลภาพ ห้ามแก้บทพูด\n${visualReview.visual.map((x, i) => `${i + 1}. ${x}`).join('\n')}\nส่ง JSON shots ให้ครบทุกช็อต`
         const revisionIn = messagesChars(revisionMsgs)
         const revisionMax = allot(ASSISTANT_MODEL, budget.left, revisionIn, ASSISTANT_MAX_TOKENS, ASSISTANT_MIN_OUT)
-        if (!revisionMax) throw new DirectorError('quality_gate_failed', 'Neurons ไม่พอสำหรับแก้ไขคุณภาพภาพ จึงยังไม่อนุญาตให้ส่งงาน')
-        const revisionResult = await env.AI!.run(ASSISTANT_MODEL, {
+        if (!revisionMax) break
+        const revisionResult: unknown = await env.AI!.run(ASSISTANT_MODEL, {
           messages: revisionMsgs,
           response_format: { type: 'json_object' },
           chat_template_kwargs: { enable_thinking: false },
           max_completion_tokens: revisionMax,
           max_tokens: revisionMax,
           temperature: 0.25,
-        })
+        }).catch(() => null)
+        if (!revisionResult) break
         const revisionOut = (revisionResult as any)?.response ?? (revisionResult as any)?.choices?.[0]?.message?.content ?? ''
         budget.record(ASSISTANT_MODEL, revisionIn, revisionResult, typeof revisionOut === 'string' ? revisionOut : JSON.stringify(revisionOut), revisionMax)
-        const revisionDirection = readAiResponse(revisionResult)
+        let revisionDirection: ReturnType<typeof readAiResponse>
+        try { revisionDirection = readAiResponse(revisionResult) } catch { break }
         const candidate = buildProduction(built.production.plan, req, userMode ? 1 : MIN_AI_SHOTS, revisionDirection, !userMode, (p) => {
           const applied = applyCraft(p, shotHints(p.shots, cards))
           const repaired = repairPlan(applied.plan)
@@ -356,7 +357,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           return repaired.plan
         })
         if (userMode) assertScriptIntact(req.script!, candidate.production)
-        if (candidate.warnings.some((w) => w.includes('ผู้ช่วยผู้กำกับปรับได้'))) throw new DirectorError('quality_gate_failed', 'AI แก้ไขภาพไม่ครบทุกช็อต')
+        if (candidate.warnings.some((w) => w.includes('ผู้ช่วยผู้กำกับปรับได้'))) break
         const nextReview = reviewPlan(candidate.production.plan)
         const nextSignature = nextReview.visual.slice().sort().join('|')
         const improved = nextReview.visual.length < visualReview.visual.length || (!seenRevisionSignatures.has(nextSignature) && nextSignature !== issueSignature)
@@ -440,6 +441,7 @@ async function readStream(stream: ReadableStream, marker: RegExp, onShots: (n: n
   }
 }
 
-function productionQualityFailure(issues: string[]): never {
-  throw new DirectorError('quality_gate_failed', `ยังไม่ผ่าน Quality Gate: ${issues.join(' | ')}`)
+/** ด่านคุณภาพไม่ทิ้งงาน: ประเด็นค้างอยู่ใน meta.quality และผู้ใช้แก้เองได้ */
+function productionQualityFailure(issues: string[]) {
+  console.warn('quality gate', issues.join(' | '))
 }
