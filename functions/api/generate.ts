@@ -8,7 +8,7 @@ import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, QUESTION_BUDGET, allot, es
 import { consume, readBoost, today } from '../../server/auth'
 import { HttpError, guard, readJson, saveProject } from '../../server/lib'
 import { logAi } from '../../server/usage'
-import { autonomousBrainExplore, getBrain, knowledge, newReport, reviewScript, saveReport } from '../../server/brain-v3'
+import { brainSweep, getBrain, knowledge, newReport, reviewScript, saveReport } from '../../server/brain-v3'
 import { applyCraft, formatHints, polishPlan, repairPlan, shotHints } from '../../shared/brain-v3/direct'
 import { buildContinuityContext, loadAutonomyContext, persistAutonomyOutcome } from '../../server/autonomy'
 
@@ -27,6 +27,7 @@ const VISUAL_MAX_TOKENS = 8000
 const VISUAL_BATCH_COUNT = 4
 const KNOWLEDGE_CHARS = 3000 // ความรู้ที่แนบขั้นจัดภาพ (ใช้กันงบ)
 const ASSISTANT_RESERVE = 130 // Neurons ที่ Brain V3 ต้องเหลือไว้ให้ผู้ช่วยผู้กำกับ
+const MAX_VISUAL_REVISIONS = 1 // เดิมวนได้ไม่จำกัด (log เจอ 3+ รอบ) แต่ละรอบเรียก GLM เต็ม ~180 Neurons
 const ASSISTANT_MIN_OUT = 1500 // ถ้างบเหลือให้ผู้ช่วยตอบได้น้อยกว่านี้ ข้ามขั้นผู้ช่วย (บทยังใช้ได้)
 
 export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db) => {
@@ -48,9 +49,8 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
     think = await knowledge(env, request, req, 'think', ASSISTANT_MODEL, 1800, report)
     if (autonomyContext) think += `\n\n[NOAR AUTONOMY MEMORY]\n${autonomyContext}`
     // ให้ GLM เลือกเองว่าต้องรู้อะไรเพิ่ม แล้วเปิดค้นทุกหมวดในไฟล์สมองหลักตามคำถาม
-    const exploration = await autonomousBrainExplore({
-      env, request, req, model: ASSISTANT_MODEL, budget, report, seedKnowledge: think, maxChars: 5200,
-    })
+    // ค้นสมองหลายมุมด้วยโค้ด (0 Neurons) แทนการจ้าง GLM ถามคำถามก่อน — ใช้ความรู้มากขึ้นแต่ไม่เสียเงิน/เวลา
+    const exploration = await brainSweep({ env, request, req, report, maxChars: 7000 })
     if (exploration) {
       think += `\n\n[AUTONOMOUS BRAIN RESEARCH — ความรู้ที่ AI เลือกค้นเพิ่ม]\n${exploration}`
     }
@@ -303,7 +303,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
                   max_tokens: maxTok,
                   temperature: 0.4,
                 }),
-                new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('assistant_timeout')), 90_000) }),
+                new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('assistant_timeout')), 60_000) }),
               ])
               const o = (r as any)?.response ?? (r as any)?.choices?.[0]?.message?.content ?? ''
               budget.record(ASSISTANT_MODEL, messagesChars(msgs), r, typeof o === 'string' ? o : JSON.stringify(o), maxTok)
@@ -340,7 +340,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       let previousIssueSignature = ''
       const seenRevisionSignatures = new Set<string>()
       // แก้ซ้ำตามปัญหาจริง ไม่ตัดสินด้วยจำนวนรอบคงที่; หยุดเฉพาะเมื่อผ่านหรือพบวงจรไม่คืบหน้า
-      while (visualReview.visual.length > 0) {
+      while (visualReview.visual.length > 0 && revision < MAX_VISUAL_REVISIONS) {
         revision++
         const issueSignature = visualReview.visual.slice().sort().join('|')
         if (seenRevisionSignatures.has(issueSignature) || issueSignature === previousIssueSignature) {
@@ -389,7 +389,10 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         report.decisions.push(`visual_revision_${revision}_issues_${visualReview.visual.length}`)
       }
       if (visualReview.visual.length) {
-        productionQualityFailure(visualReview.visual)
+        // เดิมโยน error ทิ้งงานทั้งหมดหลังเสีย Neurons ไปแล้ว: ตอนนี้ส่งงานพร้อมป้ายเตือน (reviewed=false) ให้ผู้ใช้ตัดสินใจเอง
+        // เฉพาะปัญหาที่ทำให้ Renderer พังจริง (validateRendererCompatibility) ยังหยุดงานเหมือนเดิม
+        report.decisions.push(`visual_issues_delivered_unresolved:${visualReview.visual.length}`)
+        warnings.push(`ยังมีประเด็นภาพที่แก้ไม่หมด ${visualReview.visual.length} จุด: ${visualReview.visual.slice(0, 3).join(' / ')}`)
       }
       const production = built.production
       warnings.push(...built.warnings)
