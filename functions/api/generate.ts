@@ -1,7 +1,7 @@
 import {
   ASSISTANT_MAX_TOKENS, ASSISTANT_MODEL, DirectorError, MAX_TOKENS, MIN_AI_SHOTS, MODEL,
   REVIEW_ALWAYS, SCRIPT_STAGE_SCHEMA, assertNarrationIntact, assertScriptIntact, buildAssistantMessages, buildProduction, buildScriptMessages, buildScriptStageMessages,
-  buildVisualMessages, mergeScriptPlan, mergeStagedPlan, normalizePlan, parseRequest, readAiResponse, reviewPlan, scriptSchema, splitScript,
+  buildVisualMessages, mergeScriptPlan, mergeStagedPlan, normalizePlan, parseRequest, readAiResponse, reviewPlan, scriptSchema, splitScript, storyContract,
   visualRanges, visualSchema, validateRendererCompatibility,
 } from '../../shared/director'
 import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, QUESTION_BUDGET, allot, estimateTokens, messagesChars, neurons } from '../../shared/budget'
@@ -9,6 +9,7 @@ import { consume, readBoost, today } from '../../server/auth'
 import { HttpError, guard, readJson, saveProject } from '../../server/lib'
 import { logAi } from '../../server/usage'
 import { brainSweep, getBrain, knowledge, newReport, reviewScript, saveReport } from '../../server/brain-v3'
+import { listMinShots, structuralIssues } from '../../shared/brain-v3/quality'
 import { applyCraft, formatHints, polishPlan, repairPlan, shotHints } from '../../shared/brain-v3/direct'
 import { buildContinuityContext, loadAutonomyContext, persistAutonomyOutcome } from '../../server/autonomy'
 
@@ -25,7 +26,7 @@ const VISUAL_SHARE = 0.65 // ขั้นจัดภาพ: ส่วนขอ�
 const VISUAL_MAX_TOKENS = 8000
 // ทุกชุดต้องส่งบททั้งเรื่องและกฎภาพซ้ำ (~175 Neurons) หลายชุดทำให้ input เกินงบจนไม่ได้จัดภาพเลย จึงใช้ชุดเดียว
 const VISUAL_BATCH_COUNT = 4
-const KNOWLEDGE_CHARS = 3000 // ความรู้ที่แนบขั้นจัดภาพ (ใช้กันงบ)
+const KNOWLEDGE_CHARS = 5000 // ความรู้ที่แนบขั้นจัดภาพ (ใช้กันงบ)
 const ASSISTANT_RESERVE = 130 // Neurons ที่ Brain V3 ต้องเหลือไว้ให้ผู้ช่วยผู้กำกับ
 const MAX_VISUAL_REVISIONS = 1 // เดิมวนได้ไม่จำกัด (log เจอ 3+ รอบ) แต่ละรอบเรียก GLM เต็ม ~180 Neurons
 const ASSISTANT_MIN_OUT = 1500 // ถ้างบเหลือให้ผู้ช่วยตอบได้น้อยกว่านี้ ข้ามขั้นผู้ช่วย (บทยังใช้ได้)
@@ -46,18 +47,18 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
   let think: string, create: string, visual: string
   let cards: Awaited<ReturnType<ReturnType<typeof getBrain>['cards']>>
   try {
-    think = await knowledge(env, request, req, 'think', ASSISTANT_MODEL, 1800, report)
+    think = await knowledge(env, request, req, 'think', ASSISTANT_MODEL, 5000, report)
     if (autonomyContext) think += `\n\n[NOAR AUTONOMY MEMORY]\n${autonomyContext}`
     // ให้ GLM เลือกเองว่าต้องรู้อะไรเพิ่ม แล้วเปิดค้นทุกหมวดในไฟล์สมองหลักตามคำถาม
+    create = await knowledge(env, request, req, 'create', MODEL, 12000, report)
     // ค้นสมองหลายมุมด้วยโค้ด (0 Neurons) แทนการจ้าง GLM ถามคำถามก่อน — ใช้ความรู้มากขึ้นแต่ไม่เสียเงิน/เวลา
-    const exploration = await brainSweep({ env, request, req, report, maxChars: 7000 })
+    const exploration = await brainSweep({ env, request, req, report, maxChars: 10000, exclude: report.brainUsage.flatMap((u) => u.stage === 'create' ? u.items.map((i: any) => i.id) : []) })
     if (exploration) {
       think += `\n\n[AUTONOMOUS BRAIN RESEARCH — ความรู้ที่ AI เลือกค้นเพิ่ม]\n${exploration}`
     }
-    create = await knowledge(env, request, req, 'create', MODEL, 3600, report)
     if (exploration) create += `\n\n[AUTONOMOUS BRAIN RESEARCH — ใช้ความรู้ที่ค้นพบประกอบการสร้างบท]\n${exploration}`
     if (autonomyContext) create += `\n\n[บทเรียนและความจำ NOAR]\n${autonomyContext}`
-    visual = await knowledge(env, request, req, 'visual', MODEL, 1200, report)
+    visual = await knowledge(env, request, req, 'visual', MODEL, 4000, report)
     if (autonomyContext) visual += `\n\n[CONTINUITY / LEARNING MEMORY]\n${autonomyContext}`
     cards = await getBrain(env, request).cards()
   } catch (e) {
@@ -102,6 +103,8 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
     councilWarnings.push('งบไม่พอสำหรับ GLM รอบประชุมก่อนเขียนบท')
   }
   creatorMsgs[0].content += `\n\n<GLM_TO_GEMMA_CREATIVE_COUNCIL_MEMO>\n${councilMemo.slice(0, 5000)}\n</GLM_TO_GEMMA_CREATIVE_COUNCIL_MEMO>\nคุณคือ Gemma ผู้สร้างบทและคู่ประชุมของ GLM: ประเมินทางเลือกทั้งสองอย่างอิสระ เลือก/ผสม/ปฏิเสธได้ พร้อมนำข้อเสนอที่มีเหตุผลไปใช้จริง ห้ามทำตาม GLM ทุกข้อโดยอัตโนมัติ; หากพบข้อเสนอขัดโจทย์หรือข้อเท็จจริงให้ละทิ้ง; ใช้ Creative Director judgment เพื่อสร้างเหตุการณ์และภาพจำใหม่ที่สมเหตุสมผล ห้ามแสดงกระบวนการคิดภายใน ให้สร้างผลลัพธ์ตาม schema เท่านั้น`
+  // ย้ำข้อกำหนดบังคับไว้ท้ายสุด ความรู้ยาวๆ จะได้ไม่กลบ
+  if (!userMode) creatorMsgs[0].content += `\n\nเลือกใช้ความรู้จาก NOAR Brain อย่างน้อย 5 ข้อที่เข้ากับเรื่องนี้ ให้เห็นผลในเหตุการณ์ บทพูด และพร็อพ\n${storyContract([req.topic, req.brief].filter(Boolean).join(' '))}`
   const creatorIn = messagesChars(creatorMsgs)
   // ความรู้บังคับอ่าน (V2 + V3) ทำให้ prompt ยาว: ถ้าไม่พอดีกับส่วนแบ่งปกติ ให้ขยายส่วนแบ่งแทนการปฏิเสธคำขอ
   const creatorMax = allot(MODEL, budget.left, creatorIn, userMode ? MAX_TOKENS : SCRIPT_MAX_TOKENS, userMode ? segs.length * 40 : 1500)
@@ -217,8 +220,47 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         let script = readAiResponse(result)
         const total = Array.isArray((script as any)?.shots) ? (script as any).shots.length : 0
         if (total < MIN_AI_SHOTS) throw new DirectorError('invalid_plan', `ได้เพียง ${total} ช็อต (ต้องอย่างน้อย ${MIN_AI_SHOTS})`)
+
+        // โครงเรื่องไม่ผ่าน (ไม่มีบทสนทนา / ลิสต์ไม่ครบ) แก้รายช็อตไม่ได้ → ให้เขียนใหม่ 1 ครั้งพร้อมบอกจุดพลาด
+        const facts = [req.topic, req.brief].filter(Boolean).join(' ')
+        const faults = (s: any) => structuralIssues(s?.shots ?? [], facts).length + ((s?.shots?.length ?? 0) < listMinShots(facts) ? 1 : 0)
+        if (faults(script)) {
+          const problems = structuralIssues((script as any).shots, facts).map((x) => `- ${x.problem} → ${x.fix}`).join('\n')
+          const retryMsgs = [{ ...creatorMsgs[0], content: `${creatorMsgs[0].content}\n\n[ร่างก่อนหน้าถูกตีกลับ]\n${problems}\nจำนวนช็อตต้องอย่างน้อย ${Math.max(MIN_AI_SHOTS, listMinShots(facts))}\nเขียนใหม่ทั้งเรื่อง` }, ...creatorMsgs.slice(1)]
+          const inChars = messagesChars(retryMsgs)
+          const max = allot(MODEL, budget.left * 0.4, inChars, SCRIPT_MAX_TOKENS, 1500)
+          if (max) {
+            send({ stage: 'creator', model: MODEL, detail: 'โครงเรื่องยังไม่ผ่าน กำลังเขียนร่างใหม่', neurons: budget.spent, budget: budget.total })
+            try {
+              let r: unknown = await env.AI!.run(MODEL, {
+                messages: retryMsgs,
+                response_format: { type: 'json_schema', json_schema: { name: 'plan', schema: SCRIPT_STAGE_SCHEMA } },
+                chat_template_kwargs: { enable_thinking: false },
+                max_completion_tokens: max,
+                max_tokens: max,
+                temperature: 0.6,
+                stream: true,
+              })
+              let txt = ''
+              if (r instanceof ReadableStream) {
+                const s = await readStream(r, /"say"\s*:/g, (shots) => send({ shots }))
+                txt = s.text
+                r = { response: s.text, ...(s.usage ? { usage: s.usage } : {}) }
+              }
+              budget.record(MODEL, inChars, r, txt || JSON.stringify((r as any)?.response ?? ''), max)
+              const next: any = readAiResponse(r)
+              const better = next?.shots?.length >= MIN_AI_SHOTS && faults(next) < faults(script)
+              if (better) script = next
+              report.decisions.push(`structure_rewrite:${better ? 'kept' : 'discarded'}`)
+            } catch (e) {
+              console.error('Structure rewrite', e)
+              report.decisions.push('structure_rewrite_failed')
+            }
+          }
+        }
+        const shotCount = (script as any).shots.length
         send({ stage: 'visual', model: MODEL, detail: 'กำลังออกแบบภาพจริง ฉาก วัตถุ มุมกล้อง และ action', visuals: 0 })
-        const ranges = visualRanges(total, VISUAL_BATCH_COUNT)
+        const ranges = visualRanges(shotCount, VISUAL_BATCH_COUNT)
         // ตรวจและแก้บทก่อนจัดภาพ โดยกันงบผู้ช่วยผู้กำกับ และงบจัดภาพ (~130 token ต่อช็อต) ไว้ก่อน
         // ถ้าขั้นจัดภาพรันไม่ได้อยู่แล้ว (งบต่อชุดไม่พอ) ไม่ต้องกันงบส่วนนั้น
         const batches = ranges.map(({ from, to }) => ({ shots: to - from + 1, chars: messagesChars(buildVisualMessages(script, from, to, req)) + KNOWLEDGE_CHARS }))
@@ -265,7 +307,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           try { visuals.push(readAiResponse(x.value.out)) } catch (e) { console.error('Visual batch parse', i, e) }
         })
         const merged = mergeStagedPlan(script, visuals)
-        if (merged.missing) throw new DirectorError('visual_incomplete', `AI จัดภาพไม่ครบ ${total - merged.missing}/${total} ช็อต จึงไม่อนุญาตให้ใช้ภาพค่าเริ่มต้นแทน`)
+        if (merged.missing) throw new DirectorError('visual_incomplete', `AI จัดภาพไม่ครบ ${shotCount - merged.missing}/${shotCount} ช็อต จึงไม่อนุญาตให้ใช้ภาพค่าเริ่มต้นแทน`)
         raw = merged.raw
         console.log(`[generate] visuals done ${Date.now() - t0}ms, spent ${budget.spent}`)
       }
@@ -303,7 +345,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
                   max_tokens: maxTok,
                   temperature: 0.4,
                 }),
-                new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('assistant_timeout')), 60_000) }),
+                new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('assistant_timeout')), 90_000) }),
               ])
               const o = (r as any)?.response ?? (r as any)?.choices?.[0]?.message?.content ?? ''
               budget.record(ASSISTANT_MODEL, messagesChars(msgs), r, typeof o === 'string' ? o : JSON.stringify(o), maxTok)
@@ -313,7 +355,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           try { direction = await callAssistant(asMax, '') }
           catch (first) {
             report.decisions.push(`assistant_retry:${(first as Error).message.slice(0, 60)}`)
-            const retryMax = allot(ASSISTANT_MODEL, budget.left, asIn, ASSISTANT_MAX_TOKENS, ASSISTANT_MIN_OUT)
+            const retryMax = allot(ASSISTANT_MODEL, budget.left, asIn, 2500, ASSISTANT_MIN_OUT) // สั้นลง จะได้ไม่หมดเวลาซ้ำ
             if (!retryMax) throw first
             direction = await callAssistant(retryMax, '\nตอบกระชับ: ระบุเฉพาะช็อตที่ต้องแก้ ข้อความต่อรายการไม่เกิน 60 ตัวอักษร ห้ามมีข้อความนอก JSON')
           }
