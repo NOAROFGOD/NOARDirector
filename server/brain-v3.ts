@@ -14,7 +14,7 @@ import type { Env } from './lib'
 
 type DB = NonNullable<Env['DB']>
 const CALL_TIMEOUT_MS = 30_000
-export const CRITERIA = ['intent_fit', 'causality', 'originality', 'character_truth', 'visual_readability', 'thai_plausibility', 'prop_use', 'pacing', 'continuity']
+export const CRITERIA = ['intent_fit', 'hook_strength', 'story_structure', 'causality', 'originality', 'character_truth', 'dialogue_quality', 'thai_plausibility', 'humor_or_emotion', 'pacing', 'payoff_ending', 'visual_readability', 'scene_variety', 'prop_use', 'camera_language', 'hud_fx_relevance', 'continuity', 'factual_discipline']
 
 let brain: ReturnType<typeof createBrain> | null = null
 export function getBrain(env: any, request: Request) {
@@ -49,6 +49,60 @@ export async function knowledge(env: Env, request: Request, req: DirectorRequest
   return text
 }
 
+/** ให้ AI ระบุช่องว่างความรู้เอง แล้วค้นคลังสมองหลักตามคำถามนั้นก่อนเริ่มสร้างบท. */
+export async function autonomousBrainExplore(o: {
+  env: Env; request: Request; req: DirectorRequest; model: string; budget: Budget;
+  report: BrainReport; seedKnowledge: string; maxChars?: number;
+}) {
+  const { env, request, req, model, budget, report, seedKnowledge } = o
+  const topic = [req.topic, req.genre, req.brief].filter(Boolean).join(' | ')
+  const messages = [
+    { role: 'system', content: 'คุณคือ NOAR Brain Researcher หน้าที่คือระบุคำถามความรู้ที่ควรค้นจากไฟล์สมองหลักเพื่อทำงานชิ้นนี้ให้ดีขึ้น ไม่ต้องเปิดเผย chain-of-thought ไม่ต้องตอบคำถามเอง ให้ส่งเฉพาะคำค้น/คำถามที่ค้นได้จริงและแตกต่างกัน ตอบ JSON เท่านั้น: {"questions":["..."]}. เลือก 3-5 คำถาม ครอบคลุมเฉพาะสิ่งที่ยังขาด เช่น โครงเรื่อง จิตวิทยาตัวละคร บริบทไทย บทสนทนา ภาพ/ฉาก/พร็อพ/กล้อง/เสียง ตามความเหมาะสม ห้ามถามกว้างหรือซ้ำกัน' },
+    { role: 'user', content: `โจทย์: ${topic}
+
+ความรู้ที่ระบบหยิบมาเบื้องต้น:
+${seedKnowledge.slice(0, 4200)}
+
+ระบุคำถามสำหรับค้นต่อใน NOAR Brain` },
+  ]
+  const chars = messagesChars(messages)
+  const max = allot(model, budget.left, chars, 650, 120)
+  if (!max) {
+    report.decisions.push('brain_exploration_skipped:no_neuron_capacity')
+    return ''
+  }
+  let result: any
+  try {
+    result = await env.AI!.run(model, {
+      messages, response_format: { type: 'json_object' },
+      chat_template_kwargs: { enable_thinking: true }, max_completion_tokens: max, max_tokens: max,
+      temperature: 0.55,
+    })
+    const raw = result?.response ?? result?.choices?.[0]?.message?.content ?? ''
+    budget.record(model, chars, result, typeof raw === 'string' ? raw : JSON.stringify(raw), max)
+    const parsed: any = readAiResponse(result)
+    const questions = Array.isArray(parsed?.questions)
+      ? [...new Set(parsed.questions.map((q: unknown) => String(q || '').trim()).filter((q: string) => q.length >= 5 && q.length <= 180))].slice(0, 5)
+      : []
+    if (!questions.length) {
+      report.decisions.push('brain_exploration_no_valid_questions')
+      return ''
+    }
+    const found = await getBrain(env, request).retrieve(
+      { prompt: `${topic} ${questions.join(' ')}`, genre: req.genre },
+      { stage: 'explore' },
+    )
+    const { text, ids } = formatBrainContext(found, { maxChars: o.maxChars ?? 5200 })
+    report.brainUsage.push({ stage: 'autonomous_explore', model, questions, ms: found.summary.ms, items: ids })
+    report.decisions.push(`brain_exploration_questions:${questions.length};unique_knowledge:${ids.length}`)
+    return ids.length ? text : ''
+  } catch (e) {
+    report.decisions.push(`brain_exploration_failed:${(e as Error).message}`)
+    // การสำรวจเป็นส่วนเสริม: หากล้มเหลวให้ใช้ความรู้พื้นฐานต่อ ไม่ทำให้ระบบสร้างบทหยุดทั้งงาน
+    return ''
+  }
+}
+
 const shotsOf = (s: any): any[] => (Array.isArray(s?.shots) ? s.shots : [])
 
 /** แก้ได้เฉพาะ say ของช็อตที่ระบุ และรับเฉพาะบรรทัดที่ไม่สร้างปัญหาใหม่ */
@@ -68,6 +122,39 @@ export function applySayPatch(script: any, patch: any, allowed: Set<number>, fac
     changed.push(i + 1)
   }
   return { script: { ...script, shots }, changed, rejected }
+}
+
+/** Apply a bounded full-script patch: metadata + selected shot dialogue/scene/timing; cast and shot count stay locked. */
+export function applyScriptPatch(script: any, patch: any, allowed: Set<number>, facts: string) {
+  const baseShots = shotsOf(script).map(x => ({ ...x }))
+  const next: any = { ...script, shots: baseShots }
+  const changed: number[] = []
+  const rejected: number[] = []
+  let metadataChanged = false
+  const setText = (key: string, max: number) => {
+    const value = typeof patch?.[key] === 'string' ? patch[key].trim() : ''
+    if (value && value.length <= max && value !== next[key]) { next[key] = value; metadataChanged = true }
+  }
+  setText('title', 80); setText('hook', 180); setText('tone', 100); setText('caption', 180)
+  if (['twist', 'takeaway', 'cliffhanger', 'question'].includes(patch?.ending) && patch.ending !== next.ending) { next.ending = patch.ending; metadataChanged = true }
+  if (Array.isArray(patch?.hashtags)) {
+    const tags = [...new Set(patch.hashtags.filter((x: unknown) => typeof x === 'string').map((x: string) => x.trim().replace(/^#/, '').slice(0, 30)).filter(Boolean))].slice(0, 10)
+    if (tags.length && JSON.stringify(tags) !== JSON.stringify(next.hashtags)) { next.hashtags = tags; metadataChanged = true }
+  }
+  for (const p of shotsOf(patch)) {
+    const i = Number(p?.n) - 1
+    if (!baseShots[i] || !allowed.has(i + 1)) continue
+    const candidate = { ...next.shots[i] }
+    if (typeof p.say === 'string' && p.say.trim().length >= 8 && p.say.trim().length <= 160) candidate.say = p.say.trim()
+    if (typeof p.scene === 'string' && p.scene.trim().length >= 2 && p.scene.trim().length <= 60) candidate.scene = p.scene.trim()
+    if (Number.isFinite(p.sec) && p.sec >= 1 && p.sec <= 20) candidate.sec = p.sec
+    if (JSON.stringify(candidate) === JSON.stringify(next.shots[i])) continue
+    const trial = next.shots.map((x: any, j: number) => j === i ? candidate : x)
+    if (checkScript(trial, facts).length > checkScript(next.shots, facts).length) { rejected.push(i + 1); continue }
+    next.shots = trial
+    changed.push(i + 1)
+  }
+  return { script: next, changed, rejected, metadataChanged }
 }
 
 /** Critique → Revise → QA บนบทของ AI CREATOR คืนบทเดิมเสมอถ้ามีปัญหาใดๆ */
@@ -112,61 +199,80 @@ export async function reviewScript(o: {
   const lines = (s: any) => shotsOf(s).map((x, i) => `${i + 1}. ${x?.say ?? ''}`).join('\n')
 
   try {
-    const hard = checkScript(shotsOf(script), facts)
-    let guide = ''
-    let critique: any
-    try {
-      guide = await knowledge(env, request, req, 'critique', ASSISTANT_MODEL, 1600, report)
-      critique = await ask(
-        ASSISTANT_MODEL, 'คุณคือผู้ตรวจบท ให้คะแนน 0-5 อย่างเข้มงวด ตรวจว่าบทนำการ์ดความรู้ไปใช้จริงไหม ตอบ JSON เท่านั้น',
-        `${guide}\n\nหัวข้อ: ${facts}\nบท:\n${lines(script)}\n\nเกณฑ์: ${CRITERIA.join(', ')}\nตอบ: {"scores":{},"issues":[{"n":1,"problem":"","fix":""}]} ปัญหาไม่เกิน 6 ข้อ ระบุเลขช็อต`,
-        900, 300,
-      )
-    } catch (e) {
-      report.decisions.push(`critique_failed ${(e as Error).message}`)
-    }
-    const soft: Issue[] = (Array.isArray(critique?.issues) ? critique.issues : [])
-      .filter((x: any) => Number(x?.n) >= 1 && Number(x.n) <= shotsOf(script).length)
-      .slice(0, 6).map((x: any) => ({ n: Number(x.n), code: 'critic', problem: String(x.problem ?? '').slice(0, 120), fix: String(x.fix ?? '').slice(0, 120) }))
-    const issues = [...hard.slice(0, 8), ...soft]
-    const total = scoreOf(critique)
-    report.stages.push({ stage: 'critique', total, scores: critique?.scores, issues: issues.map((x) => ({ criterion: `ช็อต ${x.n} ${x.code}`, problem: x.problem, fix: x.fix })) })
-    if (!issues.length) { report.final = { label: 'draft', total }; return script }
-
-    const targets = new Set(issues.map((x) => x.n))
-    const say = shotsOf(script)
-    const patch = await ask(
-      MODEL,
-      'คุณคือผู้เขียนบทสั้นภาษาไทย แก้เฉพาะช็อตที่ระบุ ห้ามเพิ่ม/ลด/สลับช็อต ห้ามเพิ่มข้อเท็จจริงหรือตัวเลขใหม่ บทช็อตละ 30-50 ตัวอักษร ต้องต่อเนื่องกับช็อตข้างเคียง ตอบ JSON เท่านั้น',
-      `${guide}\n\nหัวข้อ: ${facts}\nบทเต็ม:\n${lines(script)}\n\nช็อตที่ต้องแก้:\n${issues.map((x) => `ช็อต ${x.n} "${say[x.n - 1].say}": ${x.problem} → ${x.fix}`).join('\n')}\n\nตอบ: {"shots":[{"n":1,"say":""}]}`,
-      1200, 200,
-    )
-    const fixed = applySayPatch(script, patch, targets, facts)
-    report.stages.push({ stage: 'revise', valid: fixed.changed.length > 0 })
-    if (fixed.rejected.length) report.decisions.push(`qa_rejected_shots ${fixed.rejected.join(',')}`)
-    if (!fixed.changed.length) { report.final = { label: 'draft', total }; return script }
-
-    const left = checkScript(shotsOf(fixed.script), facts)
-    let after: number | undefined
-    if (total !== undefined) {
+    let current = script
+    let previousSignature = ''
+    let bestScore = -1
+    const maxRounds = 3 // bounded iterative loop; provider limits and stagnation guard still apply
+    for (let round = 1; round <= maxRounds; round++) {
+      const hard = checkScript(shotsOf(current), facts)
+      const signature = hard.map(x => `${x.n}:${x.code}`).sort().join('|')
+      let guide = ''
+      let critique: any
       try {
-        after = scoreOf(await ask(ASSISTANT_MODEL, 'คุณคือผู้ตรวจบท ให้คะแนน 0-5 อย่างเข้มงวด ตอบ JSON เท่านั้น',
-          `${guide}\n\nหัวข้อ: ${facts}\nบท:\n${lines(fixed.script)}\n\nเกณฑ์: ${CRITERIA.join(', ')}\nตอบ: {"scores":{}}`, 400, 150))
+        guide = await knowledge(env, request, req, 'critique', ASSISTANT_MODEL, 2200, report)
+        critique = await ask(
+          ASSISTANT_MODEL,
+          'คุณคือ NOAR Lead Story Critic ในการประชุมกับผู้เขียนบท ให้คะแนน 0-5 อย่างเข้มงวด ตรวจทุกเกณฑ์ 18 ด้าน แยกปัญหาที่แก้ได้จริง ห้ามชมเพื่อเอาใจ และห้ามสร้างข้อเท็จจริงใหม่ ตอบ JSON เท่านั้น',
+          `${guide}\n\nรอบตรวจ: ${round}/${maxRounds}\nหัวข้อ: ${facts}\nบท:\n${lines(current)}\n\nเกณฑ์: ${CRITERIA.join(', ')}\nตอบ: {"scores":{},"issues":[{"n":1,"problem":"","fix":""}]} ปัญหาไม่เกิน 8 ข้อ ระบุเลขช็อต`,
+          1300, 350,
+        )
       } catch (e) {
-        report.decisions.push(`qa_score_failed ${(e as Error).message}`)
+        report.decisions.push(`critique_failed_round_${round}:${(e as Error).message}`)
+        throw new Error(`Critique รอบ ${round} ไม่สำเร็จ จึงไม่อนุญาตให้ถือว่าบทผ่าน: ${(e as Error).message}`)
       }
+      const requiredScores = CRITERIA.every((k) => typeof critique?.scores?.[k] === 'number' && Number.isFinite(critique.scores[k]) && critique.scores[k] >= 0 && critique.scores[k] <= 5)
+      if (!requiredScores || !Array.isArray(critique?.issues)) throw new Error('Critique JSON ขาดคะแนนหรือรายการ issues')
+      for (const x of critique.issues) {
+        if (!Number.isInteger(Number(x?.n)) || Number(x.n) < 1 || Number(x.n) > shotsOf(current).length || !String(x.problem ?? '').trim() || !String(x.fix ?? '').trim())
+          throw new Error('Critique JSON มี issue ผิดรูปแบบหรือเลขช็อตไม่ถูกต้อง')
+      }
+      const soft: Issue[] = critique.issues.slice(0, 8).map((x: any) => ({ n: Number(x.n), code: 'critic', problem: String(x.problem).slice(0, 160), fix: String(x.fix).slice(0, 160) }))
+      const issues = [...hard.slice(0, 10), ...soft]
+      const total = scoreOf(critique)
+      report.stages.push({ stage: 'critique', round, total, scores: critique?.scores, issues: issues.map((x) => ({ criterion: `ช็อต ${x.n} ${x.code}`, problem: x.problem, fix: x.fix })) })
+      if (!issues.length && total !== undefined && total >= 3.5) {
+        report.final = { label: round === 1 ? 'passed' : 'iteratively_revised', total }
+        report.decisions.push(`script_quality_passed_round_${round}`)
+        return current
+      }
+      if (!issues.length) throw new Error(`คะแนนบทต่ำกว่าเกณฑ์ (${total ?? 'ไม่มีคะแนน'}) แต่ Critique ไม่ระบุจุดแก้ที่ตรวจสอบได้`)
+      if (round === maxRounds) throw new Error(`บทไม่ผ่านหลัง Revision ${maxRounds} รอบ; คะแนนล่าสุด ${total ?? 'ไม่ทราบ'}`)
+      if (signature && signature === previousSignature) throw new Error('Script QA หยุดเพราะพบรูปแบบปัญหาเดิมซ้ำและไม่มีความคืบหน้า')
+      previousSignature = signature
+
+      const targets = new Set(issues.map((x) => x.n))
+      const say = shotsOf(current)
+      const patch = await ask(
+        MODEL,
+        'คุณคือผู้เขียนบทภาษาไทยระดับมืออาชีพ แก้ทั้งโครงเรื่องและข้อความเฉพาะจุดตามการประชุม Critic แก้ metadata ได้ (title/hook/tone/ending/caption/hashtags) และแก้เฉพาะช็อตที่ระบุ (say/scene/sec) ห้ามเพิ่ม/ลด/สลับจำนวนช็อต ห้ามเปลี่ยนตัวละคร ห้ามเพิ่มข้อเท็จจริง ตัวเลข หรือแหล่งอ้างอิงใหม่ รักษาเหตุและผล ตอบ JSON เท่านั้น',
+        `${guide}\n\nหัวข้อ: ${facts}\nบทเต็ม:\n${lines(current)}\n\nข้อสรุปจากการประชุมรอบ ${round}:\n${issues.map((x) => `ช็อต ${x.n} "${say[x.n - 1].say}": ${x.problem} → ${x.fix}`).join('\n')}\n\nปรับ metadata และช็อตที่จำเป็นเท่านั้น ตอบ: {"title":"","hook":"","ending":"","shots":[{"n":1,"say":"","scene":"","sec":4}]}`,
+        1800, 250,
+      )
+      const fixed = applyScriptPatch(current, patch, targets, facts)
+      report.stages.push({ stage: 'revise', round, valid: fixed.changed.length > 0 || fixed.metadataChanged, changed: fixed.changed, rejected: fixed.rejected, metadataChanged: fixed.metadataChanged })
+      if (fixed.rejected.length) report.decisions.push(`qa_rejected_round_${round}_shots_${fixed.rejected.join(',')}`)
+      if (!fixed.changed.length && !fixed.metadataChanged) throw new Error(`Revision รอบ ${round} ไม่สามารถแก้ปัญหาที่ Critique พบได้`)
+
+      const left = checkScript(shotsOf(fixed.script), facts)
+      let after: number | undefined
+      try {
+        after = scoreOf(await ask(ASSISTANT_MODEL,
+          'คุณคือผู้ตรวจบทอิสระ ให้คะแนน 0-5 ครบทุกเกณฑ์ 18 ด้านโดยเทียบกับข้อกำหนดเดิม ห้ามให้คะแนนเพิ่มเพราะมีการแก้ ตอบ JSON เท่านั้น',
+          `${guide}\n\nหัวข้อ: ${facts}\nบทหลังแก้:\n${lines(fixed.script)}\n\nเกณฑ์: ${CRITERIA.join(', ')}\nตอบ: {"scores":{}}`, 700, 220))
+      } catch (e) { report.decisions.push(`qa_score_failed_round_${round}:${(e as Error).message}`) }
+      const improved = left.length < hard.length || (after !== undefined && total !== undefined && after > total)
+      report.stages.push({ stage: 'qa', round, total: after, qa: [{ id: 'code_checks', pass: left.length <= hard.length, detail: `${hard.length} → ${left.length}` }] })
+      if (!improved) throw new Error(`Revision รอบ ${round} ไม่ทำให้คุณภาพดีขึ้น จึงไม่รับการแก้ไข`)
+      current = fixed.script
+      bestScore = Math.max(bestScore, after ?? total ?? 0)
+      report.decisions.push(`revision_kept_round_${round}_shots_${fixed.changed.join(',')};metadata_${fixed.metadataChanged};score_${bestScore}`)
     }
-    // คะแนนตก = ทิ้ง / ไม่มีคะแนน = รับเฉพาะเมื่อปัญหาที่โค้ดวัดได้ลดลง
-    const better = after !== undefined && total !== undefined ? (left.length < hard.length ? after >= total : after > total) : left.length < hard.length
-    report.stages.push({ stage: 'qa', total: after, qa: [{ id: 'code_checks', pass: left.length <= hard.length, detail: `${hard.length} → ${left.length}` }] })
-    report.decisions.push(`${better ? 'revision_kept' : 'revision_discarded'} ช็อต ${fixed.changed.join(',')}`)
-    report.final = { label: better ? 'revised' : 'draft', total: better ? after ?? total : total }
-    return better ? fixed.script : script
+    throw new Error('Script QA จบโดยไม่ผ่านเกณฑ์')
   } catch (e) {
     console.error('Brain review', e)
     report.error = (e as Error).message
-    report.final = { label: 'draft' }
-    return script
+    report.final = { label: 'failed' }
+    throw e
   }
 }
 

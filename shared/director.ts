@@ -254,7 +254,7 @@ export const SCRIPT_STAGE_SCHEMA = {
 export function buildScriptStageMessages(req: DirectorRequest) {
   const m = buildMessages(req)
   m[0].content += `\n\nรอบนี้คือขั้นเขียนบท: แต่ละช็อตใส่แค่ sec, scene, say เท่านั้น (ไม่ต้องใส่ bg items view cam mood move key intent การ์ด speaker เพราะผู้กำกับภาพจะจัดให้ในรอบถัดไปโดยอ่านบทของคุณ) ดังนั้น say ต้องบอกเหตุการณ์/สิ่งที่เห็นของช็อตนั้นให้ชัดพอวางภาพได้ ส่วน title, hook, tone, mode, ending, caption, hashtags, characters ให้เลือกและเขียนให้ครบตามกฎเดิม
-หลักคิด (ทำในใจ ไม่ต้องเขียนอธิบายออกมา): ก่อนเขียน เลือกมุมเล่าที่ไม่ใช่สูตรสำเร็จของหัวข้อนี้ แล้วตรวจว่า เรื่องเป็นเหตุเป็นผล ทุกฉากมีหน้าที่ (เปิดปม/เพิ่มแรงกด/หักเห/จุดสูงสุด/ผลที่ตามมา) ไม่มีฉากซ้ำโดยไม่มีเหตุผล บทพูดฟังเป็นธรรมชาติ และตอนจบกระชับ ไม่ยืดเยื้อ`
+หลักคิด Creative Director: คุณมีอิสระสร้างสรรค์ในการเลือกมุมเล่า เหตุการณ์ ตัวละครรอง สถานที่ และวัตถุที่เหมาะกับเรื่อง แม้ผู้ใช้ไม่ได้ระบุ แต่ห้ามขัดข้อเท็จจริง/ข้อห้าม/เจตนาของผู้ใช้; ก่อนเขียนให้เลือกแนวคิดหลักที่ไม่ใช่สูตรสำเร็จ วาง promise, conflict, stakes, escalation, turning point, climax และ payoff; ทุกฉากต้องมีหน้าที่และผลจากฉากก่อน; ใช้รายละเอียดไทยร่วมสมัยหรือบริบทตามยุคอย่างมีเหตุผล; มุกต้องเกิดจากตัวละคร/สถานการณ์ ไม่ใช่แทรกคำตลก; ความรู้จาก Brain เป็นวัตถุดิบ ไม่ใช่ข้อบังคับให้ยัดทุกอย่าง; เมื่อมีหลายทางเลือกให้เลือกทางที่สดใหม่และถ่ายเป็นภาพได้จริง; ตรวจว่าบทพูดฟังเป็นธรรมชาติและตอนจบกระชับ` 
   return m
 }
 
@@ -385,37 +385,133 @@ export const REVIEW_ALWAYS = true // ทุกเรื่องต้องผ�
 export interface PlanReview { visual: string[]; notes: string[] }
 
 export function reviewPlan(plan: Plan): PlanReview {
-  const sh = plan.shots
+  const sh = Array.isArray(plan?.shots) ? plan.shots : []
   const n = sh.length
   const visual: string[] = []
   const notes: string[] = []
-  if (n >= 6) {
-    const noIntent = sh.filter((s) => !s.intent).length
-    if (noIntent / n >= 0.15) visual.push(`ไม่มี intent ของภาพ ${noIntent}/${n} ช็อต`)
-    const combos = new Set(sh.map((s) => `${s.view}/${s.cam}`)).size
-    if (combos < Math.min(6, Math.ceil(n / 4))) visual.push(`มุมกล้องซ้ำเกินไป (มีแค่ ${combos} แบบ)`)
-    const runs = sh.filter((s, i) => i >= 2 && s.view === sh[i - 1].view && s.view === sh[i - 2].view && s.cam === sh[i - 1].cam && s.cam === sh[i - 2].cam).length
-    if (runs) visual.push(`ใช้ view/cam เดิมติดกัน 3 ช็อตขึ้นไป ${runs} จุด`)
-    if (n >= 10 && new Set(sh.map((s) => s.mood)).size < 3) visual.push('อารมณ์ตัวละครแบนเกินไป (น้อยกว่า 3 แบบ)')
-    if (n >= 10 && new Set(sh.map((s) => s.bg)).size < 2) visual.push('ใช้ฉากหลังเดียวทั้งเรื่อง')
-    const sceneCount = new Set(sh.map((s) => s.scene).filter(Boolean)).size
-    const dominantBg = Math.max(...[...new Set(sh.map((s) => s.bg))].map((bg) => sh.filter((s) => s.bg === bg).length))
-    if (sceneCount >= 4 && n >= 12 && dominantBg / n >= 0.55) visual.push(`ฉากหลังเดิมกินสัดส่วน ${Math.round(dominantBg / n * 100)}% ทั้งที่มีหลายฉาก`)
-    const emptyItems = sh.filter((s) => !s.items?.length).length
-    if (n >= 8 && emptyItems >= Math.max(4, Math.ceil(n * 0.4))) visual.push(`ภาพขาดตัวละคร/วัตถุประกอบ ${emptyItems}/${n} ช็อต`)
-    const hardCards = sh.filter((s) => s.card && (s.view === 'close' || s.view === 'face')).length
-    if (hardCards >= 1) visual.push(`ช็อตที่มีการ์ดใช้ภาพใกล้ ${hardCards} ช็อต อ่านการ์ดไม่ทัน`)
-    const sceneBgPairs = new Set(sh.map((s) => `${s.scene}|${s.bg}`)).size
-    if (n >= 12 && sceneCount >= 4 && sceneBgPairs < Math.min(sceneCount, Math.ceil(n / 4))) visual.push('ความหลากหลายของสถานที่/ฉากภาพต่ำเมื่อเทียบกับจำนวนฉาก')
-    const repeatedActions = sh.filter((s, i) => i > 0 && s.action && s.action === sh[i - 1].action).length
-    if (repeatedActions >= 2) visual.push(`คำกำกับการกระทำซ้ำติดกัน ${repeatedActions} จุด`)
-    const genericIntent = sh.filter((s) => /มอง|ยืน|นั่ง|ยิ้ม|หันหน้า/.test(s.intent || '') && (s.intent || '').length < 22).length
-    if (n >= 10 && genericIntent / n >= 0.25) visual.push(`intent ภาพกว้าง/ทั่วไปเกินไป ${genericIntent}/${n} ช็อต`)
-    // ระดับบท (GLM แก้ไม่ได้ จึงเป็นแค่บันทึก)
-    if (new Set(sh.map((s) => s.scene)).size < Math.ceil(n / 5)) notes.push('จำนวนฉากน้อยเมื่อเทียบกับจำนวนช็อต')
-    if (visible(sh[0].say) > 60) notes.push('ช็อตฮุกยาวเกิน 60 ตัวอักษร')
-  }
+  const add = (message: string) => { if (!visual.includes(message)) visual.push(message) }
+  const count = (fn: (s: PlanShot, i: number) => boolean) => sh.filter(fn).length
+  if (!n) return { visual: ['ไม่มีรายการช็อต'], notes }
+
+  // STORY / INTENT / STRUCTURE
+  if (!plan.title?.trim()) add('ไม่มีชื่อเรื่อง')
+  if (!plan.hook?.trim()) add('ไม่มี Hook ประจำเรื่อง')
+  if (visible(sh[0]?.say || '') < 12) add('Hook ช็อตแรกสั้นหรือไม่มีแรงดึงดูด')
+  if (/^(สวัสดี|วันนี้เราจะ|หลายคน(คง)?(เคย)?|เคยสงสัย|มาดูกัน|คลิปนี้)/.test(sh[0]?.say || '')) add('Hook เปิดเรื่องเป็นคำเกริ่นทั่วไป ยังไม่สร้างคำถามหรือแรงดึงดูด')
+  if (n >= 8 && visible(sh[n - 1]?.say || '') < 10) add('ตอนจบไม่มี Payoff หรือบทสรุปที่ชัด')
+  const sayNorm = sh.map(s => (s.say || '').replace(/[\s|]/g, ''))
+  const exactDuplicates = sayNorm.filter((v, i) => v && sayNorm.indexOf(v) !== i).length
+  if (exactDuplicates) add(`บทพูดซ้ำทั้งประโยค ${exactDuplicates} จุด`)
+  const repeatedPhrases = count((s, i) => i > 0 && visible(s.say || '') > 0 && (sh[i - 1].say || '').replace(/[\s|]/g, '').includes((s.say || '').replace(/[\s|]/g, '').slice(0, 18)))
+  if (repeatedPhrases >= 2) add(`มีวลี/สาระซ้ำระหว่างช็อต ${repeatedPhrases} จุด`)
+  const tooLong = count(s => visible(s.say || '') > 78)
+  const tooShort = count(s => visible(s.say || '') < 8)
+  if (tooLong) add(`บทพูดยาวเกินจังหวะรับชม ${tooLong} ช็อต`)
+  if (tooShort) add(`บทพูดสั้นจนไม่สื่อเหตุการณ์ ${tooShort} ช็อต`)
+  if (n >= 10 && new Set(sh.map(s => s.scene)).size < Math.ceil(n / 5)) add('จำนวนฉากน้อยเมื่อเทียบกับจำนวนช็อต')
+  if (n >= 10 && new Set(sh.map(s => s.mood)).size < 3) add('อารมณ์เรื่องแบนเกินไป ขาด emotional progression')
+
+  // TIMING / PACING
+  const invalidDuration = count(s => !Number.isFinite(s.sec) || s.sec <= 0 || s.sec > 20)
+  if (invalidDuration) add(`ระยะเวลาช็อตไม่ถูกต้อง ${invalidDuration} จุด`)
+  const totalSec = sh.reduce((sum, s) => sum + (Number.isFinite(s.sec) ? s.sec : 0), 0)
+  if (totalSec < 30) add('ความยาวรวมสั้นผิดปกติ')
+  const longHolds = count(s => s.sec >= 8 && visible(s.say || '') < 25)
+  if (longHolds >= 3) add(`มีช็อตค้างนานแต่เนื้อหาน้อย ${longHolds} ช็อต`)
+  const rapidDense = count(s => s.sec <= 2.2 && visible(s.say || '') > 55)
+  if (rapidDense) add(`บทพูดแน่นเกินเวลาของช็อต ${rapidDense} ช็อต`)
+
+  // VISUAL LANGUAGE / CAMERA / SCENE
+  const combos = new Set(sh.map(s => `${s.view}/${s.cam}`)).size
+  if (n >= 6 && combos < Math.min(6, Math.ceil(n / 4))) add(`มุมกล้องมีความหลากหลายน้อย (${combos} รูปแบบ)`)
+  const repeatedCam = count((s, i) => i > 0 && s.view === sh[i - 1].view && s.cam === sh[i - 1].cam)
+  if (n >= 8 && repeatedCam / n > 0.55) add(`ภาษากล้องซ้ำมากเกินไป ${repeatedCam}/${n} จุด`)
+  const tripleCam = count((s, i) => i >= 2 && s.view === sh[i - 1].view && s.view === sh[i - 2].view && s.cam === sh[i - 1].cam && s.cam === sh[i - 2].cam)
+  if (tripleCam) add(`ใช้ view/cam เดิมติดกัน 3 ช็อตขึ้นไป ${tripleCam} จุด`)
+  const noIntent = count(s => !s.intent?.trim())
+  if (n >= 6 && noIntent / n >= 0.15) add(`ไม่มีเจตนาภาพ (visual intent) ${noIntent}/${n} ช็อต`)
+  const genericIntent = count(s => /มอง|ยืน|นั่ง|ยิ้ม|หันหน้า/.test(s.intent || '') && (s.intent || '').length < 22)
+  if (n >= 10 && genericIntent / n >= 0.25) add(`Visual intent กว้าง/ทั่วไปเกินไป ${genericIntent}/${n} ช็อต`)
+  const noAction = count(s => !s.action?.trim() && (!s.pose || s.pose === 'stand') && (!s.move || s.move === 'none'))
+  if (n >= 10 && noAction / n > 0.45) add(`ขาดการกระทำที่มองเห็นได้ ${noAction}/${n} ช็อต`)
+  const noLighting = count(s => !s.lighting?.trim())
+  if (n >= 10 && noLighting / n > 0.7) notes.push(`ข้อมูลแสงมีน้อย (${n - noLighting}/${n} ช็อต) ควรเพิ่มเฉพาะฉากที่มีความหมาย`)
+  const noAtmosphere = count(s => !s.atmosphere?.trim())
+  if (n >= 10 && noAtmosphere / n > 0.8) notes.push('บรรยากาศภาพยังไม่หลากหลาย')
+  const sameBg = new Map<string, number>()
+  sh.forEach(s => sameBg.set(s.bg, (sameBg.get(s.bg) || 0) + 1))
+  const dominantBg = Math.max(0, ...sameBg.values())
+  if (n >= 10 && dominantBg / n >= 0.65) add(`ฉากหลังเดิมกินสัดส่วน ${Math.round(dominantBg / n * 100)}%`) 
+  const sceneBgMismatch = count(s => !!s.scene && !!s.bg && /kitchen|bedroom|living_room|bathroom|office|classroom|temple|market|street|yard/i.test(s.scene) && !s.bg.toLowerCase().includes(s.scene.toLowerCase().split('_')[0]))
+  if (sceneBgMismatch >= 3) notes.push(`ชื่อ Scene กับ Background อาจไม่สัมพันธ์กัน ${sceneBgMismatch} จุด (ต้องตรวจความหมาย ไม่ตัดสินจากชื่ออย่างเดียว)`)
+
+  // CHARACTERS / CONTINUITY
+  const knownCharacters = new Set((plan.characters || []).map(c => c.model))
+  const missingSpeaker = count(s => s.speaker !== 'narrator' && !s.items.includes(s.speaker))
+  if (missingSpeaker) add(`ตัวละครผู้พูดไม่ปรากฏในรายการภาพ ${missingSpeaker} ช็อต`)
+  const undeclaredPeople = count(s => s.items.some(item => /person|man|woman|boy|girl|student|teacher|merchant|monk/i.test(item)) && !knownCharacters.size)
+  if (undeclaredPeople) notes.push('มีตัวละครในภาพแต่ไม่มี Character Profile ที่ชัดเจน')
+  const moodRepeats = count((s, i) => i > 0 && s.mood === sh[i - 1].mood)
+  if (n >= 12 && moodRepeats / n > 0.75) add('อารมณ์ตัวละครซ้ำต่อเนื่อง ขาดการเปลี่ยนตามเหตุการณ์')
+  const actionRepeats = count((s, i) => i > 0 && !!s.action && s.action === sh[i - 1].action)
+  if (actionRepeats >= 2) add(`การกระทำซ้ำติดกัน ${actionRepeats} จุด`)
+
+  // PROPS / WORLD LOGIC
+  const indoorBg = (bg: string) => /kitchen|bedroom|living_room|bathroom|office|classroom|lab|temple_hall|shop_inside/i.test(bg)
+  const vehicles = new Set(['car', 'airplane', 'submarine', 'th_tuktuk', 'th_songthaew', 'th_taxi', 'th_bus_red', 'th_pickup', 'th_motorbike', 'th_train'])
+  const vehicleInside = count(s => indoorBg(s.bg) && s.items.some(item => vehicles.has(item)))
+  if (vehicleInside) add(`พบยานพาหนะอยู่ในฉากภายในอาคาร ${vehicleInside} ช็อต`)
+  const phoneFloating = count(s => s.items.includes('smartphone') && s.items.some(item => ['modern_man', 'modern_woman', 'man', 'woman', 'boy', 'girl'].includes(item)) && s.hold !== 'phone')
+  if (phoneFloating) add(`มือถืออยู่ร่วมกับตัวละครแต่ไม่ได้ระบุการถือ ${phoneFloating} ช็อต`)
+  const heldWithoutActor = count(s => !!s.hold && !s.items.some(item => ['modern_man', 'modern_woman', 'man', 'woman', 'boy', 'girl', 'merchant', 'student', 'student_girl', 'teacher'].includes(item)))
+  if (heldWithoutActor) add(`มีของถือแต่ไม่มีตัวละครที่ถือ ${heldWithoutActor} ช็อต`)
+  const referencedObjects = ['โทรศัพท์','มือถือ','รถ','หนังสือ','ร่ม','กระเป๋า','ปืน','มีด','แก้ว','จาน','ประตู','หน้าต่าง']
+  const missingMentioned = count(s => referencedObjects.some(word => (s.say || '').includes(word)) && !s.items.length && !s.hold)
+  if (missingMentioned) add(`บทพูดกล่าวถึงวัตถุสำคัญแต่ภาพไม่มี Prop รองรับ ${missingMentioned} ช็อต`)
+
+  // HUD / FX / TRANSITIONS
+  const hudCount = count(s => !!s.hud)
+  const fxCount = count(s => !!s.fx?.length)
+  if (hudCount > Math.ceil(n * 0.3)) add(`HUD มากเกินไป ${hudCount}/${n} ช็อต`)
+  if (fxCount > Math.ceil(n * 0.65)) add(`FX มากเกินไป ${fxCount}/${n} ช็อต`)
+  const adjacentHud = count((s, i) => i > 0 && !!s.hud && !!sh[i - 1].hud)
+  if (adjacentHud) add(`HUD แสดงติดกัน ${adjacentHud} จุด`)
+  const excessiveFx = count(s => (s.fx?.length || 0) > 2)
+  if (excessiveFx) add(`จำนวน FX ต่อช็อตเกินขีดจำกัด ${excessiveFx} ช็อต`)
+  const invalidTransition = count((s, i) => i > 0 && !!s.trans && s.scene === sh[i - 1].scene)
+  if (invalidTransition) notes.push(`มี Transition ทั้งที่ยังอยู่ฉากเดิม ${invalidTransition} จุด อาจไม่จำเป็น`)
+  const cardsOnClose = count(s => !!s.card && (s.view === 'close' || s.view === 'face'))
+  if (cardsOnClose) add(`การ์ดข้อความอยู่บนภาพใกล้ อ่านยาก ${cardsOnClose} ช็อต`)
+
+  // AUDIO / NARRATION CONSISTENCY
+  const emptyDialogue = count(s => !s.say?.trim())
+  if (emptyDialogue) add(`มีช็อตไม่มีบทพูด/คำบรรยาย ${emptyDialogue} ช็อต`)
+  const narratorNoVoice = count(s => s.speaker === 'narrator' && !s.say?.trim())
+  if (narratorNoVoice) add('มี Narrator track ว่าง')
+
   return { visual, notes }
+}
+
+/** Validate the normalized plan against the exact renderer catalogs before persistence. */
+export function validateRendererCompatibility(plan: Plan): { errors: string[]; notes: string[] } {
+  const errors: string[] = []
+  const notes: string[] = []
+  const add = (x: string) => { if (!errors.includes(x)) errors.push(x) }
+  for (const [i, s] of (plan?.shots || []).entries()) {
+    const n = i + 1
+    if (!BGS.includes(s.bg)) add(`ช็อต ${n}: background ไม่มีใน catalog (${s.bg})`)
+    for (const item of s.items || []) if (!ITEMS.includes(item)) add(`ช็อต ${n}: item ไม่มีใน catalog (${item})`)
+    if (!VIEWS.includes(s.view)) add(`ช็อต ${n}: view ไม่รองรับ (${s.view})`)
+    if (!CAMS.includes(s.cam)) add(`ช็อต ${n}: camera ไม่รองรับ (${s.cam})`)
+    if (s.pose && !POSES.includes(s.pose)) add(`ช็อต ${n}: pose ไม่รองรับ (${s.pose})`)
+    if (s.hold && !HELDS.includes(s.hold)) add(`ช็อต ${n}: hold ไม่รองรับ (${s.hold})`)
+    for (const fx of s.fx || []) if (!SHOT_FX.includes(fx)) add(`ช็อต ${n}: FX ไม่รองรับ (${fx})`)
+    if (s.hud && !HUDS.includes(s.hud.type)) add(`ช็อต ${n}: HUD ไม่รองรับ (${s.hud.type})`)
+    if (s.trans && !TRANSITIONS.includes(s.trans)) add(`ช็อต ${n}: transition ไม่รองรับ (${s.trans})`)
+    if (s.action && !(s.items?.length) && !s.pose && !s.move) notes.push(`ช็อต ${n}: มี action เชิงข้อความ แต่ไม่มีองค์ประกอบภาพที่ renderer ใช้วาด`)
+    if (!Number.isFinite(s.sec) || s.sec <= 0) add(`ช็อต ${n}: ระยะเวลาไม่ถูกต้อง`)
+  }
+  return { errors, notes: [...new Set(notes)] }
 }
 
 /** ด่านสุดท้ายของโหมด AI CREATOR: บทพากย์ใน Production ต้องตรงกับบทที่ผ่าน normalizePlan ทุกตัวอักษร (ผู้ช่วยแก้บทไม่ได้) */
@@ -434,14 +530,20 @@ export function buildAssistantMessages(plan: Plan) {
       content: `คุณคือ NOAR Executive Creative Director + ผู้กำกับภาพ + นักเล่าเรื่อง TikTok ใช้กระบวนการคิดเชิงลึกแบบ GPT เพื่อรับผิดชอบภาพทุกเฟรม ไม่ใช่ผู้ช่วยแต่งคำสวยๆ แต่ต้องคิดแบบคนทำหนังที่รับผิดชอบภาพทุกเฟรม
 ห้ามเขียน/แก้/ตัด/สลับบทพูด ห้ามเพิ่มข้อเท็จจริงหรือเปลี่ยนตัวละคร แต่มีอิสระเต็มที่ในการยกระดับภาพ: เลือกฉาก วัตถุ มุมกล้อง การกระทำ แสง บรรยากาศ และจังหวะภาพให้ทรงพลัง
 ตอบ JSON เท่านั้น: {"shots":[{"n":1,"view":"","cam":"","mood":"","move":"","bg":"","items":[],"hudType":"","hudText":"","trans":"","action":"","lighting":"","atmosphere":""}]} ครบทุกช็อต
-หลักคิดระดับผู้กำกับ (ต้องทำจริง ไม่ใช่แค่บอกว่าจะทำ):
-1) อ่านบททั้งเรื่องแล้วหาแก่น/ความขัดแย้ง/ภาพจำหลักของเรื่อง จากนั้นออกแบบ visual arc: เปิดด้วยภาพหยุดนิ้ว → ขยายโลก → เพิ่มเดิมพัน → ภาพหักมุม/จุดสูงสุด → ภาพปิดที่จำได้
-2) ทุกช็อตต้องมีภาพเฉพาะเจาะจงที่ถ่ายได้จริง ห้ามใช้คำกำกับซ้ำๆ เช่น ยืนมอง/นั่ง/หันหน้า เว้นแต่มีเหตุผลทางอารมณ์ และห้ามให้ตัวละครทำท่าเดิมติดกัน
-3) ความหลากหลายต้องเกิดจากสถานที่และสิ่งที่เห็นจริง ไม่ใช่เปลี่ยนแค่ชื่อ scene: ใช้ bg ให้เหมาะกับเนื้อหา เช่น อวกาศ ห้องทดลอง เมือง/หมู่บ้าน ป่า แม่น้ำ ลานวัด ทุ่ง ตามบริบท ห้ามยึด bg เดียวเกิน 40% เมื่อเรื่องมีหลายสถานที่/หลายแนวคิด แต่ต้องไม่ teleport โดยไร้เหตุผล
-4) เลือก items ให้สื่อประเด็นของ say โดยตรงทุกครั้ง เช่น พูดถึงโรงงานให้เลือก item factory/gear, พูดถึงอาหารให้เลือก apple, พูดถึงสวรรค์ให้เลือก bg heaven_day และออกแบบองค์ประกอบตัวละคร/แสงให้ชัด ไม่ใช้ลูกแก้วแทนทุกอย่าง ห้ามใส่วัตถุประดับที่ไม่เกี่ยวข้อง; เลือกจากรายการที่อนุญาตเท่านั้น
-5) วางองค์ประกอบภาพแนวตั้ง 9:16 แบบ TikTok: จุดสนใจหลักอยู่กลางเฟรม/ช่วงกลางบน เผื่อพื้นที่ UI ด้านล่างและด้านขวา ห้ามวางข้อความสำคัญใน safe area ที่ถูกบัง
-6) view/cam ต้องมีจังหวะ: wide เพื่อเปิดโลก, mid เพื่อเล่า action, close/face เพื่ออารมณ์, push/pull/drift เพื่อเน้นจุดเปลี่ยน; ห้าม 3 ช็อตติดใช้ชุดเดิม การ์ดต้อง wide/mid เท่านั้น
-7) mood ต้องตรงกับเหตุการณ์ พระสงฆ์สำรวม ทิศเดินต้องต่อเนื่อง
+หลักคิดระดับผู้กำกับและผู้ตรวจคุณภาพ (ต้องทำจริง ไม่ใช่แค่บอกว่าจะทำ):
+1) STORY STRUCTURE: ระบุแก่นเรื่อง คำถามหลัก ความขัดแย้ง เดิมพัน เหตุและผล จุดพลิก จุดพีค และ payoff; ทุกช็อตต้องเพิ่มข้อมูล/อารมณ์/เหตุการณ์ ห้ามวนซ้ำหรือกระโดดเหตุผล
+2) HOOK & ENDING: เปิดด้วยภาพหรือประโยคที่หยุดนิ้ว ไม่ใช้คำเกริ่นสำเร็จรูป; ตอนจบต้องตอบ promise ของเรื่องหรือสร้าง cliffhanger ตาม ending ที่เลือก
+3) DIALOGUE & NARRATION: ภาษาไทยเป็นธรรมชาติ พูดได้จริง ไม่เป็นภาษารายงาน ไม่ยัดหลายประเด็นในช็อตเดียว ไม่ซ้ำความหมาย และต้องสัมพันธ์กับสิ่งที่เห็น; ห้ามแต่งตัวเลข/แหล่งอ้างอิง/ข้อเท็จจริงใหม่
+4) PACING: ความยาวบทต้องเหมาะกับ sec ของแต่ละช็อต มีจังหวะเร่ง-ผ่อน-หยุดเน้น ไม่ปล่อยภาพค้างโดยไม่มีหน้าที่ และไม่อัดคำพูดเกินเวลาที่อ่านได้
+5) SCENE & WORLD LOGIC: ฉากหลังต้องตรงสถานที่ เวลา สภาพแวดล้อม และเหตุการณ์; การเปลี่ยนสถานที่ต้องมีเหตุผล/transition; ห้าม teleport หรือใส่วัตถุที่ขัดกับพื้นที่
+6) CHARACTERS & CONTINUITY: รักษา model/name/role/เสื้อผ้า/ตำแหน่ง/อารมณ์/ทิศทาง/สิ่งที่ถือให้ต่อเนื่อง; ผู้พูดต้องอยู่ในภาพเมื่อบทต้องการ; ห้ามตัวละครหายหรือเปลี่ยนตัวโดยไม่มีเหตุผล
+7) ACTION & PROPS: ทุกช็อตต้องมี subject และ action ที่มองเห็นได้; Props ต้องตรงกับบท อยู่ในตำแหน่งสมจริง ถูกสเกล และถูกผูกกับมือ/ตัวละครเมื่อถือ; ไม่เพิ่มของประดับที่ไม่เกี่ยวข้อง
+8) CAMERA & COMPOSITION: สลับ wide/mid/close ตามหน้าที่; motivated camera movement, readable silhouette, focal hierarchy, safe area 9:16; การ์ด/ข้อความต้องอ่านได้และไม่ทับจุดสนใจ
+9) LIGHTING & ATMOSPHERE: แสง ทิศทาง เงา สี เวลา และบรรยากาศต้องสนับสนุนอารมณ์ ไม่ใช้คำกว้างหรือ preset เดิมซ้ำทุกฉาก
+10) HUD / FX / TRANSITIONS: ใช้เมื่อช่วยเล่าเรื่องเท่านั้น; ข้อความ/ตัวเลขต้องมีที่มา; ไม่ติดกันหรือมากเกิน; FX ต้องสัมพันธ์กับเหตุการณ์; transition ต้องมีเหตุผลและ renderer รองรับ
+11) AUDIO / TIMELINE: บทพูดต้องมีเสียง/ผู้พูดที่ถูกต้อง; sec รวมต้องสัมพันธ์กับความยาวเรื่อง; จังหวะภาพต้องรับกับคำพูดและเสียง ไม่ตัดเหตุการณ์กลางคัน
+12) RENDERER REALITY: เลือกเฉพาะ bg/items/pose/hold/fx/hud/trans ที่มีอยู่จริงใน catalog และตรวจว่า field ที่ส่งมาถูก renderer ใช้จริง ห้ามอ้างว่ามีเอฟเฟกต์ที่ renderer ไม่รองรับ
+13) FINAL PASS: ตรวจทุกช็อตและภาพรวมทั้งเรื่อง แก้เฉพาะจุดที่ผิด แล้วตรวจซ้ำทั้งช็อตที่แก้และช็อตข้างเคียง ห้ามคืนสถานะผ่านหากยังมี blocker
 - โหมดเรื่อง: ${plan.mode ?? 'mix'} / อารมณ์: ${plan.tone || 'ตามบท'} / ตอนจบ: ${plan.ending ?? 'question'} / ตัวละคร: ${cast}
 - bg ที่ใช้ได้: ${placeList()} / items ที่ใช้ได้: ${castList()}
 - pose/hold/fx เลือกจากคลังเท่านั้น: ท่า ${POSE_HINT} / ของถือ ${HELDS.join(', ')} / เอฟเฟกต์ ${FX_HINT} ตัวละครหลักห้ามทำท่าเดิมติดกัน
@@ -495,11 +597,19 @@ export function readAiResponse(result: unknown): unknown {
   const r: unknown = o?.response ?? o?.choices?.[0]?.message?.content
   if (isObj(r)) return r
   if (typeof r === 'string') {
-    try {
-      return JSON.parse(r.replace(/^\s*```(?:json)?|```\s*$/g, ''))
-    } catch {
-      throw new DirectorError('ai_invalid_json', 'AI ตอบ JSON ไม่ครบหรือผิดรูปแบบ ลองกดสร้างใหม่')
+    const source = r.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/i, '').trim()
+    const candidates = [source]
+    // Recover common provider formatting defects without fabricating missing fields/content.
+    const first = source.indexOf('{'), last = source.lastIndexOf('}')
+    if (first >= 0 && last > first) candidates.push(source.slice(first, last + 1))
+    for (const candidate of candidates) {
+      const normalized = candidate.replace(/,\s*([}\]])/g, '$1')
+      try {
+        const parsed = JSON.parse(normalized)
+        if (isObj(parsed)) return parsed
+      } catch { /* try the next conservative candidate */ }
     }
+    throw new DirectorError('ai_invalid_json', 'AI ตอบ JSON ไม่ครบหรือผิดรูปแบบ หลังลองกู้รูปแบบแล้ว')
   }
   throw new DirectorError('ai_empty', 'AI ไม่ส่งผลลัพธ์กลับมา')
 }
@@ -723,9 +833,14 @@ export function buildProduction(raw: unknown, req: DirectorRequest, minShots = M
       items: t.items.map((m) => {
         if (!PEOPLE.includes(m)) return m
         const mood = SOLEMN_MODELS.includes(m) && !SOLEMN_MOODS.includes(t.mood) ? 'calm' : t.mood
-        const item = `${m}:${mood}`
-        return m === t.speaker ? { m, mood, talk: true, tag: plan.characters.find((c) => c.model === m)?.name }
-          : item
+        const isPrimary = m === t.speaker || (t.speaker === 'narrator' && m === t.items.find((x) => PEOPLE.includes(x)))
+        // pose/hold must be serialized onto the character object; plan metadata alone is not rendered.
+        if (m === t.speaker || isPrimary && (t.pose || t.hold)) return {
+          m, mood, ...(m === t.speaker ? { talk: true, tag: plan.characters.find((c) => c.model === m)?.name } : {}),
+          ...(isPrimary && t.pose ? { pose: t.pose } : {}),
+          ...(isPrimary && t.hold ? { hold: t.hold } : {}),
+        }
+        return `${m}:${mood}`
       }),
       view: t.view,
       cam: t.cam,

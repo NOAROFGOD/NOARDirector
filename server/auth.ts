@@ -1,7 +1,8 @@
+import { limitOf } from '../shared/plans'
 import { HttpError, type Env } from './lib'
 
 type DB = NonNullable<Env['DB']>
-export type User = { id: string; name: string; plan: 'admin' | 'free' | 'plus'; quota: number; expires: string | null }
+export type User = { id: string; name: string; plan: 'admin' | 'free' | 'plus' | 'pro'; quota: number; expires: string | null }
 
 export const sha = async (s: string) =>
   [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -25,7 +26,7 @@ export async function ensureAuthSchema(db: DB) {
     'CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user TEXT NOT NULL, ref TEXT NOT NULL, expires INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS notices (id TEXT PRIMARY KEY, t TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, level TEXT NOT NULL, target TEXT NOT NULL)',
   ]) await db.prepare(q).run()
-  for (const col of ['hint', 'note', 'created', 'activated', 'enc'])
+  for (const col of ['hint', 'note', 'created', 'activated', 'enc', 'plan_until'])
     try { await db.prepare(`ALTER TABLE keys ADD COLUMN ${col} TEXT`).run() } catch { /* มีคอลัมน์แล้ว */ }
 }
 
@@ -54,13 +55,17 @@ export async function authenticate(env: Env, db: DB, request: Request): Promise<
   const u = await db.prepare('SELECT * FROM keys WHERE id=?').bind(s.user).first<User & { banned: number }>()
   if (!u) throw gone()
   assertUsable(u)
+  const until = (u as { plan_until?: string | null }).plan_until
+  if (until && until < today()) u.plan = 'free' // แพ็กเกจที่ซื้อหมดอายุ
   return u
 }
 
-/** นับการใช้งานไว้ดูสถิติ (ไม่จำกัดจำนวน) คืนฟังก์ชันยกเลิกการนับเมื่องานล้ม */
+/** หักโควตารายวันตามแพ็กเกจ (เช็กและนับในคำสั่งเดียว กันกดรัว) คืนฟังก์ชันคืนโควตาเมื่องานล้ม */
 export async function consume(db: DB, u: User, _request: Request, kind: 'ai' | 'clip' = 'clip') {
   if (u.plan === 'admin') return async () => {}
   const k = `${today()}:${kind}:u:${u.id}`
-  await db.prepare('INSERT INTO quota (k,count) VALUES (?,1) ON CONFLICT(k) DO UPDATE SET count=count+1').bind(k).run()
+  const row = await db.prepare('INSERT INTO quota (k,count) VALUES (?,1) ON CONFLICT(k) DO UPDATE SET count=count+1 WHERE count<? RETURNING count')
+    .bind(k, limitOf(u.plan, kind) ?? 1_000_000_000).first()
+  if (!row) throw new HttpError(429, 'quota', `วันนี้ใช้สิทธิ์${kind === 'ai' ? 'เจนบท' : 'สร้างคลิป'}ครบแล้ว อัปเกรดได้ที่เมนู "บัญชีของฉัน"`)
   return async () => { await db.prepare('UPDATE quota SET count=count-1 WHERE k=?').bind(k).run() }
 }

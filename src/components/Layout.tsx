@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
-  Check, Clapperboard, Cpu, Film, FolderOpen, LayoutDashboard, LogOut, Menu, NotebookPen, Plus,
+  Check, CircleUser, Clapperboard, Cpu, Film, FolderOpen, LayoutDashboard, LogOut, Menu, NotebookPen, Plus,
   Settings as SettingsIcon, X, type LucideIcon,
 } from 'lucide-react'
 import { cn } from './ui'
@@ -21,7 +21,7 @@ const groups: { title: string; items: Item[] }[] = [
     { to: '/render', label: 'เรนเดอร์', icon: Cpu },
     { to: '/movies', label: 'หนังของฉัน', icon: FolderOpen },
   ] },
-  { title: 'บัญชี', items: [{ to: '/settings', label: 'ตั้งค่า', icon: SettingsIcon }] },
+  { title: 'บัญชี', items: [{ to: '/account', label: 'บัญชีของฉัน', icon: CircleUser }, { to: '/settings', label: 'ตั้งค่า', icon: SettingsIcon }] },
 ]
 const all = groups.flatMap((g) => g.items)
 const tabs = ['/', '/create', '/studio', '/movies'].map((to) => all.find((i) => i.to === to)!)

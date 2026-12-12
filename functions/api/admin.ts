@@ -78,8 +78,8 @@ export const onRequestPost = guard(async ({ user, request, env }, db) => {
   only(user)
   const b = (await readJson(request, 4000)) as Record<string, unknown>
   const id = String(b.id ?? '')
-  const plan = b.plan === 'plus' ? 'plus' : 'free'
-  const quota = plan === 'plus' ? Math.min(1000, Math.max(1, Math.floor(Number(b.quota)) || 20)) : 3
+  const plan = b.plan === 'plus' || b.plan === 'pro' ? b.plan : 'free'
+  const quota = plan !== 'free' ? Math.min(1000, Math.max(1, Math.floor(Number(b.quota)) || 20)) : 3
   const name = text(b.name, 40) || 'ผู้ใช้'
   const days = Math.min(3650, Math.max(0, Math.floor(Number(b.days)) || 0))
   const find = async () => {
@@ -112,7 +112,7 @@ export const onRequestPost = guard(async ({ user, request, env }, db) => {
     }
     case 'update':
       await find()
-      await db.prepare('UPDATE keys SET name=?,note=?,plan=?,quota=?,banned=? WHERE id=?').bind(name, text(b.note, 80), plan, quota, b.banned ? 1 : 0, id).run()
+      await db.prepare('UPDATE keys SET name=?,note=?,plan_until=CASE WHEN plan=? THEN plan_until ELSE NULL END,plan=?,quota=?,banned=? WHERE id=?').bind(name, text(b.note, 80), plan, plan, quota, b.banned ? 1 : 0, id).run()
       return json({ ok: true })
     case 'extend': {
       const { expires } = await find()

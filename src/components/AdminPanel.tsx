@@ -121,7 +121,7 @@ export default function AdminPanel() {
             </select>
           </Field>
           <Field label="แพ็กเกจ">
-            <select className="field" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })}><option value="free">Free</option><option value="plus">Plus+</option></select>
+            <select className="field" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })}><option value="free">Free</option><option value="plus">Plus+</option><option value="pro">Pro</option></select>
           </Field>
           <Field label="หมายเหตุ"><input className="field" maxLength={80} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
           <Field label="กำหนดคีย์เอง (ไม่บังคับ)"><input className="field" maxLength={64} placeholder="อย่างน้อย 8 ตัว" value={f.key} onChange={(e) => setF({ ...f, key: e.target.value })} /></Field>
@@ -156,7 +156,7 @@ export default function AdminPanel() {
                 </Badge>
               </div>
               <p className="text-xs text-ink-400">
-                {r.plan === 'plus' ? 'Plus+' : 'Free'} · ถึง {r.expires ? thaiDate(r.expires) : 'ตลอดชีพ'} · สร้าง {thaiDate(r.created)} · {r.activated ? `เริ่มใช้ ${thaiDate(r.activated)}` : 'ยังไม่เคยล็อกอิน'}{r.note ? ` · ${r.note}` : ''}
+                {r.plan === 'pro' ? 'Pro' : r.plan === 'plus' ? 'Plus+' : 'Free'} · ถึง {r.expires ? thaiDate(r.expires) : 'ตลอดชีพ'} · สร้าง {thaiDate(r.created)} · {r.activated ? `เริ่มใช้ ${thaiDate(r.activated)}` : 'ยังไม่เคยล็อกอิน'}{r.note ? ` · ${r.note}` : ''}
               </p>
               <p className="text-xs text-ink-300">
                 AI 30 วัน: <b className="text-ink-100">{(r.neurons30 ?? 0).toLocaleString('th-TH', { maximumFractionDigits: 1 })}</b> Neurons · {r.stories30 ?? 0} เรื่อง · วันนี้สร้าง {r.aiToday ?? 0} ครั้ง · เสียง {(r.ttsToday ?? 0).toLocaleString()} ตัวอักษร
@@ -176,7 +176,7 @@ export default function AdminPanel() {
                   <Field label="ชื่อ"><input className="field" value={r.name} onChange={(e) => edit(r.id, { name: e.target.value })} /></Field>
                   <Field label="หมายเหตุ"><input className="field" value={r.note ?? ''} onChange={(e) => edit(r.id, { note: e.target.value })} /></Field>
                   <Field label="แพ็กเกจ">
-                    <select className="field" value={r.plan} onChange={(e) => edit(r.id, { plan: e.target.value })}><option value="free">Free</option><option value="plus">Plus+</option></select>
+                    <select className="field" value={r.plan} onChange={(e) => edit(r.id, { plan: e.target.value })}><option value="free">Free</option><option value="plus">Plus+</option><option value="pro">Pro</option></select>
                   </Field>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!r.banned} onChange={(e) => edit(r.id, { banned: +e.target.checked })} /> ระงับคีย์</label>
                   <Button variant="primary" disabled={busy} onClick={() => send({ action: 'update', ...r }, 'บันทึกแล้ว')}>บันทึก</Button>

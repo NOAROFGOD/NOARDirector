@@ -7,7 +7,7 @@ export type Usage = { used: number; limit: number | null }
 export type Notice = { id: string; t: string; title: string; text: string; level: 'info' | 'warn' | 'promo' }
 export type Me = {
   name: string
-  plan: 'admin' | 'free' | 'plus'
+  plan: 'admin' | 'free' | 'plus' | 'pro'
   hint: string | null
   created: string | null
   activated: string | null
@@ -18,7 +18,7 @@ export type Me = {
   boost?: boolean
 }
 
-export const RANK = { admin: 'ADMIN', plus: 'PLUS+', free: 'FREE' } as const
+export const RANK = { admin: 'ADMIN', plus: 'PLUS+', pro: 'PRO', free: 'FREE' } as const
 export const NOTICE_ICON = { info: '📢', warn: '⚠️', promo: '🎁' } as const
 
 type Session = { me: Me; refresh: () => Promise<void>; logout: () => void }

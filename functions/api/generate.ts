@@ -2,19 +2,20 @@ import {
   ASSISTANT_MAX_TOKENS, ASSISTANT_MODEL, DirectorError, MAX_TOKENS, MIN_AI_SHOTS, MODEL,
   REVIEW_ALWAYS, SCRIPT_STAGE_SCHEMA, assertNarrationIntact, assertScriptIntact, buildAssistantMessages, buildProduction, buildScriptMessages, buildScriptStageMessages,
   buildVisualMessages, mergeScriptPlan, mergeStagedPlan, normalizePlan, parseRequest, readAiResponse, reviewPlan, scriptSchema, splitScript,
-  visualRanges, visualSchema,
+  visualRanges, visualSchema, validateRendererCompatibility,
 } from '../../shared/director'
 import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, QUESTION_BUDGET, allot, estimateTokens, messagesChars, neurons } from '../../shared/budget'
 import { consume, readBoost, today } from '../../server/auth'
 import { HttpError, guard, readJson, saveProject } from '../../server/lib'
 import { logAi } from '../../server/usage'
-import { getBrain, knowledge, newReport, reviewScript, saveReport } from '../../server/brain-v3'
+import { autonomousBrainExplore, getBrain, knowledge, newReport, reviewScript, saveReport } from '../../server/brain-v3'
 import { applyCraft, formatHints, repairPlan, shotHints } from '../../shared/brain-v3/direct'
+import { buildContinuityContext, loadAutonomyContext, persistAutonomyOutcome } from '../../server/autonomy'
 
-// POST /api/generate — ทุกโหมด: Gemma 4 (Creator) หนึ่งครั้ง แล้ว GLM (ผู้ช่วย) เกลางานภาพหนึ่งครั้ง ไม่ retry อัตโนมัติ
-//   AI CREATOR  (source = ai):   Gemma เขียนบทและเนื้อเรื่องเอง
-//   USER SCRIPT (source = user): บทผู้ใช้ถูกตัดเป็นช่วงด้วยโค้ด Gemma จัดฉาก/ตัวละคร/กล้อง/อารมณ์ อ้างด้วยเลขช่วง ห้ามแตะบท
-// งบรวมต่อเรื่อง ≤ 1,000 Neurons (ขั้นถามรายละเอียด ≤ 60 + ขั้นนี้ ≤ 940) ดู shared/budget.ts
+// POST /api/generate — Research → GLM/Gemma Debate → Creator → Iterative Script QA → Visual Director → Renderer QA → Learning Memory
+//   AI CREATOR  (source = ai):   Gemma เขียนบทโดยพิจารณาข้อเสนอ GLM และผ่าน Script/Visual QA แบบวนซ้ำ
+//   USER SCRIPT (source = user): ล็อกบทต้นฉบับ; Gemma จัดฉาก/ตัวละคร/กล้อง/อารมณ์ พร้อม Continuity และ Renderer QA
+// Neurons ใช้เพดานเชิงตรรกะเต็มตาม shared/budget.ts; เพดาน Token/Rate Limit จริงยังขึ้นกับ Provider
 const CREATOR_SHARE = 0.62 // ส่วนของงบที่ให้ Creator ที่เหลือเป็นของผู้ช่วย
 const USER_PLAN_SHARE = 0.22 // USER SCRIPT รอบแรกทำแค่ชื่อ/ตัวละคร/กลุ่มฉาก จึงกันงบไว้ให้ผู้กำกับภาพหลายชุด
 const SCRIPT_SHARE = 0.35 // AI CREATOR ขั้นเขียนบท: ส่วนของงบ (บทจริงใช้ ~60 Neurons)
@@ -23,7 +24,7 @@ const SCRIPT_MAX_TOKENS = 5000 // บท 36 ช็อต × sec/scene/say ยั
 const VISUAL_SHARE = 0.65 // ขั้นจัดภาพ: ส่วนของงบที่เหลือหลังเขียนบท (แบ่งเท่าๆ กันต่อชุด) ที่เหลือเป็นของผู้ช่วย
 const VISUAL_MAX_TOKENS = 8000
 // ทุกชุดต้องส่งบททั้งเรื่องและกฎภาพซ้ำ (~175 Neurons) หลายชุดทำให้ input เกินงบจนไม่ได้จัดภาพเลย จึงใช้ชุดเดียว
-const VISUAL_BATCH_COUNT = 1
+const VISUAL_BATCH_COUNT = 4
 const KNOWLEDGE_CHARS = 3000 // ความรู้ที่แนบขั้นจัดภาพ (ใช้กันงบ)
 const ASSISTANT_RESERVE = 130 // Neurons ที่ Brain V3 ต้องเหลือไว้ให้ผู้ช่วยผู้กำกับ
 const ASSISTANT_MIN_OUT = 1500 // ถ้างบเหลือให้ผู้ช่วยตอบได้น้อยกว่านี้ ข้ามขั้นผู้ช่วย (บทยังใช้ได้)
@@ -35,22 +36,34 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
   // ตรวจบทผู้ใช้ก่อนหักโควตา/เรียก AI (บทยาวเกินจะไม่เสีย Neurons)
   const segs = userMode ? splitScript(req.script!) : []
 
-  // ค้นคลังความรู้ก่อนเริ่มคิดบท ถ้าโหลดไม่ได้ให้หยุด ไม่สร้างแบบไม่มีฐานความรู้
+  // สร้างงบก่อนเริ่ม Brain เพื่อให้รอบค้นคว้าอัตโนมัติถูกนับ Neurons จริง
+  const budget = new Budget((await readBoost(db, user!)) ? BOOST_STORY_BUDGET : GENERATE_BUDGET)
   const report = newReport()
+  let autonomyContext = ''
+  try { autonomyContext = await loadAutonomyContext(db, user!.id, req) }
+  catch (e) { console.warn('NOAR autonomy memory unavailable; continuing without prior lessons', e) }
   let think: string, create: string, visual: string
   let cards: Awaited<ReturnType<ReturnType<typeof getBrain>['cards']>>
   try {
-    think = await knowledge(env, request, req, 'think', ASSISTANT_MODEL, 1400, report)
-    create = await knowledge(env, request, req, 'create', MODEL, 2800, report)
-    visual = await knowledge(env, request, req, 'visual', MODEL, 900, report)
+    think = await knowledge(env, request, req, 'think', ASSISTANT_MODEL, 1800, report)
+    if (autonomyContext) think += `\n\n[NOAR AUTONOMY MEMORY]\n${autonomyContext}`
+    // ให้ GLM เลือกเองว่าต้องรู้อะไรเพิ่ม แล้วเปิดค้นทุกหมวดในไฟล์สมองหลักตามคำถาม
+    const exploration = await autonomousBrainExplore({
+      env, request, req, model: ASSISTANT_MODEL, budget, report, seedKnowledge: think, maxChars: 5200,
+    })
+    if (exploration) {
+      think += `\n\n[AUTONOMOUS BRAIN RESEARCH — ความรู้ที่ AI เลือกค้นเพิ่ม]\n${exploration}`
+    }
+    create = await knowledge(env, request, req, 'create', MODEL, 3600, report)
+    if (exploration) create += `\n\n[AUTONOMOUS BRAIN RESEARCH — ใช้ความรู้ที่ค้นพบประกอบการสร้างบท]\n${exploration}`
+    if (autonomyContext) create += `\n\n[บทเรียนและความจำ NOAR]\n${autonomyContext}`
+    visual = await knowledge(env, request, req, 'visual', MODEL, 1200, report)
+    if (autonomyContext) visual += `\n\n[CONTINUITY / LEARNING MEMORY]\n${autonomyContext}`
     cards = await getBrain(env, request).cards()
   } catch (e) {
     console.error('NOAR Brain retrieval failed', e)
     throw new HttpError(503, 'brain_unavailable', 'โหลด NOAR Brain ไม่สำเร็จ ตรวจว่ามีไฟล์ public/brain/noar-brain.json และ deploy แล้ว')
   }
-
-  // Admin เปิดโหมดงบไม่อั้น = เพดาน 5,000 Neurons ต่อเรื่อง (ตรวจยศที่เซิร์ฟเวอร์)
-  const budget = new Budget((await readBoost(db, user!)) ? BOOST_STORY_BUDGET - QUESTION_BUDGET : GENERATE_BUDGET)
   const creatorMsgs = userMode ? buildScriptMessages(req, segs) : buildScriptStageMessages(req)
   creatorMsgs[0].content += `\n\n${create}`
   const refund = await consume(db, user!, request, 'ai')
@@ -58,13 +71,13 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
 
   // AI COUNCIL รอบที่ 1: GLM อ่านโจทย์ + ความรู้ก่อน แล้วส่ง creative brief ให้ Gemma
   const councilMsgs = [
-    { role: 'system', content: `คุณคือ GLM — NOAR Story Consultant ในห้องประชุมร่วมกับ Gemma 4 คุณต้องเสนอแนวทางสร้างบทอย่างเป็นรูปธรรมจากโจทย์และ Production Brain ที่แนบมา ห้ามเปิดเผย chain-of-thought ห้ามเขียนบทแทน Gemma ห้ามเพิ่มข้อเท็จจริงที่ไม่มีหลักฐาน ตอบ JSON สั้นๆ เท่านั้น: {"core_promise":"","fresh_angle":"","story_spine":"","character_conflict":"","visual_motifs":[],"thai_context":[],"comedy_or_emotion":"","risks_to_avoid":[],"questions_for_gemma":[]} ความเห็นต้องเฉพาะโจทย์นี้ ไม่ใช้คำแนะนำกว้างๆ` },
+    { role: 'system', content: `คุณคือ GLM — NOAR Story Consultant ในห้องประชุมร่วมกับ Gemma 4 ให้เสนอวิทยานิพนธ์สร้างสรรค์ 2 แนวที่แตกต่างกัน พร้อมข้อดี/ความเสี่ยง แล้วเลือกแนวที่เหมาะที่สุด; ระบุจุดที่ Gemma ควรโต้แย้งหรือปรับได้ ห้ามเปิดเผย chain-of-thought ห้ามเขียนบทแทน Gemma ห้ามเพิ่มข้อเท็จจริงที่ไม่มีหลักฐาน ตอบ JSON เท่านั้น: {"options":[{"angle":"","strength":"","risk":""}],"recommended_angle":"","core_promise":"","story_spine":"","character_conflict":"","visual_motifs":[],"thai_context":[],"comedy_or_emotion":"","risks_to_avoid":[],"questions_for_gemma":[]} ความเห็นต้องเฉพาะโจทย์นี้ ไม่ใช้คำแนะนำกว้างๆ` },
     { role: 'user', content: `โจทย์: ${req.topic}\nแนว: ${req.genre}\nรายละเอียด/ข้อกำหนด: ${req.brief ?? 'ไม่มี'}\n\n${think}\n\nส่งบันทึกประชุมให้ Gemma ใช้ตัดสินใจต่อ` },
   ]
   const councilWarnings: string[] = []
   let councilMemo = 'GLM ยังไม่สามารถให้คำปรึกษารอบแรกได้ ให้ Gemma ใช้ Production Brain โดยตรง'
   const councilIn = messagesChars(councilMsgs)
-  const councilMax = allot(ASSISTANT_MODEL, Math.min(75, budget.left * 0.1), councilIn, 520, 220)
+  const councilMax = allot(ASSISTANT_MODEL, budget.left, councilIn, 520, 220)
   if (councilMax > 0) {
     try {
       const councilResult = await env.AI!.run(ASSISTANT_MODEL, {
@@ -78,6 +91,8 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       const councilOut = (councilResult as any)?.response ?? (councilResult as any)?.choices?.[0]?.message?.content ?? ''
       budget.record(ASSISTANT_MODEL, councilIn, councilResult, typeof councilOut === 'string' ? councilOut : JSON.stringify(councilOut), councilMax)
       councilMemo = typeof councilOut === 'string' ? councilOut : JSON.stringify(councilOut)
+      report.stages.push({ stage: 'ai_debate_glm_proposal', model: ASSISTANT_MODEL, valid: true })
+      report.decisions.push('GLM เสนอทางเลือกสร้างสรรค์และความเสี่ยงให้ Gemma พิจารณา')
     } catch (e) {
       console.error('GLM council', e)
       budget.record(ASSISTANT_MODEL, councilIn, null, 'x'.repeat(councilMax), councilMax) // ไม่รู้ว่าใช้ไปเท่าไร คิดกรณีแย่สุด
@@ -86,11 +101,10 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
   } else {
     councilWarnings.push('งบไม่พอสำหรับ GLM รอบประชุมก่อนเขียนบท')
   }
-  creatorMsgs[0].content += `\n\n<GLM_TO_GEMMA_CREATIVE_COUNCIL_MEMO>\n${councilMemo.slice(0, 5000)}\n</GLM_TO_GEMMA_CREATIVE_COUNCIL_MEMO>\nคุณคือ Gemma ผู้สร้างบท: อ่านบันทึก GLM แล้วตัดสินใจว่าจะรับ ปรับ หรือปฏิเสธข้อเสนอใด โดยยึดโจทย์ผู้ใช้ ความจริง และ Production Brain เป็นหลัก ห้ามแสดงกระบวนการคิดภายใน ให้สร้างผลลัพธ์ตาม schema เท่านั้น`
+  creatorMsgs[0].content += `\n\n<GLM_TO_GEMMA_CREATIVE_COUNCIL_MEMO>\n${councilMemo.slice(0, 5000)}\n</GLM_TO_GEMMA_CREATIVE_COUNCIL_MEMO>\nคุณคือ Gemma ผู้สร้างบทและคู่ประชุมของ GLM: ประเมินทางเลือกทั้งสองอย่างอิสระ เลือก/ผสม/ปฏิเสธได้ พร้อมนำข้อเสนอที่มีเหตุผลไปใช้จริง ห้ามทำตาม GLM ทุกข้อโดยอัตโนมัติ; หากพบข้อเสนอขัดโจทย์หรือข้อเท็จจริงให้ละทิ้ง; ใช้ Creative Director judgment เพื่อสร้างเหตุการณ์และภาพจำใหม่ที่สมเหตุสมผล ห้ามแสดงกระบวนการคิดภายใน ให้สร้างผลลัพธ์ตาม schema เท่านั้น`
   const creatorIn = messagesChars(creatorMsgs)
   // ความรู้บังคับอ่าน (V2 + V3) ทำให้ prompt ยาว: ถ้าไม่พอดีกับส่วนแบ่งปกติ ให้ขยายส่วนแบ่งแทนการปฏิเสธคำขอ
-  const creatorAllot = (share: number) => allot(MODEL, budget.total * share, creatorIn, userMode ? MAX_TOKENS : SCRIPT_MAX_TOKENS, userMode ? segs.length * 40 : 1500)
-  const creatorMax = creatorAllot(userMode ? USER_PLAN_SHARE : SCRIPT_SHARE) || creatorAllot(CREATOR_MAX_SHARE)
+  const creatorMax = allot(MODEL, budget.left, creatorIn, userMode ? MAX_TOKENS : SCRIPT_MAX_TOKENS, userMode ? segs.length * 40 : 1500)
   if (!creatorMax) {
     await refund()
     throw new HttpError(413, 'over_budget', `บทยาวเกินงบ AI ต่อเรื่อง (${(budget.total + QUESTION_BUDGET).toLocaleString()} Neurons) ลดความยาวบทแล้วลองใหม่`)
@@ -133,12 +147,13 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       }
       budget.record(MODEL, creatorIn, result, creatorText || JSON.stringify((result as any)?.response ?? ''), creatorMax)
       send({ stage: 'creator', model: MODEL, detail: 'วางโครงเสร็จ', neurons: budget.spent, budget: budget.total })
+      report.stages.push({ stage: 'ai_debate_gemma_decision', model: MODEL, valid: true, detail: 'Gemma นำบันทึก GLM ไปตัดสินใจผ่านผลงานที่สร้าง' })
       console.log(`[generate] creator done ${Date.now() - t0}ms, spent ${budget.spent}`)
 
       let raw: unknown
       if (userMode) {
-        let ai: unknown = {}
-        try { ai = readAiResponse(result) } catch { warnings.push('AI จัดข้อมูลฉาก/ตัวละครไม่สำเร็จบางส่วน ใช้ค่าเริ่มต้นแทน') }
+        // ห้ามใช้ค่าเริ่มต้นกลบความล้มเหลวของ AI: JSON ผิดต้องหยุดและรายงานตรงๆ
+        const ai: unknown = readAiResponse(result)
         // USER SCRIPT ใช้บทเดิมเป็น source of truth แล้วแยกผู้กำกับภาพเป็นหลายชุด
         // แต่ละชุดเห็นบททั้งเรื่องเพื่อรักษาความต่อเนื่อง และห้ามแก้ say โดยเด็ดขาด
         const initial = ai && typeof ai === 'object' ? ai as Record<string, any> : {}
@@ -153,6 +168,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         }
         const total = segs.length
         const visualGuide = guideFor(visualScript.shots)
+        const continuity = buildContinuityContext(visualScript as any)
         const ranges = visualRanges(total, VISUAL_BATCH_COUNT)
         const pool = Math.max(0, budget.left * 0.72) / ranges.length
         send({ stage: 'visual', model: MODEL, detail: 'กำลังออกแบบภาพจริง ฉาก วัตถุ มุมกล้อง และ action', visuals: 0 })
@@ -160,7 +176,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         const sum = () => doneBy.reduce((a, b) => a + b, 0)
         const runs = ranges.map(async ({ from, to }, bi) => {
           const msgs = buildVisualMessages(visualScript, from, to, req)
-          msgs[1].content += visualGuide(from, to)
+          msgs[1].content += `${visualGuide(from, to)}\n\n[STORY CONTINUITY BIBLE]\n${continuity}`
           const inChars = messagesChars(msgs)
           const max = allot(MODEL, pool, inChars, Math.min(VISUAL_MAX_TOKENS, (to - from + 1) * 190), (to - from + 1) * 35)
           if (!max) return { out: null as unknown, spent: null }
@@ -193,7 +209,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         })
         const directed = mergeStagedPlan(visualScript, visuals)
         const merged = mergeScriptPlan(directed.raw, segs, req)
-        if (directed.missing || merged.missing) warnings.push(`AI จัดภาพได้ ${total - Math.max(directed.missing, merged.missing)}/${total} ช็อต ที่เหลือใช้ภาพค่าเริ่มต้น`)
+        if (directed.missing || merged.missing) throw new DirectorError('visual_incomplete', `AI จัดภาพไม่ครบ ${total - Math.max(directed.missing, merged.missing)}/${total} ช็อต จึงไม่อนุญาตให้ใช้ภาพค่าเริ่มต้นแทน`)
         raw = merged.raw
         console.log(`[generate] user visuals done ${Date.now() - t0}ms, spent ${budget.spent}`)
       } else {
@@ -211,12 +227,13 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         const reserve = fits ? Math.max(visualCost / VISUAL_SHARE, visualCost + ASSISTANT_RESERVE) : ASSISTANT_RESERVE
         script = await reviewScript({ env, request, req, script, budget, reserve, report })
         const visualGuide = guideFor((script as any).shots)
+        const continuity = buildContinuityContext(script as any)
         const pool = Math.max(0, budget.left * VISUAL_SHARE) / ranges.length
         const doneBy: number[] = ranges.map(() => 0) // นับช็อตที่จัดแล้วต่อชุด รวมเป็นความคืบหน้า
         const sum = () => doneBy.reduce((a, b) => a + b, 0)
         const runs = ranges.map(async ({ from, to }, bi) => {
           const msgs = buildVisualMessages(script, from, to, req)
-          msgs[1].content += visualGuide(from, to)
+          msgs[1].content += `${visualGuide(from, to)}\n\n[STORY CONTINUITY BIBLE]\n${continuity}`
           const inChars = messagesChars(msgs)
           const max = allot(MODEL, pool, inChars, VISUAL_MAX_TOKENS, (to - from + 1) * 60)
           if (!max) return { out: null as unknown, spent: null }
@@ -248,11 +265,14 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           try { visuals.push(readAiResponse(x.value.out)) } catch (e) { console.error('Visual batch parse', i, e) }
         })
         const merged = mergeStagedPlan(script, visuals)
-        if (merged.missing) warnings.push(`AI จัดภาพได้ ${total - merged.missing}/${total} ช็อต ที่เหลือใช้ภาพค่าเริ่มต้น`)
+        if (merged.missing) throw new DirectorError('visual_incomplete', `AI จัดภาพไม่ครบ ${total - merged.missing}/${total} ช็อต จึงไม่อนุญาตให้ใช้ภาพค่าเริ่มต้นแทน`)
         raw = merged.raw
         console.log(`[generate] visuals done ${Date.now() - t0}ms, spent ${budget.spent}`)
       }
-      const { plan } = normalizePlan(raw, userMode ? 1 : MIN_AI_SHOTS, req.brief, !userMode, req.source) // ตรวจก่อน จะได้ไม่เสีย Neurons กับบทที่ใช้ไม่ได้
+      const normalized = normalizePlan(raw, userMode ? 1 : MIN_AI_SHOTS, req.brief, !userMode, req.source)
+      const plan = normalized.plan
+      const continuityContext = buildContinuityContext(plan)
+      warnings.push(...normalized.warnings)
 
       // ── 2) GLM: ผู้ช่วยผู้กำกับ (เฉพาะงานภาพ) ภายในงบที่เหลือ ──
       // เรียกเฉพาะเมื่อโค้ดตรวจพบปัญหางานภาพที่มีนัยสำคัญ (ไม่เรียกทุกครั้ง ประหยัด Neurons และเวลา)
@@ -262,10 +282,10 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       let direction: unknown
       let assistantReviewed = false
       const asMsgs = needReview ? buildAssistantMessages(plan) : []
-      if (needReview) asMsgs[0].content += `\n\n${visual}\n${formatHints(shotHints(plan.shots, cards), 1400)}\nห้ามเสนอฟีเจอร์ที่ไม่มีใน renderer`
+      if (needReview) asMsgs[0].content += `\n\n${visual}\n${formatHints(shotHints(plan.shots, cards), 1400)}\n\n[STORY CONTINUITY BIBLE]\n${continuityContext}\nห้ามเสนอฟีเจอร์ที่ไม่มีใน renderer` 
       const asIn = messagesChars(asMsgs)
       const asMax = needReview ? allot(ASSISTANT_MODEL, budget.left, asIn, ASSISTANT_MAX_TOKENS, ASSISTANT_MIN_OUT) : 0
-      if (needReview && !asMax) warnings.push('งบ AI ไม่พอสำหรับผู้ช่วยผู้กำกับ ใช้ภาพจาก Gemma อย่างเดียว')
+      if (needReview && !asMax) throw new DirectorError('quality_gate_failed', 'ไม่สามารถเรียกผู้ช่วยผู้กำกับเพื่อตรวจคุณภาพได้ จึงไม่อนุญาตให้ส่งงาน')
       else if (needReview) {
         send({ stage: 'assistant', model: ASSISTANT_MODEL, detail: 'GPT Creative Director กำลังวิจารณ์และยกระดับภาพทุกช็อต' })
         try {
@@ -283,27 +303,86 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           assistantReviewed = true
           send({ stage: 'assistant', model: ASSISTANT_MODEL, detail: 'ผู้กำกับตรวจและเสนอการปรับภาพเสร็จ', neurons: budget.spent, budget: budget.total })
         } catch (e) {
-          console.error('Assistant Director', e) // บทของ Gemma ยังใช้ได้
-          direction = {} // ให้ buildProduction แจ้งว่าผู้ช่วยผู้กำกับปรับได้ 0 ช็อต
+          console.error('Assistant Director', e)
+          throw new DirectorError('quality_gate_failed', `ผู้ช่วยผู้กำกับตรวจงานไม่สำเร็จ: ${String(e).slice(0, 160)}`)
         }
       }
 
       // ด่านภาพ: ใช้การ์ดเติมช่องที่ยังว่าง/เป็นค่ากลาง แล้วแก้ข้อผิดพลาดด้วยโค้ด
-      const built = buildProduction(raw, req, userMode ? 1 : MIN_AI_SHOTS, direction, !userMode, (p) => {
+      let built = buildProduction(raw, req, userMode ? 1 : MIN_AI_SHOTS, direction, !userMode, (p) => {
         const applied = applyCraft(p, shotHints(p.shots, cards))
         const repaired = repairPlan(applied.plan)
         report.applied.push(...applied.changes, ...repaired.changes)
         return repaired.plan
       })
+
+      // Quality-driven visual revision: never persist or export a package with unresolved visual issues.
+      if (built.warnings.some((w) => w.includes('ผู้ช่วยผู้กำกับปรับได้'))) throw new DirectorError('quality_gate_failed', 'ผู้ช่วยผู้กำกับตรวจไม่ครบทุกช็อต จึงไม่อนุญาตให้ส่งงาน')
+      let visualReview = reviewPlan(built.production.plan)
+      let revision = 0
+      let previousIssueSignature = ''
+      const seenRevisionSignatures = new Set<string>()
+      // แก้ซ้ำตามปัญหาจริง ไม่ตัดสินด้วยจำนวนรอบคงที่; หยุดเฉพาะเมื่อผ่านหรือพบวงจรไม่คืบหน้า
+      while (visualReview.visual.length > 0) {
+        revision++
+        const issueSignature = visualReview.visual.slice().sort().join('|')
+        if (seenRevisionSignatures.has(issueSignature) || issueSignature === previousIssueSignature) {
+          report.decisions.push(`visual_revision_stalled_${revision}`)
+          break
+        }
+        seenRevisionSignatures.add(issueSignature)
+        previousIssueSignature = issueSignature
+        send({ stage: 'review', model: ASSISTANT_MODEL, detail: `พบปัญหาภาพ ${visualReview.visual.length} จุด กำลังแก้รอบ ${revision}`, neurons: budget.spent, budget: budget.total })
+        const revisionMsgs = buildAssistantMessages(built.production.plan)
+        revisionMsgs[0].content += `\n\n[STORY CONTINUITY BIBLE]\n${continuityContext}\nรอบแก้ไข ${revision}: แก้ปัญหาต่อไปนี้ให้หมด โดยแก้เฉพาะข้อมูลภาพ ห้ามแก้บทพูด\n${visualReview.visual.map((x, i) => `${i + 1}. ${x}`).join('\n')}\nส่ง JSON shots ให้ครบทุกช็อต`
+        const revisionIn = messagesChars(revisionMsgs)
+        const revisionMax = allot(ASSISTANT_MODEL, budget.left, revisionIn, ASSISTANT_MAX_TOKENS, ASSISTANT_MIN_OUT)
+        if (!revisionMax) throw new DirectorError('quality_gate_failed', 'Neurons ไม่พอสำหรับแก้ไขคุณภาพภาพ จึงยังไม่อนุญาตให้ส่งงาน')
+        const revisionResult = await env.AI!.run(ASSISTANT_MODEL, {
+          messages: revisionMsgs,
+          response_format: { type: 'json_object' },
+          chat_template_kwargs: { enable_thinking: false },
+          max_completion_tokens: revisionMax,
+          max_tokens: revisionMax,
+          temperature: 0.25,
+        })
+        const revisionOut = (revisionResult as any)?.response ?? (revisionResult as any)?.choices?.[0]?.message?.content ?? ''
+        budget.record(ASSISTANT_MODEL, revisionIn, revisionResult, typeof revisionOut === 'string' ? revisionOut : JSON.stringify(revisionOut), revisionMax)
+        const revisionDirection = readAiResponse(revisionResult)
+        const candidate = buildProduction(built.production.plan, req, userMode ? 1 : MIN_AI_SHOTS, revisionDirection, !userMode, (p) => {
+          const applied = applyCraft(p, shotHints(p.shots, cards))
+          const repaired = repairPlan(applied.plan)
+          report.applied.push(...applied.changes, ...repaired.changes)
+          return repaired.plan
+        })
+        if (userMode) assertScriptIntact(req.script!, candidate.production)
+        if (candidate.warnings.some((w) => w.includes('ผู้ช่วยผู้กำกับปรับได้'))) throw new DirectorError('quality_gate_failed', 'AI แก้ไขภาพไม่ครบทุกช็อต')
+        const nextReview = reviewPlan(candidate.production.plan)
+        const nextSignature = nextReview.visual.slice().sort().join('|')
+        const improved = nextReview.visual.length < visualReview.visual.length || (!seenRevisionSignatures.has(nextSignature) && nextSignature !== issueSignature)
+        if (!improved) {
+          report.decisions.push(`visual_revision_${revision}_no_improvement`)
+          break
+        }
+        built = candidate
+        visualReview = nextReview
+        report.decisions.push(`visual_revision_${revision}_issues_${visualReview.visual.length}`)
+      }
+      if (visualReview.visual.length) {
+        productionQualityFailure(visualReview.visual)
+      }
       const production = built.production
       warnings.push(...built.warnings)
       if (userMode) assertScriptIntact(req.script!, production) // ด่านสุดท้าย: บทต้องตรงต้นฉบับ
       else assertNarrationIntact(plan, production) // AI CREATOR: บทพากย์ต้องไม่เปลี่ยนระหว่างผลิต
       const finalReview = reviewPlan(production.plan)
-      warnings.push(...finalReview.notes)
+      const rendererCheck = validateRendererCompatibility(production.plan)
+      report.stages.push({ stage: 'renderer_reality_check', valid: rendererCheck.errors.length === 0, issues: rendererCheck.errors, notes: rendererCheck.notes })
+      if (rendererCheck.errors.length) productionQualityFailure(rendererCheck.errors)
+      warnings.push(...finalReview.notes, ...rendererCheck.notes)
       production.meta.neurons = budget.summary()
       send({ stage: 'review', model: 'NOAR Quality Gate', detail: finalReview.visual.length ? `ยังมีประเด็นภาพค้าง ${finalReview.visual.length} รายการ` : 'ผ่านการตรวจคุณภาพภาพ', neurons: budget.spent, budget: budget.total })
-      production.meta.quality = { reviewed: assistantReviewed, issues: finalReview.visual, notes: finalReview.notes }
+      production.meta.quality = { reviewed: finalReview.visual.length === 0 && assistantReviewed && rendererCheck.errors.length === 0, issues: [...finalReview.visual, ...rendererCheck.errors], notes: [...finalReview.notes, ...rendererCheck.notes] }
 
       const id = crypto.randomUUID()
       let saved = true
@@ -316,6 +395,8 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         warnings.push('บันทึกโปรเจกต์ไม่สำเร็จ ให้กดบันทึกอีกครั้งที่หน้า Story Setup')
       }
       await saveReport(db, id, req.topic, report)
+      try { await persistAutonomyOutcome(db, user!.id, production, { score: report.final?.total, issues: production.meta.quality.issues, notes: production.meta.quality.notes }) }
+      catch (e) { console.warn('NOAR self-learning persistence failed; production remains saved', e) }
       await logAi(db, { user: user!.id, kind: 'story', project: id, source: req.source ?? 'ai', neurons: budget.spent, steps: budget.steps, day: today() })
       console.log(`[generate] finished ${Date.now() - t0}ms, spent ${budget.spent}`)
       send({ done: { id, saved, production, warnings } })
@@ -357,4 +438,8 @@ async function readStream(stream: ReadableStream, marker: RegExp, onShots: (n: n
     if (n > shots) onShots((shots = n))
     if (done) return { text, usage }
   }
+}
+
+function productionQualityFailure(issues: string[]): never {
+  throw new DirectorError('quality_gate_failed', `ยังไม่ผ่าน Quality Gate: ${issues.join(' | ')}`)
 }

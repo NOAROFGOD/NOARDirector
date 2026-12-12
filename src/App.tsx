@@ -8,6 +8,9 @@ import MovieStudio from './pages/MovieStudio'
 import RenderCenter from './pages/RenderCenter'
 import MyMovies from './pages/MyMovies'
 import Settings from './pages/Settings'
+import Account from './pages/Account'
+import SlipPay from './pages/SlipPay'
+import AdminSlips from './pages/AdminSlips'
 
 export default function App() {
   const empty = !useDraft().draft.shots.length // ยังไม่มีบท ให้ไปสร้างก่อน
@@ -21,6 +24,9 @@ export default function App() {
         <Route path="render" element={<RenderCenter />} />
         <Route path="movies" element={<MyMovies />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="account" element={<Account />} />
+        <Route path="pay" element={<SlipPay />} />
+        <Route path="admin-slips" element={<AdminSlips />} />
         <Route path="*" element={<Dashboard />} />
       </Route>
     </Routes>

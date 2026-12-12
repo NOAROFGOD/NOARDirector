@@ -17,7 +17,8 @@
     "test:admin": "tsx scripts/test-auth.ts && tsx scripts/test-admin.ts",
     "test:vocab": "tsx scripts/test-vocab.ts",
     "test:hud": "tsx scripts/test-hud.ts",
-    "test:brain": "tsx scripts/test-brain.ts"
+    "test:brain": "tsx scripts/test-brain.ts",
+    "test:quality": "tsx scripts/test-quality-gate.ts"
   },
   "dependencies": {
     "lucide-react": "^0.460.0",

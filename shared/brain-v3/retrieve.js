@@ -73,6 +73,8 @@ const PROFILE = {
   create: { craft: [['prop', 'psy', 'emo', 'rel', 'dlg', 'dir'], 9], expansion: [['dialogue_subtext', 'relationship_dynamics', 'human_emotion', 'story_structure'], 3], principles: 1, v2: 1, scenarios: 2, banks: 0, doctrine: 1 },
   critique: { craft: [['dir', 'dlg', 'psy', 'emo'], 6], expansion: [['dialogue_subtext', 'story_structure'], 1], principles: 1, v2: 0, scenarios: 0, banks: 0, doctrine: 0 },
   visual: { craft: [['cam', 'dir', 'fx'], 3], expansion: [['cinematography', 'environment_life', 'prop_story_mechanics', 'fx_direction', 'hud_direction'], 3], principles: 0, v2: 0, scenarios: 0, banks: 2, doctrine: 0 },
+  // สำรวจคลังแบบกว้าง: ใช้เมื่อ AI เสนอคำถามความรู้ที่ยังขาดเอง
+  explore: { craft: [['psy', 'rel', 'emo', 'dlg', 'dir', 'prop', 'cam', 'fx', 'hud'], 18], expansion: [['dialogue_subtext', 'relationship_dynamics', 'human_emotion', 'story_structure', 'cinematography', 'environment_life', 'prop_story_mechanics', 'fx_direction', 'hud_direction'], 18], principles: 8, v2: 8, scenarios: 6, banks: 5, doctrine: 9 },
 };
 
 function rank(list, qt, filter = () => true) {
@@ -114,10 +116,11 @@ function retrieve(ix, request, options) {
   used.doctrine = rank(ix.doctrine, qt).slice(0, p.doctrine).map(({ d }) => d);
   used.scenarios = p.scenarios ? scenarios(ix.data.v3, qt, p.scenarios) : [];
   if (p.banks) {
-    for (const kind of ['shot', 'dramatic']) {
-      const best = (ix.data.banks[kind] || []).map((r) => ({ r, words: tokenize(Object.values(r.tags).join(' ')) }));
+    const kinds = stage === 'explore' ? ['recipe', 'shot', 'prop', 'environment', 'dramatic'] : ['shot', 'dramatic'];
+    for (const kind of kinds) {
+      const best = (ix.data.banks[kind] || []).map((r) => ({ r, words: tokenize(Object.values(r.tags || {}).join(' ')) }));
       const top = rank(best, qt)[0];
-      if (top) used.banks.push({ id: `${kind.toUpperCase()}-${String(top.r.n).padStart(5, '0')}`, kind, tags: top.r.tags, text: top.r.body.join(' ') });
+      if (top) used.banks.push({ id: `${kind.toUpperCase()}-${String(top.r.n).padStart(5, '0')}`, kind, tags: top.r.tags, text: (top.r.body || []).join(' ') });
     }
   }
   const total = Object.values(used).reduce((a, v) => a + v.length, 0);

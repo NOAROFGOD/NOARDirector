@@ -88,6 +88,11 @@ export function repairPlan(plan: Plan): { plan: Plan; changes: Change[] } {
   let huds = 0
   shots.forEach((s, i) => {
     const p = shots[i - 1], pp = shots[i - 2]
+    // Held phone is rendered on the character's hand; remove the duplicate free-standing prop.
+    if (s.hold === 'phone' && s.items.includes('smartphone')) {
+      s.items = s.items.filter((item) => item !== 'smartphone')
+      log(i, 'items', 'smartphone attached to character hand', 'ป้องกันมือถือซ้ำ/ลอยกลางเฟรม')
+    }
     if (s.card) {
       if (s.view === 'close' || s.view === 'face') { s.view = 'mid'; log(i, 'view', 'mid', 'การ์ดอ่านไม่ทันในภาพใกล้') }
       if (s.cam !== 'still' && s.cam !== 'drift') { s.cam = 'still'; log(i, 'cam', 'still', 'การ์ดต้องใช้กล้องนิ่ง') }

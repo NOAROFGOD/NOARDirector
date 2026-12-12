@@ -1,11 +1,11 @@
-// คุมงบ Neurons ของ Workers AI ต่อหนึ่งเรื่อง (ไม่เกิน STORY_BUDGET)
+// Logical allocation ceiling only. Actual limits are imposed by the selected AI provider/model.
 // ราคา: https://developers.cloudflare.com/workers-ai/platform/pricing/ (ธ.ค. 2026)
 // หลักการ: ก่อนเรียกโมเดลทุกครั้ง ประเมิน input แบบเผื่อสูง (1 ตัวอักษร ≈ 1.1 token) แล้วตั้ง max_tokens
 // ให้ "กรณีแย่ที่สุด" ยังไม่เกินงบที่เหลือ จึงรับประกันเพดานได้โดยไม่ต้องรู้ผลล่วงหน้า
 
-export const STORY_BUDGET = 1_000_000_000 // ไม่จำกัด (ตัวเลขสูงมากเพื่อให้ทุกขั้นได้ max_tokens เต็ม)
-export const QUESTION_BUDGET = 1_000_000 // ขั้น AI ถามรายละเอียดบท (กันไว้จากงบเรื่อง)
-export const GENERATE_BUDGET = STORY_BUDGET - QUESTION_BUDGET // สร้างบท/กำกับภาพ
+export const STORY_BUDGET = Number.MAX_SAFE_INTEGER // ไม่ล็อกงบย่อยในแอป; Provider ยังมี rate/token limits
+export const QUESTION_BUDGET = STORY_BUDGET // ขั้นถามรายละเอียดใช้เพดานเดียวกัน ไม่กันงบแยกจากงานสร้าง
+export const GENERATE_BUDGET = STORY_BUDGET
 export const BOOST_STORY_BUDGET = STORY_BUDGET
 
 /** Neurons ต่อ 1 ล้าน token [input, output] */

@@ -1,5 +1,6 @@
 import { guard, json } from '../../server/lib'
 import { readBoost, today } from '../../server/auth'
+import { limitOf } from '../../shared/plans'
 
 // GET /api/me — ข้อมูลทั้งหมดของผู้ที่ล็อกอินอยู่ (เห็นเฉพาะของตัวเอง)
 export const onRequestGet = guard(async ({ user, env }, db) => {
@@ -23,8 +24,8 @@ export const onRequestGet = guard(async ({ user, env }, db) => {
     expires: u.expires,
     today: today(),
     usage: {
-      clip: { used: await used('clip'), limit: null },
-      ai: { used: await used('ai'), limit: null },
+      clip: { used: await used('clip'), limit: limitOf(u.plan, 'clip') },
+      ai: { used: await used('ai'), limit: limitOf(u.plan, 'ai') },
       tts: { used: await used('tts'), limit: null },
     },
     notices,

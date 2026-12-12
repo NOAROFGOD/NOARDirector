@@ -47,6 +47,10 @@ const env: any = {
       const schema = input.response_format?.json_schema?.name
       if (schema === 'plan') { calls.push(sys.includes('[NOAR BRAIN') ? 'create+brain' : 'create'); return sse(JSON.stringify(draft)) }
       if (schema === 'visual') { calls.push('visual'); return sse('{"shots":[]}') }
+      if (sys.includes('NOAR Brain Researcher')) {
+        calls.push('brain_research')
+        return { response: JSON.stringify({ questions: ['เทคนิคสร้างความขัดแย้งในครอบครัว', 'บทสนทนาไทยที่มีความหมายแฝง', 'การเลือกฉากและพร็อพให้เล่าเรื่อง'] }) }
+      }
       if (sys.includes('ผู้ตรวจบท')) {
         calls.push('critique')
         if (failReview) throw new Error('capacity')
@@ -85,6 +89,8 @@ env.ASSETS = assets
 const on = await run()
 console.log(calls.join(' '), '| neurons', on.meta.neurons.spent)
 assert.ok(calls.includes('create+brain'))
+assert.ok(calls.includes('brain_research'), 'GLM ต้องตั้งคำถามค้นคว้าจากสมองหลักเอง')
+assert.ok(prompts.some((p) => p.text.includes('[AUTONOMOUS BRAIN RESEARCH')), 'ความรู้ที่ค้นเพิ่มต้องถูกส่งให้ Creator')
 assert.equal(calls.filter((c) => c === 'visual').length, 1) // ขั้นจัดภาพต้องรันจริง
 assert.equal(says(on).length, SHOTS)
 assert.ok(on.meta.neurons.spent <= 940)
@@ -153,6 +159,10 @@ for (const stage of ['think', 'create', 'critique', 'visual']) {
   assert.ok(!out.text.includes('…(ตัด'))
   if (stage === 'create') assert.ok(['EMO02', 'PRP02', 'REL01'].every((id) => out.ids.includes(id)), out.ids.join())
 }
+const exploration = await b.retrieve({ prompt: 'โครงเรื่อง ความสัมพันธ์ บทสนทนาไทย ฉาก พร็อพ กล้อง อารมณ์' }, { stage: 'explore' })
+const explored = formatBrainContext(exploration, { maxChars: 5200 })
+assert.ok(explored.ids.length >= 10, 'โหมด explore ต้องค้นคลังได้กว้างกว่าขั้นปกติ')
+assert.ok(explored.text.length <= 5200)
 
 // การจับคู่ที่เคยผิดต้องไม่กลับมา
 const hint = (say: string) => shotHints([{ say }], cards)[0].apply

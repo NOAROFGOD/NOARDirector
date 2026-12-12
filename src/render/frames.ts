@@ -40,14 +40,11 @@ export class FrameSource {
     if (!win?.ready) throw new Error('ไม่พบเอนจินที่ /engine')
     await win.ready
     const catalog = win.CATALOG.data()
-    let out = toEngine(p, catalog)
-    let r = await win.OP.load(out.story, out.timing)
+    const out = toEngine(p, catalog)
+    const r = await win.OP.load(out.story, out.timing)
     if (r.errors.length) {
-      console.warn(r.errors)
-      out = toEngine(p, catalog, true)
-      r = await win.OP.load(out.story, out.timing)
-      this.warn = 'ข้อมูลบางส่วนใช้ไม่ได้ วิดีโอจะเป็นแบบฉากและคำบรรยายเท่านั้น'
-      if (r.errors.length) throw new Error(r.errors[0])
+      console.error('NOAR renderer validation failed', r.errors)
+      throw new Error(`ข้อมูลภาพไม่ผ่าน Renderer Validation: ${r.errors.slice(0, 8).join(' | ')}`)
     }
     this.win = win
     this.cuts = out.cuts
