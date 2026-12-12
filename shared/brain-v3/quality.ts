@@ -97,9 +97,18 @@ export function checkStory(shots: { say?: unknown }[], facts = ''): Issue[] {
     for (let k = 1; k <= total; k++) {
       const first = k === 1 ? '|แรก' : ''
       const hit = new RegExp(`${LIST_NOUN}(?:ที่)?\\s*(?:${k}|${NUM_WORD[k]}${first})`).test(joined) || new RegExp(`(?:^|\\s)${k}[.)]`).test(joined)
-      if (!hit) missing.push(k)
+      // “ข้อสุดท้าย” นับเป็นข้อที่ N (เดิมแจ้งว่าขาดข้อ 7 ทั้งที่บทพูดครบแล้ว)
+      const last = k === total && new RegExp(`${LIST_NOUN}\\s*สุดท้าย`).test(joined)
+      if (!hit && !last) missing.push(k)
     }
     if (missing.length) add(n, 'story_list_incomplete', `พาดหัวสัญญา ${total} ข้อ แต่บทไม่ได้พูดถึงข้อ ${missing.join(', ')}`, `เพิ่มข้อ ${missing.join(', ')} ให้ครบ (ข้อละ 2 ช็อต: ลงมือทำ + ผลที่ตามมา)`)
   }
   return out
 }
+
+/** จำนวนช็อตขั้นต่ำของเรื่องแบบลิสต์: ข้อละ 2 ช็อต + ฮุก + เปิดเรื่อง + ปิด (ไม่ใช่ลิสต์ = 0) */
+export const listMinShots = (facts: string) => { const n = promisedCount(facts); return n ? n * 2 + 3 : 0 }
+
+/** ปัญหาระดับโครงเรื่องที่การแก้รายช็อตซ่อมไม่ได้ (เพิ่มช็อตไม่ได้) ต้องเขียนร่างใหม่ */
+export const structuralIssues = (shots: { say?: unknown }[], facts = '') =>
+  checkStory(shots, facts).filter((x) => x.code === 'story_no_dialogue' || x.code === 'story_list_incomplete')

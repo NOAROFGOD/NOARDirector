@@ -15,6 +15,18 @@ export function tokenize(text) {
   return out;
 }
 
+/** ขยายคำค้น: โจทย์สั้นๆ เช่น “หนีแฟนเที่ยว” แทบไม่ตรงคำในคลัง จึงเติมแนวคิดที่เกี่ยวข้อง */
+const EXPAND = [
+  [/แฟน|คู่รัก|สามี|ภรรยา|เมีย|ผัว/, 'ความสัมพันธ์ คู่รัก หึง งอน จับผิด ไว้ใจ'],
+  [/หนี|แอบ|โกหก|ปิดบัง/, 'โกหก ปิดบัง ข้อแก้ตัว จับได้ หลักฐาน ความลับ'],
+  [/เที่ยว|ปาร์ตี้|ผับ/, 'เพื่อน กลางคืน โทรศัพท์ ข้อความ รูปถ่าย ตำแหน่ง'],
+  [/เงิน|หนี้|จน|รวย|หวย/, 'เงิน หนี้ ครอบครัว ความกดดัน การตัดสินใจ'],
+  [/ผี|หลอน|ลึกลับ|คืน/, 'ความกลัว ความเงียบ เงา เสียง ความมืด'],
+  [/งาน|หัวหน้า|ออฟฟิศ|บริษัท/, 'ออฟฟิศ หัวหน้า เพื่อนร่วมงาน ประชุม ความกดดัน'],
+  [/แม่|พ่อ|ลูก|ครอบครัว|ยาย|ตา/, 'ครอบครัว ความผูกพัน ความรู้สึกผิด ความทรงจำ'],
+];
+export const expandQuery = (text) => [text, ...EXPAND.filter(([re]) => re.test(text)).map(([, more]) => more)].join(' ');
+
 /** ตำแหน่งขอบคำของข้อความ ใช้กัน cue ไปจับกลางคำอื่น (เช่น "ตา" ใน "ตาม") */
 function boundaries(s) {
   const b = new Set([0, s.length]);
@@ -69,18 +81,21 @@ export function createBrain(fetchJson) {
 }
 
 const PROFILE = {
-  think: { craft: [['psy', 'rel', 'emo'], 4], expansion: [['story_structure', 'relationship_dynamics', 'human_emotion'], 2], principles: 1, v2: 0, scenarios: 0, banks: 0, doctrine: 0 },
-  create: { craft: [['prop', 'psy', 'emo', 'rel', 'dlg', 'dir'], 9], expansion: [['dialogue_subtext', 'relationship_dynamics', 'human_emotion', 'story_structure'], 3], principles: 1, v2: 1, scenarios: 2, banks: 0, doctrine: 1 },
-  critique: { craft: [['dir', 'dlg', 'psy', 'emo'], 6], expansion: [['dialogue_subtext', 'story_structure'], 1], principles: 1, v2: 0, scenarios: 0, banks: 0, doctrine: 0 },
-  visual: { craft: [['cam', 'dir', 'fx'], 3], expansion: [['cinematography', 'environment_life', 'prop_story_mechanics', 'fx_direction', 'hud_direction'], 3], principles: 0, v2: 0, scenarios: 0, banks: 2, doctrine: 0 },
+  think: { craft: [['psy', 'rel', 'emo'], 8], expansion: [['story_structure', 'relationship_dynamics', 'human_emotion'], 6], perCat: 2, principles: 3, v2: 3, scenarios: 3, banks: 0, doctrine: 2 },
+  create: { craft: [['prop', 'psy', 'emo', 'rel', 'dlg', 'dir'], 18], expansion: [['dialogue_subtext', 'relationship_dynamics', 'human_emotion', 'story_structure'], 12], perCat: 3, principles: 5, v2: 6, scenarios: 5, banks: 2, doctrine: 3 },
+  critique: { craft: [['dir', 'dlg', 'psy', 'emo'], 10], expansion: [['dialogue_subtext', 'story_structure'], 6], perCat: 3, principles: 4, v2: 3, scenarios: 0, banks: 0, doctrine: 1 },
+  visual: { craft: [['cam', 'dir', 'fx'], 8], expansion: [['cinematography', 'environment_life', 'prop_story_mechanics', 'fx_direction', 'hud_direction'], 10], perCat: 2, principles: 1, v2: 2, scenarios: 0, banks: 3, doctrine: 1 },
   // สำรวจคลังแบบกว้าง: ใช้เมื่อ AI เสนอคำถามความรู้ที่ยังขาดเอง
-  explore: { craft: [['psy', 'rel', 'emo', 'dlg', 'dir', 'prop', 'cam', 'fx', 'hud'], 18], expansion: [['dialogue_subtext', 'relationship_dynamics', 'human_emotion', 'story_structure', 'cinematography', 'environment_life', 'prop_story_mechanics', 'fx_direction', 'hud_direction'], 18], principles: 8, v2: 8, scenarios: 6, banks: 5, doctrine: 9 },
+  explore: { perCat: 3, craft: [['psy', 'rel', 'emo', 'dlg', 'dir', 'prop', 'cam', 'fx', 'hud'], 18], expansion: [['dialogue_subtext', 'relationship_dynamics', 'human_emotion', 'story_structure', 'cinematography', 'environment_life', 'prop_story_mechanics', 'fx_direction', 'hud_direction'], 18], principles: 8, v2: 8, scenarios: 6, banks: 5, doctrine: 9 },
 };
 
 function rank(list, qt, filter = () => true) {
-  return list.filter(filter).map((x) => {
+  const pool = list.filter(filter);
+  // คำที่พบน้อยในคลังบอกความตรงโจทย์ได้ดีกว่าคำทั่วไป (IDF)
+  const weight = new Map([...qt].map((w) => [w, Math.log(1 + pool.length / (1 + pool.reduce((a, x) => a + (x.words.has(w) ? 1 : 0), 0)))]));
+  return pool.map((x) => {
     let score = 0;
-    for (const w of qt) if (x.words.has(w)) score += w.length >= 4 ? 2 : 1;
+    for (const w of qt) if (x.words.has(w)) score += weight.get(w) * (w.length >= 4 ? 2 : 1);
     return { ...x, score };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
 }
@@ -90,21 +105,23 @@ function retrieve(ix, request, options) {
   const stage = options.stage === 'qa' || options.stage === 'revise' ? 'critique' : options.stage || 'create';
   const p = { ...PROFILE[stage], ...options };
   const text = [request.prompt, request.genre, request.setting, request.mood, ...(request.props || [])].filter(Boolean).join(' ');
-  const qt = tokenize(text);
+  const query = expandQuery(text);
+  const qt = tokenize(query);
   const used = { craft: [], expansion: [], principles: [], v2: [], scenarios: [], banks: [], doctrine: [] };
 
   const [cats, nCraft] = p.craft;
-  const hits = matchCues(text, ix.data.craft.filter((c) => cats.includes(c.cat)));
+  const hits = matchCues(query, ix.data.craft.filter((c) => cats.includes(c.cat)));
   used.craft = hits.slice(0, nCraft).map((h) => ({ ...h.card, cue: h.cue }));
   // การ์ดกำกับพื้นฐานใช้ได้ทุกเรื่อง เติมให้ครบเมื่อโจทย์ไม่ตรง cue
-  for (const c of ix.data.craft) if (used.craft.length < nCraft && c.cat === 'dir' && cats.includes('dir')) used.craft.push({ ...c, cue: '*' });
+  for (const c of ix.data.craft) if (used.craft.length < nCraft && c.cat === 'dir' && cats.includes('dir') && !used.craft.some((u) => u.id === c.id)) used.craft.push({ ...c, cue: '*' });
 
   const [xc, nX] = p.expansion;
-  const perCat = new Set();
+  const perCat = new Map();
+  const perCatMax = p.perCat ?? 1;
   for (const { e, score } of rank(ix.expansion, qt, (x) => xc.includes(x.e.category))) {
     if (used.expansion.length >= nX) break;
-    if (perCat.has(e.category)) continue;
-    perCat.add(e.category);
+    if ((perCat.get(e.category) ?? 0) >= perCatMax) continue;
+    perCat.set(e.category, (perCat.get(e.category) ?? 0) + 1);
     used.expansion.push({ ...e, score });
   }
   const pinned = stage === 'critique' ? ['S21', 'S22'] : [];
@@ -116,11 +133,10 @@ function retrieve(ix, request, options) {
   used.doctrine = rank(ix.doctrine, qt).slice(0, p.doctrine).map(({ d }) => d);
   used.scenarios = p.scenarios ? scenarios(ix.data.v3, qt, p.scenarios) : [];
   if (p.banks) {
-    const kinds = stage === 'explore' ? ['recipe', 'shot', 'prop', 'environment', 'dramatic'] : ['shot', 'dramatic'];
+    const kinds = stage === 'explore' || stage === 'create' ? ['recipe', 'shot', 'prop', 'environment', 'dramatic'] : ['shot', 'dramatic'];
     for (const kind of kinds) {
       const best = (ix.data.banks[kind] || []).map((r) => ({ r, words: tokenize(Object.values(r.tags || {}).join(' ')) }));
-      const top = rank(best, qt)[0];
-      if (top) used.banks.push({ id: `${kind.toUpperCase()}-${String(top.r.n).padStart(5, '0')}`, kind, tags: top.r.tags, text: (top.r.body || []).join(' ') });
+      for (const top of rank(best, qt).slice(0, p.banks)) used.banks.push({ id: `${kind.toUpperCase()}-${String(top.r.n).padStart(5, '0')}`, kind, tags: top.r.tags, text: (top.r.body || []).join(' ') });
     }
   }
   const total = Object.values(used).reduce((a, v) => a + v.length, 0);
