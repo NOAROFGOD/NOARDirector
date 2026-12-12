@@ -206,8 +206,8 @@ export async function reviewScript(o: {
   }
   const lines = (s: any) => shotsOf(s).map((x, i) => `${i + 1}. ${x?.say ?? ''}`).join('\n')
 
+  let current = script // ฉบับล่าสุดที่ดีขึ้นแล้ว ใช้ส่งงานแม้คะแนนไม่ถึงเกณฑ์
   try {
-    let current = script
     let previousSignature = ''
     let bestScore = -1
     const maxRounds = 3 // bounded iterative loop; provider limits and stagnation guard still apply
@@ -280,7 +280,8 @@ export async function reviewScript(o: {
     console.error('Brain review', e)
     report.error = (e as Error).message
     report.final = { label: 'failed' }
-    throw e
+    report.decisions.push('script_delivered_below_gate')
+    return current // ไม่ทิ้งงานที่เสีย Neurons ไปแล้ว
   }
 }
 
