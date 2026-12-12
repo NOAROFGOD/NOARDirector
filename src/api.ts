@@ -60,7 +60,7 @@ export async function generate(r: DirectorRequest, onProgress: (p: GenerateProgr
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify(r),
-      signal: AbortSignal.timeout(300_000),
+      signal: AbortSignal.timeout(600_000),
     })
   } catch {
     throw new Error(lost)
