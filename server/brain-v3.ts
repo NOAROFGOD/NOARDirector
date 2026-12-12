@@ -7,7 +7,7 @@
 // ขั้นตรวจ/แก้ล้มได้โดยใช้บทเดิม ส่วนคลังโหลดไม่ได้ = ไม่สร้างบท
 import { createBrain, formatBrainContext } from '../shared/brain-v3/retrieve.js'
 import { slimReport } from '../shared/brain-v3/admin.js'
-import { checkScript, type Issue } from '../shared/brain-v3/quality'
+import { checkScript, dropDuplicateTail, type Issue } from '../shared/brain-v3/quality'
 import { Budget, allot, messagesChars } from '../shared/budget'
 import { ASSISTANT_MODEL, MODEL, readAiResponse, type DirectorRequest } from '../shared/director'
 import type { Env } from './lib'
@@ -66,21 +66,33 @@ ${seedKnowledge.slice(0, 4200)}
 ระบุคำถามสำหรับค้นต่อใน NOAR Brain` },
   ]
   const chars = messagesChars(messages)
-  const max = allot(model, budget.left, chars, 650, 120)
+  const max = allot(model, budget.left, chars, 1200, 120)
   if (!max) {
     report.decisions.push('brain_exploration_skipped:no_neuron_capacity')
     return ''
   }
   let result: any
   try {
-    result = await env.AI!.run(model, {
-      messages, response_format: { type: 'json_object' },
-      chat_template_kwargs: { enable_thinking: true }, max_completion_tokens: max, max_tokens: max,
-      temperature: 0.55,
-    })
-    const raw = result?.response ?? result?.choices?.[0]?.message?.content ?? ''
-    budget.record(model, chars, result, typeof raw === 'string' ? raw : JSON.stringify(raw), max)
-    const parsed: any = readAiResponse(result)
+    // GLM เปิด thinking แล้วใช้ token หมดก่อนตอบ (ได้ content ว่าง = ai_empty) จึงปิด thinking และลองใหม่ 1 ครั้งแบบไม่บังคับ json_object
+    const attempt = async (strict: boolean) => {
+      const r: any = await env.AI!.run(model, {
+        messages, ...(strict ? { response_format: { type: 'json_object' } } : {}),
+        chat_template_kwargs: { enable_thinking: false }, max_completion_tokens: max, max_tokens: max,
+        temperature: 0.4,
+      })
+      const raw = r?.response ?? r?.choices?.[0]?.message?.content ?? ''
+      budget.record(model, chars, r, typeof raw === 'string' ? raw : JSON.stringify(raw), max)
+      return r
+    }
+    result = await attempt(true)
+    let parsed: any
+    try { parsed = readAiResponse(result) }
+    catch (e) {
+      if (!['ai_empty', 'ai_invalid_json'].includes((e as { code?: string }).code ?? '')) throw e
+      report.decisions.push(`brain_exploration_retry:${(e as { code?: string }).code}`)
+      result = await attempt(false)
+      parsed = readAiResponse(result)
+    }
     const questions = Array.isArray(parsed?.questions)
       ? [...new Set(parsed.questions.map((q: unknown) => String(q || '').trim()).filter((q: string) => q.length >= 5 && q.length <= 180))].slice(0, 5)
       : []
@@ -200,13 +212,16 @@ export async function reviewScript(o: {
       return await askOnce(model, system + ' ตอบสั้นที่สุด: problem และ fix ข้อละไม่เกิน 60 ตัวอักษร ห้ามมีข้อความนอก JSON', user, 3500, minOut)
     }
   }
+  // ต้องมีคะแนนครบทั้ง 18 เกณฑ์ ไม่งั้นถือว่าไม่มีคะแนน (กันกรณีตอบมาแค่ 2-3 เกณฑ์แล้วค่าเฉลี่ยพุ่งเป็น 5)
   const scoreOf = (c: any) => {
-    const v = CRITERIA.map((k) => Number(c?.scores?.[k])).filter(Number.isFinite)
-    return v.length ? +(v.reduce((a, x) => a + Math.max(0, Math.min(5, x)), 0) / v.length).toFixed(2) : undefined
+    const v = CRITERIA.map((k) => Number(c?.scores?.[k]))
+    if (!v.every((x) => Number.isFinite(x) && x >= 0 && x <= 5)) return undefined
+    return +(v.reduce((a, x) => a + x, 0) / v.length).toFixed(2)
   }
   const lines = (s: any) => shotsOf(s).map((x, i) => `${i + 1}. ${x?.say ?? ''}`).join('\n')
 
   let current = script // ฉบับล่าสุดที่ดีขึ้นแล้ว ใช้ส่งงานแม้คะแนนไม่ถึงเกณฑ์
+  let lastTotal: number | undefined
   try {
     let previousSignature = ''
     let bestScore = -1
@@ -252,7 +267,7 @@ export async function reviewScript(o: {
       const say = shotsOf(current)
       const patch = await ask(
         MODEL,
-        'คุณคือผู้เขียนบทภาษาไทยระดับมืออาชีพ แก้ทั้งโครงเรื่องและข้อความเฉพาะจุดตามการประชุม Critic แก้ metadata ได้ (title/hook/tone/ending/caption/hashtags) และแก้เฉพาะช็อตที่ระบุ (say/scene/sec) ห้ามเพิ่ม/ลด/สลับจำนวนช็อต ห้ามเปลี่ยนตัวละคร ห้ามเพิ่มข้อเท็จจริง ตัวเลข หรือแหล่งอ้างอิงใหม่ รักษาเหตุและผล ตอบ JSON เท่านั้น',
+        'คุณคือผู้เขียนบทภาษาไทยระดับมืออาชีพ แก้ทั้งโครงเรื่องและข้อความเฉพาะจุดตามการประชุม Critic แก้ metadata ได้ (title/hook/tone/ending/caption/hashtags) และแก้เฉพาะช็อตที่ระบุ (say/scene/sec) ห้ามเพิ่ม/สลับช็อต ห้ามเปลี่ยนตัวละคร ช็อตที่ถูกระบุว่า duplicate ต้องเขียนใหม่เป็นเหตุการณ์/ข้อมูลที่ยังไม่เคยพูดในช็อตก่อนหน้า (ห้ามคัดลอกหรือเรียบเรียงของเดิม) และช็อตสุดท้ายต้องปิดเรื่องตาม ending ห้ามเพิ่มข้อเท็จจริง ตัวเลข หรือแหล่งอ้างอิงใหม่ รักษาเหตุและผล ตอบ JSON เท่านั้น',
         `${guide}\n\nหัวข้อ: ${facts}\nบทเต็ม:\n${lines(current)}\n\nข้อสรุปจากการประชุมรอบ ${round}:\n${issues.map((x) => `ช็อต ${x.n} "${say[x.n - 1].say}": ${x.problem} → ${x.fix}`).join('\n')}\n\nปรับ metadata และช็อตที่จำเป็นเท่านั้น ตอบ: {"title":"","hook":"","ending":"","shots":[{"n":1,"say":"","scene":"","sec":4}]}`,
         1800, 250,
       )
@@ -268,20 +283,29 @@ export async function reviewScript(o: {
           'คุณคือผู้ตรวจบทอิสระ ให้คะแนน 0-5 ครบทุกเกณฑ์ 18 ด้านโดยเทียบกับข้อกำหนดเดิม ห้ามให้คะแนนเพิ่มเพราะมีการแก้ ตอบ JSON เท่านั้น',
           `${guide}\n\nหัวข้อ: ${facts}\nบทหลังแก้:\n${lines(fixed.script)}\n\nเกณฑ์: ${CRITERIA.join(', ')}\nตอบ: {"scores":{}}`, 700, 220))
       } catch (e) { report.decisions.push(`qa_score_failed_round_${round}:${(e as Error).message}`) }
-      const improved = left.length < hard.length || (after !== undefined && total !== undefined && after > total)
-      report.stages.push({ stage: 'qa', round, total: after, qa: [{ id: 'code_checks', pass: left.length <= hard.length, detail: `${hard.length} → ${left.length}` }] })
+      // รับการแก้เมื่อโค้ดตรวจพบปัญหาลดลง หรือมีช็อตถูกแก้จริงและคะแนนครบ 18 เกณฑ์สูงขึ้นอย่างมีนัย (แก้แค่ metadata + คะแนนเด้ง ไม่นับ)
+      const worse = left.length > hard.length
+      const improved = !worse && (left.length < hard.length || (fixed.changed.length > 0 && after !== undefined && total !== undefined && after >= total + 0.2))
+      report.stages.push({ stage: 'qa', round, total: after, qa: [{ id: 'code_checks', pass: left.length <= hard.length, detail: `${hard.length} → ${left.length}` }, { id: 'full_score', pass: after !== undefined, detail: after === undefined ? 'คะแนนไม่ครบ 18 เกณฑ์ ไม่นับ' : String(after) }] })
       if (!improved) throw new Error(`Revision รอบ ${round} ไม่ทำให้คุณภาพดีขึ้น จึงไม่รับการแก้ไข`)
       current = fixed.script
       bestScore = Math.max(bestScore, after ?? total ?? 0)
+      lastTotal = after ?? total
       report.decisions.push(`revision_kept_round_${round}_shots_${fixed.changed.join(',')};metadata_${fixed.metadataChanged};score_${bestScore}`)
     }
     throw new Error('Script QA จบโดยไม่ผ่านเกณฑ์')
   } catch (e) {
     console.error('Brain review', e)
     report.error = (e as Error).message
-    report.final = { label: 'failed' }
+    // ซ่อมด้วยโค้ดก่อนส่งงาน: ตัดช็อตท้ายที่เป็นสำเนาของช็อตต้นเรื่อง (padding) แทนการส่งบทวนลูป
+    const trimmed = dropDuplicateTail(shotsOf(current), facts)
+    if (trimmed.dropped.length) {
+      current = { ...current, shots: trimmed.shots }
+      report.decisions.push(`duplicate_tail_dropped_shots_${trimmed.dropped.join(',')}`)
+    }
+    report.final = { label: 'below_gate', total: lastTotal }
     report.decisions.push('script_delivered_below_gate')
-    return current // ไม่ทิ้งงานที่เสีย Neurons ไปแล้ว
+    return current // ไม่ทิ้งงานที่เสีย Neurons ไปแล้ว แต่ติดป้ายชัดว่าไม่ผ่านเกณฑ์
   }
 }
 
