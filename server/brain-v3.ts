@@ -13,7 +13,7 @@ import { ASSISTANT_MODEL, MODEL, readAiResponse, type DirectorRequest } from '..
 import type { Env } from './lib'
 
 type DB = NonNullable<Env['DB']>
-const CALL_TIMEOUT_MS = 30_000
+const CALL_TIMEOUT_MS = 90_000
 export const CRITERIA = ['intent_fit', 'hook_strength', 'story_structure', 'causality', 'originality', 'character_truth', 'dialogue_quality', 'thai_plausibility', 'humor_or_emotion', 'pacing', 'payoff_ending', 'visual_readability', 'scene_variety', 'prop_use', 'camera_language', 'hud_fx_relevance', 'continuity', 'factual_discipline']
 
 let brain: ReturnType<typeof createBrain> | null = null
@@ -194,10 +194,10 @@ export async function reviewScript(o: {
   }
   // คำตอบภาษาไทยยาวมักถูกตัดกลาง JSON: เผื่อ token มากขึ้น และลองใหม่ 1 ครั้ง
   const ask = async (model: string, system: string, user: string, cap: number, minOut: number): Promise<any> => {
-    try { return await askOnce(model, system, user, Math.max(cap, 4000), minOut) }
+    try { return await askOnce(model, system, user, Math.max(cap, 2500), minOut) }
     catch (e) {
       if ((e as { code?: string }).code !== 'ai_invalid_json') throw e
-      return await askOnce(model, system + ' ตอบสั้นที่สุด: problem และ fix ข้อละไม่เกิน 60 ตัวอักษร ห้ามมีข้อความนอก JSON', user, 6000, minOut)
+      return await askOnce(model, system + ' ตอบสั้นที่สุด: problem และ fix ข้อละไม่เกิน 60 ตัวอักษร ห้ามมีข้อความนอก JSON', user, 3500, minOut)
     }
   }
   const scoreOf = (c: any) => {
