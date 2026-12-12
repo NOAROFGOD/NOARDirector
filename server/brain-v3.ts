@@ -166,7 +166,7 @@ export async function reviewScript(o: {
   const spare = () => budget.total - o.reserve - budget.spent // ส่วนที่ใช้ได้โดยไม่กินงบจัดภาพ
   const facts = [req.topic, req.brief].filter(Boolean).join(' ')
 
-  const ask = async (model: string, system: string, user: string, cap: number, minOut: number): Promise<any> => {
+  const askOnce = async (model: string, system: string, user: string, cap: number, minOut: number): Promise<any> => {
     const messages = [{ role: 'system', content: system }, { role: 'user', content: user }]
     const chars = messagesChars(messages)
     const max = allot(model, spare(), chars, cap, minOut)
@@ -190,6 +190,14 @@ export async function reviewScript(o: {
       throw e
     } finally {
       clearTimeout(timer)
+    }
+  }
+  // คำตอบภาษาไทยยาวมักถูกตัดกลาง JSON: เผื่อ token มากขึ้น และลองใหม่ 1 ครั้ง
+  const ask = async (model: string, system: string, user: string, cap: number, minOut: number): Promise<any> => {
+    try { return await askOnce(model, system, user, Math.max(cap, 4000), minOut) }
+    catch (e) {
+      if ((e as { code?: string }).code !== 'ai_invalid_json') throw e
+      return await askOnce(model, system + ' ตอบสั้นที่สุด: problem และ fix ข้อละไม่เกิน 60 ตัวอักษร ห้ามมีข้อความนอก JSON', user, 6000, minOut)
     }
   }
   const scoreOf = (c: any) => {
