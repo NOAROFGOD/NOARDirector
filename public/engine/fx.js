@@ -29,13 +29,24 @@ fx('warm', 'ย้อมโทนอุ่น', (c) => { c.save(); c.globalCompo
 fx('cold', 'ย้อมโทนเย็น', (c) => { c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = '#3c8aff'; c.fillRect(0, 0, W, H); c.restore(); });
 fx('memory', 'ย้อนอดีต (สีซีเปีย)', (c) => { c.save(); c.globalCompositeOperation = 'saturation'; c.globalAlpha = 0.72; c.fillStyle = '#808080'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.65; c.fillStyle = '#e8c490'; c.fillRect(0, 0, W, H); c.restore(); c.fillStyle = rgrad(c, 540, 940, 420, 1150, ['rgba(255,240,205,0)', 'rgba(255,240,205,.75)']); c.fillRect(0, 0, W, H); }, { hits: [['shine', 0.05]] });
 fx('alert', 'ขอบแดงกะพริบ (อันตราย)', (c, t) => { const a = 0.35 + 0.35 * Math.max(0, Math.sin(t * 7)); c.fillStyle = rgrad(c, 540, 960, 420, 1150, ['rgba(220,20,10,0)', `rgba(230,24,12,${a})`]); c.fillRect(0, 0, W, H); }, { hits: [['alarm', 0.0]] });
-// ถ่ายจิ๋ว (tilt-shift) แบบในคลิปตัวอย่าง: ขอบบน/ล่างเบลอไล่ระดับ + ขอบมืดนุ่ม ให้ฉากในร่มดูมีมิติ
+// ถ่ายจิ๋ว (tilt-shift): เบลอไล่ระดับ 6 แถบที่ขอบบน/ล่าง (ละเอียดขึ้น ไม่เป็นขั้นบันได) + ขอบมืดนุ่ม
+// ซ่อนอัตโนมัติถ้าเบราว์เซอร์ไม่รองรับ canvas filter (เช่น Safari เก่า) และเบลอเฉพาะแถบ ไม่ copy ทั้งภาพ
 fx('tilt', 'เบลอขอบบนล่างแบบถ่ายจิ๋ว', (c) => {
   const cv = c.canvas;
-  [[0, 230, 8], [230, 400, 3.5], [1520, 1920, 8], [1380, 1520, 3.5]].forEach(([y0, y1, b]) => {
-    c.save(); c.beginPath(); c.rect(0, y0, W, y1 - y0); c.clip(); c.filter = `blur(${b}px)`; c.drawImage(cv, 0, 0, W, H); c.restore();
-  });
-  c.fillStyle = rgrad(c, 540, 930, 480, 1250, ['rgba(24,14,8,0)', 'rgba(24,14,8,.38)']); c.fillRect(0, 0, W, H);
+  if ('filter' in c) {
+    [[0, 110, 5], [110, 220, 3.4], [220, 330, 1.8], [1590, 1700, 1.8], [1700, 1810, 3.4], [1810, 1920, 5]].forEach(([y0, y1, b]) => {
+      c.save(); c.beginPath(); c.rect(0, y0, W, y1 - y0); c.clip(); c.filter = `blur(${b}px)`; c.drawImage(cv, 0, y0, W, y1 - y0, 0, y0, W, y1 - y0); c.restore();
+    });
+  }
+  c.fillStyle = rgrad(c, 540, 930, 480, 1250, ['rgba(24,14,8,0)', 'rgba(24,14,8,.32)']); c.fillRect(0, 0, W, H);
+});
+// ขอบมืดนุ่มเน้นกลางภาพ (ไม่เบลอ อ่านการ์ด/HUD ได้ชัด)
+fx('vignette', 'ขอบมืดนุ่มเน้นกลางภาพ', (c) => { c.fillStyle = rgrad(c, 540, 940, 430, 1220, ['rgba(10,6,16,0)', 'rgba(10,6,16,.46)']); c.fillRect(0, 0, W, H); });
+// แสงฟุ้งนุ่มอบอุ่น (bloom) หายใจช้าๆ ใช้กับฉากฝัน/อบอุ่น/ชัยชนะเล็กๆ
+fx('bloom', 'แสงฟุ้งนุ่มอบอุ่น', (c, t) => {
+  c.save(); c.globalCompositeOperation = 'screen';
+  c.fillStyle = rgrad(c, 540, 780, 40, 1060, [`rgba(255,226,172,${0.34 + 0.06 * Math.sin(t * 1.5)})`, 'rgba(255,226,172,0)']); c.fillRect(0, 0, W, H);
+  c.restore();
 });
 // ฝุ่นละอองเล็กๆ ลอยช้าในแสง ใช้กับช็อตเงียบ/อึดอัด
 fx('motes', 'ฝุ่นละอองลอยในแสง', (c, t) => {
