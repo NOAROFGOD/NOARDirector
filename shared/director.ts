@@ -11,7 +11,7 @@ export const SCHEMA_VERSION = 'noar.production/1'
 export const DURATION = 120 // ความยาวเรื่องโหมด AI CREATOR
 const AI_DURATION = DURATION
 export const MAX_TOKENS = 9000 // เพดานของ Creator (ตัวจริงถูกลดตามงบ)
-export const MIN_AI_SHOTS = 20
+export const MIN_AI_SHOTS = 14 // บทลิสต์สั้น (เช่น 7 วิธี) มีเนื้อหาจริงไม่ถึง 20 ช็อต; ขั้นต่ำสูงเกินทำให้โมเดลเติมช็อตซ้ำ
 export const MAX_SHOTS = 36
 export const USER_MAX_SHOTS = 60 // โหมดบทของผู้ใช้: ช็อตมากได้ เพราะห้ามตัดบท
 export const SCRIPT_MIN = 20
@@ -27,7 +27,7 @@ export const MOODS = ['calm', 'smile', 'happy', 'serene', 'pray', 'closed', 'sad
 // คลังท่า/ของถือ/เอฟเฟกต์ของเอนจิน (public/engine) — ต้องตรงกับ people.js และ fx.js (ตรวจด้วย scripts/test-vocab.ts)
 export const POSES = ['stand', 'walk', 'run', 'wai', 'kneel', 'sit', 'tired', 'cheer', 'point', 'carry', 'calm', 'halt', 'wave', 'think', 'hold', 'shock', 'plead', 'pull', 'fall', 'cling'] as const
 export const HELDS = ['spear', 'sword', 'staff', 'torch', 'scroll', 'book', 'flask', 'phone', 'magnifier', 'basket', 'bowl', 'flower', 'lantern', 'flag', 'telescope', 'hammer', 'coin', 'apple', 'paper'] as const
-export const SHOT_FX = ['rain', 'storm', 'snow', 'ash', 'confetti', 'petals', 'leaves', 'sparkle', 'fireflies', 'bubbles', 'smoke', 'embers', 'dust', 'meteors', 'stars', 'rays', 'speed', 'flash', 'shake', 'dark', 'night', 'warm', 'cold', 'memory', 'alert', 'tilt', 'motes', 'impact', 'heartbeat', 'electric', 'fireedge', 'goldedge', 'frost', 'shockwave', 'suspense', 'blackout', 'cinema'] as const
+export const SHOT_FX = ['rain', 'storm', 'snow', 'ash', 'confetti', 'petals', 'leaves', 'sparkle', 'fireflies', 'bubbles', 'smoke', 'embers', 'dust', 'meteors', 'stars', 'rays', 'speed', 'flash', 'shake', 'dark', 'night', 'warm', 'cold', 'memory', 'alert', 'tilt', 'motes', 'impact', 'heartbeat', 'electric', 'fireedge', 'goldedge', 'frost', 'shockwave', 'suspense', 'blackout', 'cinema', 'vignette', 'bloom'] as const
 // HUD บนจอและทรานซิชันของเอนจิน — ต้องตรงกับ public/engine/hud.js
 export const HUDS = ['quest', 'stat', 'warning', 'target', 'profile', 'place', 'countdown', 'notify', 'scan', 'rec'] as const
 export const TRANSITIONS = ['fade', 'black', 'white', 'iris', 'wipe', 'slide', 'zoom', 'glitch', 'blinds'] as const
@@ -36,7 +36,7 @@ export const HUD_HINT = 'quest=กล่องภารกิจ/เป้าห
 export const TRANS_HINT = 'black=จอดำมืด(เวลาผ่านไป/เรื่องหนัก) white=จอขาววาบ(ตื่นรู้/ความทรงจำ) iris=วงกลมหุบเปิด wipe=กระดาษกวาด slide=ดันฉากซ้อนชั้น zoom=พุ่งทะลุ(ตื่นเต้น) glitch=ภาพกระตุก(เทคโนโลยี/ผิดปกติ) blinds=ม่านแถบ fade=ละลาย'
 // ความหมายสั้นๆ ที่ส่งให้ AI เลือกใช้ (ลดการเดา ประหยัด token)
 export const POSE_HINT = 'stand=ยืนเฉย walk=เดิน run=วิ่งหนี wai=ไหว้ kneel=คุกเข่า sit=นั่ง tired=ท้อ/ทรุด cheer=ดีใจชูมือ point=ชี้/อธิบาย carry=แบกของ calm=สงบ halt=ยกมือห้าม wave=โบกมือ think=ครุ่นคิด hold=ถือของ shock=ตกใจ plead=อ้อนวอน pull=ดึง/ลาก fall=ล้ม/ตก cling=เกาะ/กอด'
-export const FX_HINT = 'rain=ฝน storm=พายุ snow=หิมะ ash=เถ้า confetti=กระดาษโปรย petals=กลีบดอกไม้ leaves=ใบไม้ปลิว sparkle=ประกาย fireflies=หิ่งห้อย bubbles=ฟอง smoke=ควัน embers=สะเก็ดไฟ dust=ฝุ่นตลบ meteors=ดาวตก stars=ดาว rays=รัศมีแสง speed=เส้นความเร็ว flash=แสงวาบ shake=จอสั่น dark=มืดลง night=โทนกลางคืน warm=โทนอุ่น cold=โทนเย็น memory=ย้อนอดีต alert=ขอบแดงอันตราย tilt=เบลอขอบบนล่างแบบถ่ายจิ๋ว(ฉากเล่าเรื่องในร่ม) motes=ฝุ่นละอองลอยในแสง(บรรยากาศอึดอัด/เงียบ) impact=เส้นพุ่งขอบจอ(ตื่นเต้น) heartbeat=ขอบจอเต้นตามหัวใจ(ลุ้น) electric=สายฟ้าขอบจอ fireedge=ไฟลุกขอบจอ(เดือด) goldedge=ขอบทอง(ชัยชนะ) frost=น้ำแข็งเกาะขอบ shockwave=คลื่นกระแทก suspense=ความมืดบีบเข้า(ระทึก) blackout=จอมืดสนิทแล้วสว่าง cinema=แถบดำแบบหนัง'
+export const FX_HINT = 'rain=ฝน storm=พายุ snow=หิมะ ash=เถ้า confetti=กระดาษโปรย petals=กลีบดอกไม้ leaves=ใบไม้ปลิว sparkle=ประกาย fireflies=หิ่งห้อย bubbles=ฟอง smoke=ควัน embers=สะเก็ดไฟ dust=ฝุ่นตลบ meteors=ดาวตก stars=ดาว rays=รัศมีแสง speed=เส้นความเร็ว flash=แสงวาบ shake=จอสั่น dark=มืดลง night=โทนกลางคืน warm=โทนอุ่น cold=โทนเย็น memory=ย้อนอดีต alert=ขอบแดงอันตราย tilt=เบลอขอบบนล่างแบบถ่ายจิ๋ว(ฉากเล่าเรื่องในร่ม) motes=ฝุ่นละอองลอยในแสง(บรรยากาศอึดอัด/เงียบ) impact=เส้นพุ่งขอบจอ(ตื่นเต้น) heartbeat=ขอบจอเต้นตามหัวใจ(ลุ้น) electric=สายฟ้าขอบจอ fireedge=ไฟลุกขอบจอ(เดือด) goldedge=ขอบทอง(ชัยชนะ) frost=น้ำแข็งเกาะขอบ shockwave=คลื่นกระแทก suspense=ความมืดบีบเข้า(ระทึก) blackout=จอมืดสนิทแล้วสว่าง cinema=แถบดำแบบหนัง vignette=ขอบมืดนุ่มเน้นกลางภาพ bloom=แสงฟุ้งนุ่มอบอุ่น'
 export const MODES = ['story', 'explainer', 'mix'] as const // AI เลือกเองตามหัวข้อ
 export const ENDINGS = ['twist', 'takeaway', 'cliffhanger', 'question'] as const
 const SOLEMN_MODELS = ['monk', 'monk_elder', 'novice', 'nun', 'white_robe']
@@ -178,8 +178,9 @@ ${creativeDirectionBlock(req)}
 - ทุกช็อตต้องพาเรื่องไปข้างหน้าหรืออธิบายประเด็นปัจจุบัน ห้ามช็อตถมเวลา ห้ามพูดซ้ำความเดิมด้วยคำใหม่
 - ช็อตแรกคือฮุก: say ประโยคเดียวสั้น หยุดนิ้วได้ใน 1-3 วินาที (คำถามแปลก ภาพขัดแย้ง หรือผลลัพธ์ที่น่าตกใจ) ห้ามเริ่มด้วยการเกริ่นหรือทักทาย
 - mode story เน้นการกระทำและอารมณ์ของตัวละคร / explainer เน้นภาพอธิบายและการ์ด / mix สลับกันอย่างมีเหตุผล
-- ยาว ${DURATION} วินาที จำนวน 28 ช็อต ช็อตละ 3-6 วินาที (sec) แบ่งเป็น 18-24 ฉาก บทพูดต่อเนื่องเป็นเรื่องเดียวกันทุกช็อต (scene = ชื่อฉากสั้นๆ ช็อตในฉากเดียวกันใช้ชื่อและ bg เดียวกัน)
+- ยาวราว ${DURATION} วินาที จำนวนช็อตตามเนื้อหาจริง 16-30 ช็อต (เป้าหมายราว 24) ช็อตละ 3-6 วินาที (sec) ถ้าเนื้อหาไม่พอให้ขยายแต่ละประเด็นด้วยเหตุการณ์ใหม่หรือผลที่ตามมา ห้ามวนกลับไปเล่าช็อตก่อนหน้าซ้ำเพื่อเติมให้ครบจำนวน แบ่งเป็น 10-20 ฉาก บทพูดต่อเนื่องเป็นเรื่องเดียวกันทุกช็อต (scene = ชื่อฉากสั้นๆ ช็อตในฉากเดียวกันใช้ชื่อและ bg เดียวกัน)
 - say = บทผู้บรรยายคนเดียว 30-50 ตัวอักษร ภาษาพูดกระชับ ฟังลื่นหู อ่านต่อกันทุกช็อตเป็นบทยาวบทเดียวที่ไม่ขาดตอน ช็อตถัดไปต้องเล่าต่อจากช็อตก่อนทันที มีคำเชื่อม (แล้ว, แต่, ปรากฏว่า) ห้ามขึ้นต้นใหม่ ห้ามทวนซ้ำ ห้ามภาษาเขียนแข็งๆ ห้ามมีเครื่องหมาย | ทุกช็อตต้องมี say ห้ามเว้นว่าง
+- หัวข้อแบบลิสต์ ("N วิธี/ข้อ/อย่าง"): ต้องมีครบ N ข้อตามที่ระบุ วางเป็น ฮุก → ข้อ 1..N (ข้อละ 2-3 ช็อต: สถานการณ์ → วิธี → ผลหรือมุกตบ) → ช็อตปิดตาม ending ห้ามเล่าข้อเดิมซ้ำ และห้ามให้ช็อตสุดท้ายเป็นการทวนช็อตต้นเรื่อง
 - โครงเรื่อง: ฮุกใน 3 วินาทีแรก แล้วบริบท จุดหักเหที่ทิ้งปมทุก 15-25 วินาที จุดสูงสุด ผลที่ตามมา ปิดด้วยคำถามชวนคอมเมนต์
 - ห้ามแต่งตัวเลข สถิติ ปี ชื่อคน งานวิจัย แหล่งอ้างอิง หรือคำพูดอ้าง ถ้าไม่แน่ใจให้พูดว่า "เชื่อกันว่า" หรือ "สมมติว่า" ตัวเลขใน say เขียนเป็นคำอ่าน
 - ห้ามอ้างแหล่งที่มา ("งานวิจัยบอกว่า", "ตามข้อมูลของ...") เว้นแต่ผู้ใช้ให้แหล่งนั้นมาเอง
@@ -311,13 +312,13 @@ export function buildVisualMessages(script: unknown, from: number, to: number, r
 - คิดเป็น visual arc ตลอดเรื่อง: เปิดภาพชวนหยุดดู → ขยายโลก → เพิ่มเดิมพัน → จุดพีค → ภาพปิดจำได้; ถ้ามีหลายสถานที่/หลายแนวคิด ห้าม bg ใดกินเกิน 40% ให้ใช้ฉากที่ตรงเรื่องจาก catalog อย่างมีเหตุผล ไม่วนหมู่บ้าน/ทุ่ง/อวกาศโดยอัตโนมัติ
 - เลือก items เป็นสิ่งที่คนดูควรเห็นจริงในช็อตนั้น เช่น สวรรค์ใช้ bg heaven_day, โรงงานใช้ item factory/gear, อาหารใช้ apple, เมืองใช้ city_street_day/city_street_night, วิทยาศาสตร์ใช้ hospital_day หรือ office_day, ภัยพิบัติใช้ swamp_night/canyon_night; ห้ามแทนสิ่งเฉพาะด้วย orb หรือคนยืนมองทุกครั้ง
 - items ไม่เกิน 3 ต่อช็อต ใช้รหัสเดียวกับตัวละครของเรื่อง ใช้ตัวละครเดิมตลอดเรื่อง ห้ามสลับรหัสของตัวละครเดิม
-- view/cam สลับให้ไม่ซ้ำกัน ห้าม 3 ช็อตติดใช้ view และ cam เดิม จุดเปลี่ยนอารมณ์ใช้ close/face
+- ภาษากล้อง: view/cam สลับให้ไม่ซ้ำกัน ห้าม 3 ช็อตติดใช้ view และ cam เดิม ทุกการเคลื่อนกล้องต้องมีเหตุผล: push=เข้าหาจุดตึงเครียด/ความลับ/ฮุก, pull=เผยภาพรวมหรือจบประเด็น, left/right=ไล่สายตาตามการกระทำ, still=ช็อตที่มีการ์ดหรือหยุดให้คิด; ต้นฉากใหม่ใช้ wide ปูพื้น, จุดอารมณ์พีคใช้ close/face; ห้ามตอบ drift ทุกช็อต
 - mood ต้องตรงกับเหตุการณ์ในบท พระสงฆ์ใช้อารมณ์สุภาพเท่านั้น (calm, smile, serene, pray, closed)
 - move = "none" ทุกช็อต ตัวละครยืนประจำตำแหน่งในฉาก ไม่เดินข้ามจอ
 - pose = ท่าของตัวละครหลักในช็อต (คนพูด/คนแรกใน items) เลือกจากคลังให้ตรงสิ่งที่บทกำลังเล่า ห้ามใช้ท่าเดิมติดกัน 2 ช็อต ช็อตไม่มีคนใช้ \"\" · ท่า: ${POSE_HINT}
 - hold = ของที่ตัวละครหลักถือ ใส่เมื่อบทพูดถึงของนั้นจริง (ราวหนึ่งในสาม) นอกนั้น \"\" · ของ: ${HELDS.join(', ')}
-- fx = เอฟเฟกต์เต็มจอ ใส่เฉพาะช็อตที่เหตุการณ์ต้องการ (ราวหนึ่งในสี่ ไม่เกิน 2 อย่าง) ช็อตเล่าเรื่องในห้อง/อาคารใช้ tilt หรือ motes เพื่อให้ภาพมีมิติ ห้ามใช้ fx เดิมติดกันเกิน 2 ช็อต · เอฟเฟกต์: ${FX_HINT}
-- hudType = HUD บนจอ ใส่เฉพาะจังหวะที่ช่วยเล่าเรื่อง (ไม่เกินราวหนึ่งในห้าของช็อต ห้ามติดกัน) นอกนั้น \"\" · hudText ข้อความไทยสั้นไม่เกิน 24 ตัวอักษร · hudValue 1-100 ใส่เฉพาะเมื่อบทบอกตัวเลขนั้น นอกนั้น 0 · ช็อตที่มีการ์ดไม่ต้องใส่ HUD · HUD: ${HUD_HINT}
+- fx = เอฟเฟกต์เต็มจอ ใส่ราวหนึ่งในสามของช็อต (ไม่เกิน 2 อย่าง/ช็อต) แยกบทบาท: (1) โทนสี/แสงประจำฉาก warm=อบอุ่น/ความสุข cold=เหงา/เศร้า/เย็นชา night/dark=ลึกลับ/ระทึก memory=ความทรงจำ bloom=ฝัน/อบอุ่นนุ่ม vignette=เน้นกลางภาพ ใช้โทนเดียวกันทั้งฉาก (2) บรรยากาศ rain/snow/motes/dust/sparkle/fireflies ตามสถานที่ (3) เน้นอารมณ์ impact/heartbeat/suspense/shockwave/flash เฉพาะจุดพีค 1-3 ครั้งต่อเรื่อง ไม่ติดกัน ห้ามใช้ tilt (เบลอขอบ) กับช็อตที่มีการ์ดหรือ HUD และห้ามใช้ซ้ำกันทุกช็อต ห้าม fx เดิมติดกันเกิน 2 ช็อต · เอฟเฟกต์: ${FX_HINT}
+- hudType = HUD บนจอ ใส่ราวหนึ่งในสามของช็อต (ห้ามติดกัน ห้ามทับช็อตที่มีการ์ด) เลือกตามเหตุการณ์: rec=ฮุก/ภาพแอบถ่าย place=ต้นฉากใหม่ (hudText=ชื่อสถานที่) profile=แนะนำตัวละครครั้งแรก (hudText=ชื่อ) warning=อันตราย/ช็อก target=จับพิรุธ/เล็งเป้า scan=วิเคราะห์/หลักฐาน countdown=จังหวะเร่งเวลา notify=ข้อความ/โทรศัพท์ (hudText เช่น ข้อความใหม่) stat/quest=เมื่อบทพูดถึงค่าหรือภารกิจจริง · hudText ข้อความไทยสั้นไม่เกิน 24 ตัวอักษร ห้ามแต่งตัวเลข · hudValue 1-100 ใส่เฉพาะเมื่อบทบอกตัวเลขนั้น นอกนั้น 0 · ชนิด: ${HUD_HINT}
 - trans = ทรานซิชันเข้าช็อต ใส่เฉพาะช็อตแรกของฉากใหม่ นอกนั้น \"\" · ${TRANS_HINT}
 - key = คำสำคัญ 1 คำ คัดมาจาก say ของช็อตนั้นตรงตัว
 - intent = ภาพช็อตนี้ต้องสื่ออะไรของบท วลีไทยสั้นไม่เกิน 40 ตัวอักษร ทุกช็อตต้องมี
@@ -472,7 +473,7 @@ export function reviewPlan(plan: Plan): PlanReview {
   // HUD / FX / TRANSITIONS
   const hudCount = count(s => !!s.hud)
   const fxCount = count(s => !!s.fx?.length)
-  if (hudCount > Math.ceil(n * 0.3)) add(`HUD มากเกินไป ${hudCount}/${n} ช็อต`)
+  if (hudCount > Math.ceil(n * 0.4)) add(`HUD มากเกินไป ${hudCount}/${n} ช็อต`)
   if (fxCount > Math.ceil(n * 0.65)) add(`FX มากเกินไป ${fxCount}/${n} ช็อต`)
   const adjacentHud = count((s, i) => i > 0 && !!s.hud && !!sh[i - 1].hud)
   if (adjacentHud) add(`HUD แสดงติดกัน ${adjacentHud} จุด`)
@@ -539,8 +540,8 @@ export function buildAssistantMessages(plan: Plan) {
 6) CHARACTERS & CONTINUITY: รักษา model/name/role/เสื้อผ้า/ตำแหน่ง/อารมณ์/ทิศทาง/สิ่งที่ถือให้ต่อเนื่อง; ผู้พูดต้องอยู่ในภาพเมื่อบทต้องการ; ห้ามตัวละครหายหรือเปลี่ยนตัวโดยไม่มีเหตุผล
 7) ACTION & PROPS: ทุกช็อตต้องมี subject และ action ที่มองเห็นได้; Props ต้องตรงกับบท อยู่ในตำแหน่งสมจริง ถูกสเกล และถูกผูกกับมือ/ตัวละครเมื่อถือ; ไม่เพิ่มของประดับที่ไม่เกี่ยวข้อง
 8) CAMERA & COMPOSITION: สลับ wide/mid/close ตามหน้าที่; motivated camera movement, readable silhouette, focal hierarchy, safe area 9:16; การ์ด/ข้อความต้องอ่านได้และไม่ทับจุดสนใจ
-9) LIGHTING & ATMOSPHERE: แสง ทิศทาง เงา สี เวลา และบรรยากาศต้องสนับสนุนอารมณ์ ไม่ใช้คำกว้างหรือ preset เดิมซ้ำทุกฉาก
-10) HUD / FX / TRANSITIONS: ใช้เมื่อช่วยเล่าเรื่องเท่านั้น; ข้อความ/ตัวเลขต้องมีที่มา; ไม่ติดกันหรือมากเกิน; FX ต้องสัมพันธ์กับเหตุการณ์; transition ต้องมีเหตุผลและ renderer รองรับ
+9) LIGHTING & ATMOSPHERE: แสง ทิศทาง เงา สี เวลา และบรรยากาศต้องสนับสนุนอารมณ์ ไม่ใช้คำกว้างหรือ preset เดิมซ้ำทุกฉาก; lighting/atmosphere ถูกแปลงเป็นโทนสีจริงในภาพ จึงใช้คำที่สื่อโทนชัด (อบอุ่น/ทอง, เย็น/น้ำเงิน, มืด/ลึกลับ, ความทรงจำ) และคุมโทนให้คงที่ต่อฉาก
+10) HUD / FX / TRANSITIONS: HUD ราวหนึ่งในสามของช็อตเพื่อให้คลิปดูมีชั้นภาพแบบเกม/สารคดี และเอฟเฟกต์ต้องมีบทบาท (โทนสี/บรรยากาศ/เน้นอารมณ์) ห้ามเบลอทับการ์ดหรือ HUD; ข้อความ/ตัวเลขต้องมีที่มา; ไม่ติดกัน; FX ต้องสัมพันธ์กับเหตุการณ์; transition ต้องมีเหตุผลและ renderer รองรับ
 11) AUDIO / TIMELINE: บทพูดต้องมีเสียง/ผู้พูดที่ถูกต้อง; sec รวมต้องสัมพันธ์กับความยาวเรื่อง; จังหวะภาพต้องรับกับคำพูดและเสียง ไม่ตัดเหตุการณ์กลางคัน
 12) RENDERER REALITY: เลือกเฉพาะ bg/items/pose/hold/fx/hud/trans ที่มีอยู่จริงใน catalog และตรวจว่า field ที่ส่งมาถูก renderer ใช้จริง ห้ามอ้างว่ามีเอฟเฟกต์ที่ renderer ไม่รองรับ
 13) FINAL PASS: ตรวจทุกช็อตและภาพรวมทั้งเรื่อง แก้เฉพาะจุดที่ผิด แล้วตรวจซ้ำทั้งช็อตที่แก้และช็อตข้างเคียง ห้ามคืนสถานะผ่านหากยังมี blocker
