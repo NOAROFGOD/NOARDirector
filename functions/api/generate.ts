@@ -9,7 +9,7 @@ import { consume, readBoost, today } from '../../server/auth'
 import { HttpError, guard, readJson, saveProject } from '../../server/lib'
 import { logAi } from '../../server/usage'
 import { autonomousBrainExplore, getBrain, knowledge, newReport, reviewScript, saveReport } from '../../server/brain-v3'
-import { applyCraft, formatHints, repairPlan, shotHints } from '../../shared/brain-v3/direct'
+import { applyCraft, formatHints, polishPlan, repairPlan, shotHints } from '../../shared/brain-v3/direct'
 import { buildContinuityContext, loadAutonomyContext, persistAutonomyOutcome } from '../../server/autonomy'
 
 // POST /api/generate — Research → GLM/Gemma Debate → Creator → Iterative Script QA → Visual Director → Renderer QA → Learning Memory
@@ -289,17 +289,34 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       else if (needReview) {
         send({ stage: 'assistant', model: ASSISTANT_MODEL, detail: 'GPT Creative Director กำลังวิจารณ์และยกระดับภาพทุกช็อต' })
         try {
-          const r = await env.AI!.run(ASSISTANT_MODEL, {
-            messages: asMsgs,
-            response_format: { type: 'json_object' },
-            chat_template_kwargs: { enable_thinking: false },
-            max_completion_tokens: asMax,
-            max_tokens: asMax,
-            temperature: 0.4,
-          })
-          const out = (r as any)?.response ?? (r as any)?.choices?.[0]?.message?.content ?? ''
-          budget.record(ASSISTANT_MODEL, asIn, r, typeof out === 'string' ? out : JSON.stringify(out), asMax)
-          direction = readAiResponse(r)
+          // ลองใหม่ 1 ครั้งเมื่อ JSON ถูกตัด/ว่าง (GLM ตอบไทยยาวมักล้มรอบแรก) โดยจำกัดเวลาไม่ให้ค้าง
+          const callAssistant = async (maxTok: number, hint: string) => {
+            const msgs = hint ? [{ ...asMsgs[0], content: asMsgs[0].content + hint }, ...asMsgs.slice(1)] : asMsgs
+            let timer: ReturnType<typeof setTimeout> | undefined
+            try {
+              const r: unknown = await Promise.race([
+                env.AI!.run(ASSISTANT_MODEL, {
+                  messages: msgs,
+                  response_format: { type: 'json_object' },
+                  chat_template_kwargs: { enable_thinking: false },
+                  max_completion_tokens: maxTok,
+                  max_tokens: maxTok,
+                  temperature: 0.4,
+                }),
+                new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('assistant_timeout')), 90_000) }),
+              ])
+              const o = (r as any)?.response ?? (r as any)?.choices?.[0]?.message?.content ?? ''
+              budget.record(ASSISTANT_MODEL, messagesChars(msgs), r, typeof o === 'string' ? o : JSON.stringify(o), maxTok)
+              return readAiResponse(r)
+            } finally { clearTimeout(timer) }
+          }
+          try { direction = await callAssistant(asMax, '') }
+          catch (first) {
+            report.decisions.push(`assistant_retry:${(first as Error).message.slice(0, 60)}`)
+            const retryMax = allot(ASSISTANT_MODEL, budget.left, asIn, ASSISTANT_MAX_TOKENS, ASSISTANT_MIN_OUT)
+            if (!retryMax) throw first
+            direction = await callAssistant(retryMax, '\nตอบกระชับ: ระบุเฉพาะช็อตที่ต้องแก้ ข้อความต่อรายการไม่เกิน 60 ตัวอักษร ห้ามมีข้อความนอก JSON')
+          }
           assistantReviewed = true
           send({ stage: 'assistant', model: ASSISTANT_MODEL, detail: 'ผู้กำกับตรวจและเสนอการปรับภาพเสร็จ', neurons: budget.spent, budget: budget.total })
         } catch (e) {
@@ -311,8 +328,9 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       // ด่านภาพ: ใช้การ์ดเติมช่องที่ยังว่าง/เป็นค่ากลาง แล้วแก้ข้อผิดพลาดด้วยโค้ด
       let built = buildProduction(raw, req, userMode ? 1 : MIN_AI_SHOTS, direction, !userMode, (p) => {
         const applied = applyCraft(p, shotHints(p.shots, cards))
-        const repaired = repairPlan(applied.plan)
-        report.applied.push(...applied.changes, ...repaired.changes)
+        const polished = polishPlan(applied.plan) // กล้อง/แสง-สี/HUD/เอฟเฟกต์/ทรานซิชัน
+        const repaired = repairPlan(polished.plan)
+        report.applied.push(...applied.changes, ...polished.changes, ...repaired.changes)
         return repaired.plan
       })
 
@@ -352,8 +370,9 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         try { revisionDirection = readAiResponse(revisionResult) } catch { break }
         const candidate = buildProduction(built.production.plan, req, userMode ? 1 : MIN_AI_SHOTS, revisionDirection, !userMode, (p) => {
           const applied = applyCraft(p, shotHints(p.shots, cards))
-          const repaired = repairPlan(applied.plan)
-          report.applied.push(...applied.changes, ...repaired.changes)
+          const polished = polishPlan(applied.plan)
+          const repaired = repairPlan(polished.plan)
+          report.applied.push(...applied.changes, ...polished.changes, ...repaired.changes)
           return repaired.plan
         })
         if (userMode) assertScriptIntact(req.script!, candidate.production)
