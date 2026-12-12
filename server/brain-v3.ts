@@ -7,13 +7,16 @@
 // ขั้นตรวจ/แก้ล้มได้โดยใช้บทเดิม ส่วนคลังโหลดไม่ได้ = ไม่สร้างบท
 import { createBrain, formatBrainContext } from '../shared/brain-v3/retrieve.js'
 import { slimReport } from '../shared/brain-v3/admin.js'
-import { checkScript, dropDuplicateTail, type Issue } from '../shared/brain-v3/quality'
+import { checkScript, checkStory, dropDuplicateTail, type Issue } from '../shared/brain-v3/quality'
 import { Budget, allot, messagesChars } from '../shared/budget'
 import { ASSISTANT_MODEL, MODEL, readAiResponse, type DirectorRequest } from '../shared/director'
 import type { Env } from './lib'
 
 type DB = NonNullable<Env['DB']>
-const CALL_TIMEOUT_MS = 90_000
+const CALL_TIMEOUT_MS = 45_000 // เดิม 90 วิ x หลายรอบ x retry ทำให้บทค้างเป็นสิบนาที
+const REVIEW_DEADLINE_MS = 170_000 // เพดานเวลารวมของ Critique/Revise ทั้งขั้น เกินแล้วส่งฉบับที่ดีที่สุดที่มี
+const REVIEW_NEURON_CAP = 150 // เพดาน Neurons รวมของ Critique/Revise ทั้งขั้น (เดิมไม่จำกัด จึงวนกินจนเกิน 1,000)
+const REVIEW_MAX_ROUNDS = 2 // Critique → Revise → Critique ยืนยัน (เดิม 3 รอบ x 3 คำขอ)
 export const CRITERIA = ['intent_fit', 'hook_strength', 'story_structure', 'causality', 'originality', 'character_truth', 'dialogue_quality', 'thai_plausibility', 'humor_or_emotion', 'pacing', 'payoff_ending', 'visual_readability', 'scene_variety', 'prop_use', 'camera_language', 'hud_fx_relevance', 'continuity', 'factual_discipline']
 
 let brain: ReturnType<typeof createBrain> | null = null
@@ -115,6 +118,46 @@ ${seedKnowledge.slice(0, 4200)}
   }
 }
 
+/**
+ * ค้นคลังสมองหลักทุกหมวดแบบหลายมุม "ด้วยโค้ด" (0 Neurons / 0 วินาทีรอโมเดล)
+ * แทนที่ autonomousBrainExplore ที่ต้องจ้าง GLM ไปถามคำถามก่อน: ได้ความรู้กว้างกว่าและไม่เสียเงินสักตัว
+ */
+const SWEEP_FACETS = [
+  'โครงเรื่อง ฮุก เหตุและผล จุดพลิก ตอนจบ callback',
+  'บทสนทนา ตัวละครสองคน โต้ตอบ ความขัดแย้ง ประชด ความรู้สึก',
+  'พร็อพ มือถือ หน้าจอ ข้อความ การ์ดข้อมูล หลักฐาน',
+  'ย้อนอดีต ความทรงจำ แสง สี อารมณ์ ฉาก สถานที่ไทย',
+  'มุมกล้อง ภาพใกล้ ช็อตแทรก จังหวะ ตัดต่อ ทรานซิชัน',
+  'ตัวเลข ข้อเท็จจริง ความน่าเชื่อถือ มุก ตลก ความเศร้า',
+]
+export async function brainSweep(o: { env: Env; request: Request; req: DirectorRequest; report: BrainReport; maxChars?: number }) {
+  const { env, request, req, report } = o
+  const topic = [req.topic, req.genre, req.brief].filter(Boolean).join(' | ')
+  const brain = getBrain(env, request)
+  const merged: any = { used: { craft: [], expansion: [], principles: [], v2: [], scenarios: [], banks: [], doctrine: [] }, summary: { total: 0, ms: 0, matchedPrompt: true } }
+  const seen = new Set<string>()
+  try {
+    for (const facet of SWEEP_FACETS) {
+      const found = await brain.retrieve({ prompt: `${topic} ${facet}`, genre: req.genre }, { stage: 'explore' })
+      merged.summary.ms += found.summary.ms
+      for (const [kind, items] of Object.entries(found.used)) {
+        for (const it of items as any[]) {
+          if (!it?.id || seen.has(it.id)) continue
+          seen.add(it.id)
+          merged.used[kind].push(it)
+        }
+      }
+    }
+  } catch (e) {
+    report.decisions.push(`brain_sweep_failed:${(e as Error).message}`)
+    return ''
+  }
+  const { text, ids } = formatBrainContext(merged, { maxChars: o.maxChars ?? 7000 })
+  report.brainUsage.push({ stage: 'brain_sweep', model: 'local-retrieval (0 Neurons)', facets: SWEEP_FACETS.length, ms: merged.summary.ms, items: ids })
+  report.decisions.push(`brain_sweep_facets:${SWEEP_FACETS.length};unique_knowledge:${ids.length};neurons:0`)
+  return ids.length ? text : ''
+}
+
 const shotsOf = (s: any): any[] => (Array.isArray(s?.shots) ? s.shots : [])
 
 /** แก้ได้เฉพาะ say ของช็อตที่ระบุ และรับเฉพาะบรรทัดที่ไม่สร้างปัญหาใหม่ */
@@ -175,7 +218,11 @@ export async function reviewScript(o: {
   budget: Budget; reserve: number; report: BrainReport
 }): Promise<any> {
   const { env, request, req, script, budget, report } = o
-  const spare = () => budget.total - o.reserve - budget.spent // ส่วนที่ใช้ได้โดยไม่กินงบจัดภาพ
+  const t0 = Date.now()
+  const spent0 = budget.spent
+  // ส่วนที่ใช้ได้โดยไม่กินงบจัดภาพ และไม่เกินเพดานของขั้นตรวจบทนี้
+  const spare = () => Math.min(budget.total - o.reserve - budget.spent, REVIEW_NEURON_CAP - (budget.spent - spent0))
+  const checks = (shots: any[]): Issue[] => [...checkScript(shots, facts), ...checkStory(shots, facts)]
   const facts = [req.topic, req.brief].filter(Boolean).join(' ')
 
   const askOnce = async (model: string, system: string, user: string, cap: number, minOut: number): Promise<any> => {
@@ -206,10 +253,10 @@ export async function reviewScript(o: {
   }
   // คำตอบภาษาไทยยาวมักถูกตัดกลาง JSON: เผื่อ token มากขึ้น และลองใหม่ 1 ครั้ง
   const ask = async (model: string, system: string, user: string, cap: number, minOut: number): Promise<any> => {
-    try { return await askOnce(model, system, user, Math.max(cap, 2500), minOut) }
+    try { return await askOnce(model, system, user, Math.max(cap, 2000), minOut) }
     catch (e) {
-      if ((e as { code?: string }).code !== 'ai_invalid_json') throw e
-      return await askOnce(model, system + ' ตอบสั้นที่สุด: problem และ fix ข้อละไม่เกิน 60 ตัวอักษร ห้ามมีข้อความนอก JSON', user, 3500, minOut)
+      if ((e as { code?: string }).code !== 'ai_invalid_json') throw e // timeout/งบหมด = ไม่ลองซ้ำ (ลองซ้ำคือสาเหตุที่เคยกินเวลา 600 วิ)
+      return await askOnce(model, system + ' ตอบสั้นที่สุด: problem และ fix ข้อละไม่เกิน 60 ตัวอักษร ห้ามมีข้อความนอก JSON', user, 2800, minOut)
     }
   }
   // ต้องมีคะแนนครบทั้ง 18 เกณฑ์ ไม่งั้นถือว่าไม่มีคะแนน (กันกรณีตอบมาแค่ 2-3 เกณฑ์แล้วค่าเฉลี่ยพุ่งเป็น 5)
@@ -221,13 +268,13 @@ export async function reviewScript(o: {
   const lines = (s: any) => shotsOf(s).map((x, i) => `${i + 1}. ${x?.say ?? ''}`).join('\n')
 
   let current = script // ฉบับล่าสุดที่ดีขึ้นแล้ว ใช้ส่งงานแม้คะแนนไม่ถึงเกณฑ์
-  let lastTotal: number | undefined
+  let lastTotal: number | undefined // คะแนนล่าสุดจากผู้ตรวจจริง (ไม่ใช้คะแนน re-score ที่ให้เองหลังแก้ ซึ่งเคยทำให้ log ขัดกัน 4.94 vs 2.28)
   try {
     let previousSignature = ''
-    let bestScore = -1
-    const maxRounds = 3 // bounded iterative loop; provider limits and stagnation guard still apply
+    const maxRounds = REVIEW_MAX_ROUNDS
     for (let round = 1; round <= maxRounds; round++) {
-      const hard = checkScript(shotsOf(current), facts)
+      if (Date.now() - t0 > REVIEW_DEADLINE_MS) throw new Error(`หมดเวลาตรวจบท (${Math.round((Date.now() - t0) / 1000)} วิ) ส่งฉบับล่าสุดแทนการรอต่อ`)
+      const hard = checks(shotsOf(current))
       const signature = hard.map(x => `${x.n}:${x.code}`).sort().join('|')
       let guide = ''
       let critique: any
@@ -252,6 +299,7 @@ export async function reviewScript(o: {
       const soft: Issue[] = critique.issues.slice(0, 8).map((x: any) => ({ n: Number(x.n), code: 'critic', problem: String(x.problem).slice(0, 160), fix: String(x.fix).slice(0, 160) }))
       const issues = [...hard.slice(0, 10), ...soft]
       const total = scoreOf(critique)
+      lastTotal = total
       report.stages.push({ stage: 'critique', round, total, scores: critique?.scores, issues: issues.map((x) => ({ criterion: `ช็อต ${x.n} ${x.code}`, problem: x.problem, fix: x.fix })) })
       if (!issues.length && total !== undefined && total >= 3.5) {
         report.final = { label: round === 1 ? 'passed' : 'iteratively_revised', total }
@@ -276,22 +324,15 @@ export async function reviewScript(o: {
       if (fixed.rejected.length) report.decisions.push(`qa_rejected_round_${round}_shots_${fixed.rejected.join(',')}`)
       if (!fixed.changed.length && !fixed.metadataChanged) throw new Error(`Revision รอบ ${round} ไม่สามารถแก้ปัญหาที่ Critique พบได้`)
 
-      const left = checkScript(shotsOf(fixed.script), facts)
-      let after: number | undefined
-      try {
-        after = scoreOf(await ask(ASSISTANT_MODEL,
-          'คุณคือผู้ตรวจบทอิสระ ให้คะแนน 0-5 ครบทุกเกณฑ์ 18 ด้านโดยเทียบกับข้อกำหนดเดิม ห้ามให้คะแนนเพิ่มเพราะมีการแก้ ตอบ JSON เท่านั้น',
-          `${guide}\n\nหัวข้อ: ${facts}\nบทหลังแก้:\n${lines(fixed.script)}\n\nเกณฑ์: ${CRITERIA.join(', ')}\nตอบ: {"scores":{}}`, 700, 220))
-      } catch (e) { report.decisions.push(`qa_score_failed_round_${round}:${(e as Error).message}`) }
-      // รับการแก้เมื่อโค้ดตรวจพบปัญหาลดลง หรือมีช็อตถูกแก้จริงและคะแนนครบ 18 เกณฑ์สูงขึ้นอย่างมีนัย (แก้แค่ metadata + คะแนนเด้ง ไม่นับ)
+      // QA ด้วยโค้ดล้วน (0 Neurons): รับการแก้เมื่อมีช็อตถูกแก้จริงและปัญหาที่โค้ดตรวจได้ไม่เพิ่ม
+      // ผู้ตรวจ AI รอบถัดไปจะเป็นคนยืนยันคะแนนจริง จึงไม่ให้โมเดลให้คะแนนตัวเองซ้ำอีกรอบ
+      const left = checks(shotsOf(fixed.script))
       const worse = left.length > hard.length
-      const improved = !worse && (left.length < hard.length || (fixed.changed.length > 0 && after !== undefined && total !== undefined && after >= total + 0.2))
-      report.stages.push({ stage: 'qa', round, total: after, qa: [{ id: 'code_checks', pass: left.length <= hard.length, detail: `${hard.length} → ${left.length}` }, { id: 'full_score', pass: after !== undefined, detail: after === undefined ? 'คะแนนไม่ครบ 18 เกณฑ์ ไม่นับ' : String(after) }] })
+      const improved = !worse && fixed.changed.length > 0
+      report.stages.push({ stage: 'qa', round, total: undefined, qa: [{ id: 'code_checks', pass: !worse, detail: `${hard.length} → ${left.length}` }] })
       if (!improved) throw new Error(`Revision รอบ ${round} ไม่ทำให้คุณภาพดีขึ้น จึงไม่รับการแก้ไข`)
       current = fixed.script
-      bestScore = Math.max(bestScore, after ?? total ?? 0)
-      lastTotal = after ?? total
-      report.decisions.push(`revision_kept_round_${round}_shots_${fixed.changed.join(',')};metadata_${fixed.metadataChanged};score_${bestScore}`)
+      report.decisions.push(`revision_kept_round_${round}_shots_${fixed.changed.join(',')};metadata_${fixed.metadataChanged};code_issues_${hard.length}_to_${left.length}`)
     }
     throw new Error('Script QA จบโดยไม่ผ่านเกณฑ์')
   } catch (e) {
