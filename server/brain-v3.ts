@@ -15,7 +15,7 @@ import type { Env } from './lib'
 type DB = NonNullable<Env['DB']>
 const CALL_TIMEOUT_MS = 45_000 // เดิม 90 วิ x หลายรอบ x retry ทำให้บทค้างเป็นสิบนาที
 const REVIEW_DEADLINE_MS = 170_000 // เพดานเวลารวมของ Critique/Revise ทั้งขั้น เกินแล้วส่งฉบับที่ดีที่สุดที่มี
-const REVIEW_NEURON_CAP = 150 // เพดาน Neurons รวมของ Critique/Revise ทั้งขั้น (เดิมไม่จำกัด จึงวนกินจนเกิน 1,000)
+const REVIEW_NEURON_CAP = 450 // 150 ไม่พอรอบยืนยันคะแนน (log: neuron_budget) // เพดาน Neurons รวมของ Critique/Revise ทั้งขั้น (เดิมไม่จำกัด จึงวนกินจนเกิน 1,000)
 const REVIEW_MAX_ROUNDS = 2 // Critique → Revise → Critique ยืนยัน (เดิม 3 รอบ x 3 คำขอ)
 export const CRITERIA = ['intent_fit', 'hook_strength', 'story_structure', 'causality', 'originality', 'character_truth', 'dialogue_quality', 'thai_plausibility', 'humor_or_emotion', 'pacing', 'payoff_ending', 'visual_readability', 'scene_variety', 'prop_use', 'camera_language', 'hud_fx_relevance', 'continuity', 'factual_discipline']
 
@@ -130,12 +130,12 @@ const SWEEP_FACETS = [
   'มุมกล้อง ภาพใกล้ ช็อตแทรก จังหวะ ตัดต่อ ทรานซิชัน',
   'ตัวเลข ข้อเท็จจริง ความน่าเชื่อถือ มุก ตลก ความเศร้า',
 ]
-export async function brainSweep(o: { env: Env; request: Request; req: DirectorRequest; report: BrainReport; maxChars?: number }) {
+export async function brainSweep(o: { env: Env; request: Request; req: DirectorRequest; report: BrainReport; maxChars?: number; exclude?: string[] }) {
   const { env, request, req, report } = o
   const topic = [req.topic, req.genre, req.brief].filter(Boolean).join(' | ')
   const brain = getBrain(env, request)
   const merged: any = { used: { craft: [], expansion: [], principles: [], v2: [], scenarios: [], banks: [], doctrine: [] }, summary: { total: 0, ms: 0, matchedPrompt: true } }
-  const seen = new Set<string>()
+  const seen = new Set<string>(o.exclude ?? [])
   try {
     for (const facet of SWEEP_FACETS) {
       const found = await brain.retrieve({ prompt: `${topic} ${facet}`, genre: req.genre }, { stage: 'explore' })
@@ -279,7 +279,7 @@ export async function reviewScript(o: {
       let guide = ''
       let critique: any
       try {
-        guide = await knowledge(env, request, req, 'critique', ASSISTANT_MODEL, 2200, report)
+        guide = await knowledge(env, request, req, 'critique', ASSISTANT_MODEL, 5000, report)
         critique = await ask(
           ASSISTANT_MODEL,
           'คุณคือ NOAR Lead Story Critic ในการประชุมกับผู้เขียนบท ให้คะแนน 0-5 อย่างเข้มงวด ตรวจทุกเกณฑ์ 18 ด้าน แยกปัญหาที่แก้ได้จริง ห้ามชมเพื่อเอาใจ และห้ามสร้างข้อเท็จจริงใหม่ ตอบ JSON เท่านั้น',
@@ -301,7 +301,8 @@ export async function reviewScript(o: {
       const total = scoreOf(critique)
       lastTotal = total
       report.stages.push({ stage: 'critique', round, total, scores: critique?.scores, issues: issues.map((x) => ({ criterion: `ช็อต ${x.n} ${x.code}`, problem: x.problem, fix: x.fix })) })
-      if (!issues.length && total !== undefined && total >= 3.5) {
+      // ผู้ตรวจ AI มักติเล็กน้อยเสมอ: ผ่านได้ถ้าโค้ดไม่พบปัญหาและคะแนนสูงพอ
+      if (total !== undefined && ((!issues.length && total >= 3.5) || (round > 1 && !hard.length && total >= 3.8))) {
         report.final = { label: round === 1 ? 'passed' : 'iteratively_revised', total }
         report.decisions.push(`script_quality_passed_round_${round}`)
         return current
