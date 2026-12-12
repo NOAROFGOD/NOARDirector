@@ -33,3 +33,17 @@ export function checkScript(shots: { say?: unknown }[], facts = ''): Issue[] {
   })
   return out
 }
+
+/**
+ * ตัดช็อต "ท้ายเรื่อง" ที่ซ้ำกับช็อตก่อนหน้าเป็นก้อน (ผู้เขียนเติมให้ครบจำนวนช็อต) คืนบทที่เหลือและเลขช็อตที่ตัด
+ * ทำเฉพาะเมื่อซ้ำต่อเนื่องจนจบเรื่อง ≥ 3 ช็อต และช็อตที่เหลือไม่ต่ำกว่า minKeep
+ */
+export function dropDuplicateTail<T extends { say?: unknown }>(shots: T[], facts = '', minKeep = 12): { shots: T[]; dropped: number[] } {
+  const dup = new Set(checkScript(shots, facts).filter((x) => x.code === 'duplicate').map((x) => x.n))
+  let cut = shots.length
+  while (cut > 0 && dup.has(cut)) cut--
+  const dropped: number[] = []
+  for (let n = cut + 1; n <= shots.length; n++) dropped.push(n)
+  if (dropped.length < 3 || cut < minKeep) return { shots, dropped: [] }
+  return { shots: shots.slice(0, cut), dropped }
+}

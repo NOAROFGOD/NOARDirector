@@ -8,6 +8,8 @@ import { matchCues, type CraftCard } from './retrieve.js'
 const PRIORITY = ['emo', 'prop', 'psy', 'rel', 'fx', 'cam', 'hud', 'dlg']
 const ALLOWED: Record<string, readonly string[]> = { mood: MOODS, pose: POSES, view: VIEWS, cam: CAMS, fx: SHOT_FX, hud: HUDS, hold: HELDS, trans: TRANSITIONS }
 const TEXT_FREE_HUD = ['warning', 'target', 'scan', 'rec'] // HUD ชนิดอื่นต้องมีข้อความ/ตัวเลข ห้ามให้โค้ดแต่งเอง
+const TONE_FX = ['warm', 'cold', 'night', 'dark', 'memory', 'goldedge'] as const
+const STRONG_FX: readonly string[] = ['impact', 'shockwave', 'blackout', 'suspense', 'heartbeat', 'electric', 'fireedge', 'frost', 'flash', 'shake', 'alert']
 const PROPS = ENGINE_MODELS.filter(([id]) => id.startsWith('th_')).map(([id, th]) => [id, th] as const)
 
 export interface ShotHint { n: number; cards: CraftCard[]; apply: Record<string, string>; from: Record<string, string> }
@@ -84,8 +86,11 @@ export function repairPlan(plan: Plan): { plan: Plan; changes: Change[] } {
   const changes: Change[] = []
   const log = (i: number, field: string, to: string, rule: string) => changes.push({ n: i + 1, field, to, rule })
   const shots = plan.shots.map((s) => ({ ...s }))
-  const maxHud = Math.ceil(shots.length / 4)
-  let huds = 0
+  const maxHud = Math.min(10, Math.ceil(shots.length * 0.4)) // HUD ราวหนึ่งในสามของเรื่อง (ไม่ติดกัน)
+  const maxTilt = Math.max(1, Math.ceil(shots.length / 6))
+  const maxStrong = Math.max(2, Math.ceil(shots.length / 6))
+  let huds = 0, tilts = 0, strong = 0
+  const isNightBg = (bg: unknown) => /_night$|night/.test(String(bg ?? ''))
   shots.forEach((s, i) => {
     const p = shots[i - 1], pp = shots[i - 2]
     // Held phone is rendered on the character's hand; remove the duplicate free-standing prop.
@@ -105,10 +110,182 @@ export function repairPlan(plan: Plan): { plan: Plan; changes: Change[] } {
       log(i, 'cam', s.cam, 'view/cam ซ้ำ 3 ช็อต')
     }
     if (s.pose && p?.pose === s.pose && s.pose !== 'stand' && s.pose !== 'sit') { delete s.pose; log(i, 'pose', '', 'ท่าซ้ำติดกัน') }
+    // ── สุขอนามัยของเอฟเฟกต์: กันภาพเบลอ/มืดซ้อน/อ่านไม่ออก ──
+    if (s.fx?.length) {
+      let fx = [...new Set(s.fx)]
+      const drop = (f: string, why: string) => { if (fx.includes(f as never)) { fx = fx.filter((x) => x !== f); log(i, 'fx', fx.join(), why) } }
+      if (s.card || s.hud) drop('tilt', 'เบลอขอบบน/ล่างทับการ์ดหรือ HUD อ่านยาก')
+      if (s.card) for (const f of ['impact', 'shockwave', 'suspense', 'blackout', 'flash', 'shake', 'cinema']) drop(f, 'เอฟเฟกต์แรงทับการ์ดข้อมูล')
+      if (fx.includes('tilt' as never)) {
+        if (tilts >= maxTilt || p?.fx?.includes('tilt' as never)) drop('tilt', 'tilt มากหรือติดกัน ภาพเบลอทั้งเรื่อง')
+        else tilts++
+      }
+      if (fx.includes('night' as never) && (isNightBg(s.bg) || fx.includes('dark' as never))) drop('night', 'โทนมืดซ้อนกัน')
+      if (fx.includes('warm' as never) && fx.includes('cold' as never)) drop('cold', 'โทนอุ่นและเย็นขัดกัน')
+      if (fx.includes('dark' as never) && fx.includes('suspense' as never)) drop('dark', 'มืดซ้อนความระทึก')
+      const hardFx = fx.filter((f) => STRONG_FX.includes(f))
+      if (hardFx.length) {
+        if (strong >= maxStrong || STRONG_FX.some((f) => p?.fx?.includes(f as never))) for (const f of hardFx) drop(f, 'เอฟเฟกต์แรงมากหรือติดกัน')
+        else strong++
+      }
+      if (fx.length > 2) { fx = fx.slice(0, 2); log(i, 'fx', fx.join(), 'FX ต่อช็อตเกิน 2') }
+      s.fx = fx as typeof s.fx
+      if (!s.fx.length) delete s.fx
+    }
     if (s.fx?.length && pp?.fx && p?.fx) {
-      const kept = s.fx.filter((f) => !(p.fx!.includes(f) && pp.fx!.includes(f)))
+      const kept = s.fx.filter((f) => (TONE_FX as readonly string[]).includes(f) || !(p.fx!.includes(f) && pp.fx!.includes(f))) // โทนสีประจำฉากต้องต่อเนื่องได้
       if (kept.length !== s.fx.length) { s.fx = kept; log(i, 'fx', kept.join(), 'FX ซ้ำ 3 ช็อต') }
     }
   })
+  return { plan: { ...plan, shots }, changes }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Cinematic Polish: ยกระดับ กล้อง/แสง-สี/เอฟเฟกต์/HUD/ทรานซิชัน ด้วยกติกาที่ตรวจสอบได้ (ไม่แตะบทพูด ไม่แต่งข้อเท็จจริง)
+// ข้อความ HUD ใช้เฉพาะที่มีที่มาในแผน: ชื่อฉาก, ชื่อตัวละคร, ป้ายกลางๆ ที่ไม่ใช่ข้อเท็จจริง (เช่น "ข้อความใหม่")
+// ──────────────────────────────────────────────────────────────────────────────
+const EMOTIVE = ['shock', 'worry', 'sly', 'angry', 'shout', 'cry', 'wonder']
+const GRADE_WORDS: [RegExp, (typeof TONE_FX)[number]][] = [
+  [/ความทรงจำ|อดีต|ย้อน|ซีเปีย|เมื่อก่อน/, 'memory'],
+  [/อบอุ่น|อุ่น|ทอง|เหลืองนวล|ส้ม|เช้า|แดดอ่อน|พระอาทิตย์|สดใส|นุ่มนวล/, 'warm'],
+  [/เย็น|น้ำเงิน|ฟ้าเทา|เหงา|เศร้า|ว้าเหว่|หนาว|เย็นชา|ซีด/, 'cold'],
+  [/มืด|ดึก|กลางคืน|ลึกลับ|น่ากลัว|ระทึก|เงาทึบ/, 'dark'],
+]
+const MOOD_GRADE: Record<string, (typeof TONE_FX)[number]> = { happy: 'warm', smile: 'warm', wonder: 'warm', serene: 'warm', sad: 'cold', cry: 'cold', tired: 'cold', worry: 'cold' }
+
+export function polishPlan(plan: Plan): { plan: Plan; changes: Change[] } {
+  const changes: Change[] = []
+  const log = (i: number, field: string, to: string, rule: string) => changes.push({ n: i + 1, field, to, rule })
+  const n = plan.shots.length
+  const shots = plan.shots.map((s) => ({ ...s, items: [...s.items], ...(s.fx ? { fx: [...s.fx] } : {}) })) as PlanShot[]
+  if (n < 3) return { plan, changes }
+  const sceneStart = (i: number) => i > 0 && shots[i].scene !== shots[i - 1].scene
+  const hasTone = (s: PlanShot) => !!s.fx?.some((f) => (TONE_FX as readonly string[]).includes(f))
+  const addFx = (i: number, f: string, rule: string) => {
+    const s = shots[i]
+    if ((s.fx?.length ?? 0) >= 2 || s.fx?.includes(f as never) || !(SHOT_FX as readonly string[]).includes(f)) return false
+    s.fx = [...(s.fx ?? []), f as (typeof SHOT_FX)[number]]
+    log(i, 'fx', f, rule)
+    return true
+  }
+
+  // 1) กล้องที่มีเหตุผล: แทนค่า drift (ค่ากลาง) ด้วยการเคลื่อนที่ตามหน้าที่ของช็อต
+  let side = 0
+  shots.forEach((s, i) => {
+    if (s.card) return
+    const prev = shots[i - 1]
+    if (s.cam === 'drift') {
+      let cam: PlanShot['cam'] | '' = ''
+      if (i === 0) cam = 'push' // ฮุก: ดึงเข้าหาเรื่อง
+      else if (i === n - 1) cam = 'pull' // ปิดเรื่อง: ถอยให้เห็นภาพรวม
+      else if (EMOTIVE.includes(s.mood)) cam = 'push'
+      else if (sceneStart(i)) cam = 'pull' // เผยฉากใหม่
+      else cam = side++ % 2 ? 'right' : 'left'
+      if (cam === prev?.cam) cam = cam === 'push' ? 'left' : cam === 'pull' ? 'right' : 'push'
+      s.cam = cam as PlanShot['cam']
+      log(i, 'cam', cam, 'กล้องเคลื่อนตามหน้าที่ช็อต')
+    }
+    // มุมภาพ: ฮุกใกล้ตัว, ต้นฉากใหม่กว้างเพื่อปูพื้น, จุดอารมณ์พีคใกล้
+    if (i === 0 && s.view === 'mid' && s.items.length) { s.view = 'close'; log(i, 'view', 'close', 'ฮุกใช้ภาพใกล้ดึงสายตา') }
+    else if (sceneStart(i) && s.view === 'mid') { s.view = 'wide'; log(i, 'view', 'wide', 'ต้นฉากใหม่ปูพื้นด้วยภาพกว้าง') }
+    else if (s.view === 'mid' && ['shock', 'angry', 'shout', 'cry'].includes(s.mood)) { s.view = 'close'; log(i, 'view', 'close', 'จุดอารมณ์แรงใช้ภาพใกล้') }
+    if (i >= 2 && shots[i - 1].view === s.view && shots[i - 2].view === s.view && !shots[i - 1].card) {
+      const next: Record<string, PlanShot['view']> = { wide: 'mid', mid: 'close', close: 'mid', face: 'close' }
+      s.view = next[s.view]
+      log(i, 'view', s.view, 'มุมภาพซ้ำ 3 ช็อต สลับจังหวะ')
+    }
+  })
+
+  // 2) แสง/สี: ให้โทนสีคงที่ต่อฉาก อ่านจาก lighting/atmosphere ที่ AI เขียนก่อน แล้วค่อยใช้อารมณ์
+  const scenes: number[][] = []
+  shots.forEach((s, i) => { if (!scenes.length || sceneStart(i)) scenes.push([i]); else scenes[scenes.length - 1].push(i) })
+  const toneWord = `${plan.tone ?? ''}`
+  const toneGrade = /ลึกลับ|ระทึก|สยอง|น่ากลัว|ดาร์ก/.test(toneWord) ? 'dark' : /ดราม่า|เศร้า|เหงา|เสียใจ/.test(toneWord) ? 'cold' : /ตลก|สนุก|น่ารัก|ฮา|อบอุ่น|สดใส|ฟีลกู๊ด/.test(toneWord) ? 'warm' : ''
+  // โทนสีมีไว้สร้างความต่างระหว่างฉาก: ไม่ย้อมสีเดียวทั้งเรื่อง จำกัดไม่เกินครึ่งหนึ่งของช็อต และเรียงตามความมั่นใจ
+  const cands: { idx: number[]; grade: string; score: number }[] = []
+  for (const idx of scenes) {
+    const votes = new Map<string, number>()
+    if (toneGrade) votes.set(toneGrade, 1) // โทนเรื่องเป็นเสียงถ่วงเบาๆ
+    for (const i of idx) {
+      const s = shots[i]
+      const txt = `${s.lighting ?? ''} ${s.atmosphere ?? ''}`
+      const light = GRADE_WORDS.find(([re]) => re.test(txt))?.[1]
+      const mood = MOOD_GRADE[s.mood]
+      if (light) votes.set(light, (votes.get(light) ?? 0) + 2)
+      if (mood) votes.set(mood, (votes.get(mood) ?? 0) + 1)
+    }
+    const [grade, score] = [...votes.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0]
+    if (!grade || score < 2) continue
+    if (grade === toneGrade && score < 3) continue // เป็นโทนพื้นฐานของเรื่องอยู่แล้ว ไม่ต้องย้อมซ้ำ
+    cands.push({ idx, grade, score })
+  }
+  let toneShots = shots.filter(hasTone).length
+  const toneCap = Math.ceil(n * 0.5)
+  for (const c of cands.sort((a, b) => b.score - a.score)) {
+    const free = c.idx.filter((i) => !shots[i].card && !hasTone(shots[i]) && !(/night/.test(String(shots[i].bg)) && (c.grade === 'dark' || c.grade === 'night')))
+    if (!free.length || toneShots + free.length > toneCap) continue
+    for (const i of free) if (addFx(i, c.grade, `โทนสีฉาก: ${c.grade}`)) toneShots++
+  }
+
+  // 3) HUD: ราวหนึ่งในสามของเรื่อง ไม่ติดกัน ไม่ทับการ์ด เลือกชนิดตามเหตุการณ์จริง
+  const target = Math.min(10, Math.ceil(n * 0.34))
+  let huds = shots.filter((s) => s.hud).length
+  const names = new Map((plan.characters ?? []).map((c) => [c.model, c.name]))
+  const introduced = new Set<string>()
+  const near = (i: number) => !!(shots[i - 1]?.hud || shots[i + 1]?.hud) // ห้ามติดกัน (เว้น 1 ช็อตก็พอ)
+  const pick = (s: PlanShot, i: number): PlanShot['hud'] | undefined => {
+    const say = s.say ?? ''
+    if (i === 0) return { type: 'rec' }
+    const person = s.items.find((m) => names.get(m) && !introduced.has(m))
+    if (person && names.get(person)!.length <= 24) return { type: 'profile', text: names.get(person)! }
+    if (sceneStart(i) && String(s.scene ?? '').trim()) return { type: 'place', text: String(s.scene).trim().slice(0, 24) }
+    if (/นับถอยหลัง|เหลือเวลา|อีกไม่กี่(วินาที|นาที)|ทันที|จับเวลา/.test(say)) return { type: 'countdown' }
+    if (/ไลน์|แชท|ข้อความ|แจ้งเตือน|ส่งรูป/.test(say)) return { type: 'notify', text: 'ข้อความใหม่' }
+    if (/โทร|สายเรียกเข้า/.test(say)) return { type: 'notify', text: 'สายเรียกเข้า' }
+    if (['shock', 'angry', 'shout'].includes(s.mood)) return { type: 'warning' }
+    if (s.mood === 'sly' || /แอบ|ลับๆ|ซ่อน|จับได้|สงสัย/.test(say)) return { type: 'target' }
+    if (/วิเคราะห์|ตรวจ|สแกน|ค้นหา|พบว่า|หลักฐาน|ข้อมูล/.test(say)) return { type: 'scan' }
+    return undefined
+  }
+  shots.forEach((s, i) => {
+    if (huds >= target || s.hud || s.card || near(i)) return
+    const h = pick(s, i)
+    if (!h) return
+    if (h.type === 'profile') for (const m of s.items) if (names.get(m) === h.text) introduced.add(m)
+    s.hud = h
+    huds++
+    log(i, 'hud', h.type, 'HUD ช่วยเล่าเรื่อง')
+  })
+
+  // 4) บรรยากาศ: อารมณ์พีคได้เอฟเฟกต์เฉพาะจุด (จำกัดจำนวน ไม่ติดกัน) ช็อตสงบในห้องได้ฝุ่นละอองแทนเบลอ
+  let accents = 0
+  const maxAccent = Math.max(2, Math.ceil(n / 8))
+  shots.forEach((s, i) => {
+    if (s.card || s.fx?.some((f) => STRONG_FX.includes(f)) || shots[i - 1]?.fx?.some((f) => STRONG_FX.includes(f))) return
+    if (accents >= maxAccent) return
+    if (!s.fx?.length && shots.filter((x) => x.fx?.length).length >= Math.floor(n * 0.62)) return // ไม่ให้เอฟเฟกต์ท่วมจอ
+    const rule = s.mood === 'shock' ? 'impact' : s.mood === 'worry' ? 'heartbeat' : ['happy', 'wonder'].includes(s.mood) && i > n * 0.6 ? 'sparkle' : ''
+    if (rule && addFx(i, rule, `ย้ำอารมณ์ ${s.mood}`)) accents++
+  })
+
+  // 5) ทรานซิชันต้นฉากใหม่: เลือกตามความหมายของบท สลับชนิดไม่ซ้ำกัน
+  let transLeft = Math.max(2, Math.ceil(n / 4)) - shots.filter((s) => s.trans).length
+  const rot: PlanShot['trans'][] = ['slide', 'wipe', 'iris', 'fade']
+  let r = 0, lastTrans = ''
+  shots.forEach((s, i) => {
+    if (!sceneStart(i) || s.trans || transLeft <= 0) { if (s.trans) lastTrans = s.trans as string; return }
+    const say = s.say ?? ''
+    let t: PlanShot['trans'] = rot[r++ % rot.length]
+    if (/ผ่านไป|วันต่อมา|คืนนั้น|เช้าวันใหม่|ต่อมา/.test(say)) t = 'black'
+    else if (/ความทรงจำ|เมื่อก่อน|ย้อนกลับ/.test(say)) t = 'white'
+    else if (/มือถือ|ออนไลน์|แอป|หน้าจอ/.test(say) || s.hold === 'phone') t = 'glitch'
+    else if (['shock', 'shout'].includes(s.mood)) t = 'zoom'
+    if (t === lastTrans) t = rot[r++ % rot.length]
+    s.trans = t
+    lastTrans = t as string
+    transLeft--
+    log(i, 'trans', String(t), 'ทรานซิชันต้นฉากใหม่')
+  })
+
   return { plan: { ...plan, shots }, changes }
 }
