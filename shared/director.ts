@@ -6,7 +6,9 @@ import { creativeDirectionBlock } from './creative-intelligence'
 import { ENGINE_BGS, ENGINE_MODELS, PACK_PLACES, upgradeBg } from './engine-catalog'
 
 export const MODEL = '@cf/google/gemma-4-26b-a4b-it' // Primary Creator (เขียนบท / แบ่งฉากบทของผู้ใช้)
-export const ASSISTANT_MODEL = '@cf/zai-org/glm-4.7-flash' // ผู้ช่วย: ถามรายละเอียดบท + เกลางานภาพ
+export const HEAD_MODEL = '@cf/zai-org/glm-5.3' // ผู้กำกับใหญ่: วางทิศทางเรื่องครั้งเดียวต่อเรื่อง (AI CREATOR) ต้องใช้ Workers Paid
+export const ASSISTANT_MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1017' // ผู้ตรวจบท + ผู้ช่วยผู้กำกับภาพ ต้องใช้ Workers Paid
+export const LIGHT_MODEL = '@cf/zai-org/glm-4.7-flash' // ถามรายละเอียดบท และตัวสำรองเมื่อ 2 ตัวบนเรียกไม่ได้
 export const ASSISTANT_MAX_TOKENS = 5000 // เพดาน (ตัวจริงถูกลดตามงบ Neurons ที่เหลือ ดู shared/budget.ts)
 export const SCHEMA_VERSION = 'noar.production/1'
 export const DURATION = 120 // ความยาวเรื่องโหมด AI CREATOR

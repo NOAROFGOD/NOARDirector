@@ -1,4 +1,4 @@
-import { ASSISTANT_MODEL, QUESTION_MAX_TOKENS, QUESTION_SCHEMA, buildQuestionMessages, needsInterview, normalizeQuestions, parseRequest, readAiResponse } from '../../shared/director'
+import { LIGHT_MODEL, QUESTION_MAX_TOKENS, QUESTION_SCHEMA, buildQuestionMessages, needsInterview, normalizeQuestions, parseRequest, readAiResponse } from '../../shared/director'
 import { Budget, QUESTION_BUDGET, allot, messagesChars } from '../../shared/budget'
 import { today } from '../../server/auth'
 import { guard, json, readJson } from '../../server/lib'
@@ -16,14 +16,14 @@ export const onRequestPost = guard(async ({ request, env, user }, db) => {
 
   const msgs = buildQuestionMessages(req)
   const inChars = messagesChars(msgs)
-  const max = allot(ASSISTANT_MODEL, QUESTION_BUDGET, inChars, QUESTION_MAX_TOKENS, 300)
+  const max = allot(LIGHT_MODEL, QUESTION_BUDGET, inChars, QUESTION_MAX_TOKENS, 300)
   if (!max) return fallback('over_budget')
 
   await db.prepare('INSERT INTO usage (day,count) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET count=count+1').bind(`${today()}:q`).run()
 
   const budget = new Budget(QUESTION_BUDGET)
   try {
-    const r = await env.AI.run(ASSISTANT_MODEL, {
+    const r = await env.AI.run(LIGHT_MODEL, {
       messages: msgs,
       response_format: { type: 'json_schema', json_schema: { name: 'questions', schema: QUESTION_SCHEMA } },
       chat_template_kwargs: { enable_thinking: false },
@@ -32,7 +32,7 @@ export const onRequestPost = guard(async ({ request, env, user }, db) => {
       temperature: 0.6,
     })
     const out = (r as any)?.response ?? (r as any)?.choices?.[0]?.message?.content ?? ''
-    budget.record(ASSISTANT_MODEL, inChars, r, typeof out === 'string' ? out : JSON.stringify(out), max)
+    budget.record(LIGHT_MODEL, inChars, r, typeof out === 'string' ? out : JSON.stringify(out), max)
     await logAi(db, { user: user!.id, kind: 'questions', neurons: budget.spent, steps: budget.steps, day: today() })
     return json({ questions: normalizeQuestions(readAiResponse(r)), fallback: false, neurons: budget.summary() })
   } catch (e) {

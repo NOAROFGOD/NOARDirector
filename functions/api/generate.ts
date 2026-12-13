@@ -1,10 +1,10 @@
 import {
-  ASSISTANT_MAX_TOKENS, ASSISTANT_MODEL, DirectorError, MAX_TOKENS, MIN_AI_SHOTS, MODEL,
+  ASSISTANT_MAX_TOKENS, ASSISTANT_MODEL, HEAD_MODEL, DirectorError, MAX_TOKENS, MIN_AI_SHOTS, MODEL,
   REVIEW_ALWAYS, SCRIPT_STAGE_SCHEMA, assertNarrationIntact, assertScriptIntact, buildAssistantMessages, buildProduction, buildScriptMessages, buildScriptStageMessages,
   buildVisualMessages, mergeScriptPlan, mergeStagedPlan, normalizePlan, parseRequest, readAiResponse, reviewPlan, scriptSchema, splitScript, storyContract,
   visualRanges, visualSchema, validateRendererCompatibility, type Plan,
 } from '../../shared/director'
-import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, QUESTION_BUDGET, allot, estimateTokens, messagesChars, neurons } from '../../shared/budget'
+import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, QUESTION_BUDGET, allot, capAi, estimateTokens, messagesChars, neurons } from '../../shared/budget'
 import { consume, readBoost, today } from '../../server/auth'
 import { HttpError, guard, readJson, saveProject } from '../../server/lib'
 import { logAi } from '../../server/usage'
@@ -18,8 +18,8 @@ import { buildComposeMessages, composeSchema, mergeComposition } from '../../sha
 import { checkLayout, resolveLayout } from '../../shared/brain-v3/layout'
 import { buildContinuityContext, loadAutonomyContext, persistAutonomyOutcome } from '../../server/autonomy'
 
-// POST /api/generate — Research → GLM/Gemma Debate → Creator → Iterative Script QA → Visual Director → Renderer QA → Learning Memory
-//   AI CREATOR  (source = ai):   Gemma เขียนบทโดยพิจารณาข้อเสนอ GLM และผ่าน Script/Visual QA แบบวนซ้ำ
+// POST /api/generate — Research → Gemma Concept → Creator → Iterative Script QA → Visual Director → Renderer QA → Learning Memory
+//   AI CREATOR  (source = ai):   Gemma คิดไอเดียและเขียนบท แล้วผ่าน Script/Visual QA แบบวนซ้ำ
 //   USER SCRIPT (source = user): ล็อกบทต้นฉบับ; Gemma จัดฉาก/ตัวละคร/กล้อง/อารมณ์ พร้อม Continuity และ Renderer QA
 // Neurons ใช้เพดานเชิงตรรกะเต็มตาม shared/budget.ts; เพดาน Token/Rate Limit จริงยังขึ้นกับ Provider
 const CREATOR_SHARE = 0.62 // ส่วนของงบที่ให้ Creator ที่เหลือเป็นของผู้ช่วย
@@ -27,15 +27,17 @@ const USER_PLAN_SHARE = 0.22 // USER SCRIPT รอบแรกทำแค่ช
 const SCRIPT_SHARE = 0.35 // AI CREATOR ขั้นเขียนบท: ส่วนของงบ (บทจริงใช้ ~60 Neurons)
 const CREATOR_MAX_SHARE = 0.55 // ใช้เมื่อ prompt ยาวเกินส่วนแบ่งปกติ
 const SCRIPT_MAX_TOKENS = 5000 // บท 36 ช็อต × sec/scene/say ยังไม่ถึงเพดานนี้
-const VISUAL_SHARE = 0.65 // ขั้นจัดภาพ: ส่วนของงบที่เหลือหลังเขียนบท (แบ่งเท่าๆ กันต่อชุด) ที่เหลือเป็นของผู้ช่วย
+const VISUAL_SHARE = 0.75 // ขั้นจัดภาพ: ส่วนของงบที่เหลือหลังเขียนบท (แบ่งเท่าๆ กันต่อชุด) ที่เหลือเป็นของผู้ช่วย
 const VISUAL_MAX_TOKENS = 8000
 // ทุกชุดต้องส่งบททั้งเรื่องและกฎภาพซ้ำ (~175 Neurons) หลายชุดทำให้ input เกินงบจนไม่ได้จัดภาพเลย จึงใช้ชุดเดียว
-const VISUAL_BATCH_COUNT = 4
-const KNOWLEDGE_CHARS = 5000 // ความรู้ที่แนบขั้นจัดภาพ (ใช้กันงบ)
-const ASSISTANT_RESERVE = 130 // Neurons ที่ Brain V3 ต้องเหลือไว้ให้ผู้ช่วยผู้กำกับ
-const MAX_VISUAL_REVISIONS = 1 // เดิมวนได้ไม่จำกัด (log เจอ 3+ รอบ) แต่ละรอบเรียก GLM เต็ม ~180 Neurons
+const VISUAL_BATCH_COUNT = 2 // 4 ชุดส่งกฎภาพซ้ำ 4 รอบ จนงบต่อชุดไม่พอ
+const KNOWLEDGE_CHARS = 3500 // ความรู้ที่แนบขั้นจัดภาพ (ใช้กันงบ)
+const ASSISTANT_RESERVE = 220 // Neurons ที่ Brain V3 ต้องเหลือไว้ให้ผู้ช่วยผู้กำกับ (DeepSeek)
+const HEAD_CAP = 300 // เพดาน Neurons ของ GLM-5.3 ต่อเรื่อง
+const HEAD_KEEP = 600 // งบขั้นต่ำที่ต้องเหลือให้ Gemma เขียนบท/จัดภาพ ถ้าไม่พอจะไม่เรียก GLM-5.3
+const MAX_VISUAL_REVISIONS = 1 // เดิมวนได้ไม่จำกัด (log เจอ 3+ รอบ) แต่ละรอบเรียกผู้ช่วยผู้กำกับเต็ม
 const COMPOSE_MAX_TOKENS = 6000 // ขั้นจัดองค์ประกอบเฟรม: ผลลัพธ์ต่อช็อตสั้น (~100-140 token) รวมทั้งเรื่องไม่เกินนี้
-const ASSISTANT_MIN_OUT = 1500 // ถ้างบเหลือให้ผู้ช่วยตอบได้น้อยกว่านี้ ข้ามขั้นผู้ช่วย (บทยังใช้ได้)
+const ASSISTANT_MIN_OUT = 600 // ถ้างบเหลือให้ผู้ช่วยตอบได้น้อยกว่านี้ ข้ามขั้นผู้ช่วย (บทยังใช้ได้)
 
 export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db) => {
   const req = parseRequest(await readJson(request, 16_000))
@@ -46,6 +48,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
 
   // สร้างงบก่อนเริ่ม Brain เพื่อให้รอบค้นคว้าอัตโนมัติถูกนับ Neurons จริง
   const budget = new Budget((await readBoost(db, user!)) ? BOOST_STORY_BUDGET : GENERATE_BUDGET)
+  const capped = capAi(env.AI, budget.total) // เพดานแข็ง: ทุกการเรียกโมเดลของเรื่องนี้ผ่านตัวนี้
   const report = newReport()
   let autonomyContext = ''
   try { autonomyContext = await loadAutonomyContext(db, user!.id, req) }
@@ -53,18 +56,18 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
   let think: string, create: string, visual: string
   let cards: Awaited<ReturnType<ReturnType<typeof getBrain>['cards']>>
   try {
-    think = await knowledge(env, request, req, 'think', ASSISTANT_MODEL, 5000, report)
+    think = await knowledge(env, request, req, 'think', MODEL, 3000, report)
     if (autonomyContext) think += `\n\n[NOAR AUTONOMY MEMORY]\n${autonomyContext}`
     // ให้ GLM เลือกเองว่าต้องรู้อะไรเพิ่ม แล้วเปิดค้นทุกหมวดในไฟล์สมองหลักตามคำถาม
-    create = await knowledge(env, request, req, 'create', MODEL, 12000, report)
+    create = await knowledge(env, request, req, 'create', MODEL, 8000, report)
     // ค้นสมองหลายมุมด้วยโค้ด (0 Neurons) แทนการจ้าง GLM ถามคำถามก่อน — ใช้ความรู้มากขึ้นแต่ไม่เสียเงิน/เวลา
-    const exploration = await brainSweep({ env, request, req, report, maxChars: 10000, exclude: report.brainUsage.flatMap((u) => u.stage === 'create' ? u.items.map((i: any) => i.id) : []) })
+    const exploration = await brainSweep({ env, request, req, report, maxChars: 4000, exclude: report.brainUsage.flatMap((u) => u.stage === 'create' ? u.items.map((i: any) => i.id) : []) })
     if (exploration) {
       think += `\n\n[AUTONOMOUS BRAIN RESEARCH — ความรู้ที่ AI เลือกค้นเพิ่ม]\n${exploration}`
     }
     if (exploration) create += `\n\n[AUTONOMOUS BRAIN RESEARCH — ใช้ความรู้ที่ค้นพบประกอบการสร้างบท]\n${exploration}`
     if (autonomyContext) create += `\n\n[บทเรียนและความจำ NOAR]\n${autonomyContext}`
-    visual = await knowledge(env, request, req, 'visual', MODEL, 4000, report)
+    visual = await knowledge(env, request, req, 'visual', MODEL, 2500, report)
     if (autonomyContext) visual += `\n\n[CONTINUITY / LEARNING MEMORY]\n${autonomyContext}`
     cards = await getBrain(env, request).cards()
   } catch (e) {
@@ -76,39 +79,72 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
   const refund = await consume(db, user!, request, 'ai')
   await db.prepare('INSERT INTO usage (day,count) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET count=count+1').bind(today()).run()
 
-  // AI COUNCIL รอบที่ 1: GLM อ่านโจทย์ + ความรู้ก่อน แล้วส่ง creative brief ให้ Gemma
+  // ขั้นคิดไอเดีย: Gemma ระดมมุมเล่าแบบอิสระ (temperature สูง) เลือกมุมที่ดีที่สุด แล้วส่งให้ขั้นเขียนบท
   const councilMsgs = [
-    { role: 'system', content: `คุณคือ GLM — NOAR Story Consultant ในห้องประชุมร่วมกับ Gemma 4 ให้เสนอวิทยานิพนธ์สร้างสรรค์ 2 แนวที่แตกต่างกัน พร้อมข้อดี/ความเสี่ยง แล้วเลือกแนวที่เหมาะที่สุด; ระบุจุดที่ Gemma ควรโต้แย้งหรือปรับได้ ห้ามเปิดเผย chain-of-thought ห้ามเขียนบทแทน Gemma ห้ามเพิ่มข้อเท็จจริงที่ไม่มีหลักฐาน ตอบ JSON เท่านั้น: {"options":[{"angle":"","strength":"","risk":""}],"recommended_angle":"","core_promise":"","story_spine":"","character_conflict":"","visual_motifs":[],"thai_context":[],"comedy_or_emotion":"","risks_to_avoid":[],"questions_for_gemma":[]} ความเห็นต้องเฉพาะโจทย์นี้ ไม่ใช้คำแนะนำกว้างๆ` },
-    { role: 'user', content: `โจทย์: ${req.topic}\nแนว: ${req.genre}\nรายละเอียด/ข้อกำหนด: ${req.brief ?? 'ไม่มี'}\n\n${think}\n\nส่งบันทึกประชุมให้ Gemma ใช้ตัดสินใจต่อ` },
+    { role: 'system', content: `คุณคือ NOAR Creative Director ผู้คิดไอเดียหนังสั้นไทย คิดมุมเล่า 3 แบบที่ต่างกันจริง (แบบหนึ่งต้องเป็นมุมที่คนดูเดาไม่ถึง) แต่ละแบบระบุฮุกและจุดหักมุม แล้วเลือกแบบที่สดและกระทบใจที่สุด พร้อมวางแกนเรื่องและภาพจำ ห้ามเขียนบทเต็ม ห้ามเพิ่มข้อเท็จจริงที่ไม่มีหลักฐาน เขียนกระชับ ตอบ JSON เท่านั้น: {"options":[{"angle":"","strength":"","risk":""}],"recommended_angle":"","core_promise":"","story_spine":"","character_conflict":"","visual_motifs":[],"thai_context":[],"comedy_or_emotion":"","risks_to_avoid":[],"twist":""} ความเห็นต้องเฉพาะโจทย์นี้ ไม่ใช้คำแนะนำกว้างๆ` },
+    { role: 'user', content: `โจทย์: ${req.topic}\nแนว: ${req.genre}\nรายละเอียด/ข้อกำหนด: ${req.brief ?? 'ไม่มี'}\n\n${think}\n\nส่งไอเดียให้ขั้นเขียนบท` },
   ]
   const councilWarnings: string[] = []
-  let councilMemo = 'GLM ยังไม่สามารถให้คำปรึกษารอบแรกได้ ให้ Gemma ใช้ Production Brain โดยตรง'
+  let councilMemo = 'ไม่มีบันทึกไอเดีย ให้ใช้ Production Brain โดยตรง'
   const councilIn = messagesChars(councilMsgs)
-  const councilMax = allot(ASSISTANT_MODEL, budget.left, councilIn, 520, 220)
+  // ── GLM-5.3 ผู้กำกับใหญ่: prompt สั้นมากเพราะแพง สำเร็จแล้วใช้แทนขั้นคิดไอเดียของ Gemma ──
+  let headDone = false
+  if (!userMode && budget.left - HEAD_CAP >= HEAD_KEEP) {
+    const headMsgs = [
+      { role: 'system', content: 'คุณคือผู้กำกับหนังสั้นไทย คิดให้สั้น ตอบ JSON สั้นมากเท่านั้น: {"angle":"","hook":"","twist":"","visual_motifs":[],"avoid":""} แต่ละช่องไม่เกิน 80 ตัวอักษร ห้ามเพิ่มข้อเท็จจริง' },
+      { role: 'user', content: `โจทย์: ${req.topic.slice(0, 200)}\nแนว: ${req.genre}\nข้อกำหนด: ${(req.brief ?? 'ไม่มี').slice(0, 400)}` },
+    ]
+    const headIn = messagesChars(headMsgs)
+    const headMax = allot(HEAD_MODEL, HEAD_CAP, headIn, 600, 350)
+    if (headMax) {
+      try {
+        const r: unknown = await capped.run(HEAD_MODEL, {
+          messages: headMsgs,
+          response_format: { type: 'json_object' },
+          max_completion_tokens: headMax,
+          max_tokens: headMax,
+          temperature: 0.8,
+        })
+        const o = (r as any)?.response ?? (r as any)?.choices?.[0]?.message?.content ?? ''
+        const text = typeof o === 'string' ? o : JSON.stringify(o)
+        // ไม่มี usage = คิดเต็ม max_tokens เพราะ token ที่ใช้คิดไม่โผล่ในคำตอบ
+        budget.record(HEAD_MODEL, headIn, r, 'x'.repeat(headMax * 2), headMax)
+        readAiResponse(r) // ว่าง/JSON เสีย = ให้ Gemma คิดแทน
+        councilMemo = text
+        headDone = true
+        report.stages.push({ stage: 'creative_concept', model: HEAD_MODEL, valid: true })
+        report.decisions.push('GLM-5.3 วางทิศทางเรื่อง')
+      } catch (e) {
+        console.warn('Head director', e)
+        report.decisions.push(`head_director_failed:${String((e as Error).message).slice(0, 80)}`)
+      }
+    }
+  }
+  const councilMax = headDone ? 0 : allot(MODEL, budget.left, councilIn, 700, 300)
   if (councilMax > 0) {
     try {
-      const councilResult = await env.AI!.run(ASSISTANT_MODEL, {
+      const councilResult = await capped.run(MODEL, {
         messages: councilMsgs,
         response_format: { type: 'json_object' },
         chat_template_kwargs: { enable_thinking: false },
         max_completion_tokens: councilMax,
         max_tokens: councilMax,
-        temperature: 0.45,
+        temperature: 0.9,
       })
       const councilOut = (councilResult as any)?.response ?? (councilResult as any)?.choices?.[0]?.message?.content ?? ''
-      budget.record(ASSISTANT_MODEL, councilIn, councilResult, typeof councilOut === 'string' ? councilOut : JSON.stringify(councilOut), councilMax)
+      budget.record(MODEL, councilIn, councilResult, typeof councilOut === 'string' ? councilOut : JSON.stringify(councilOut), councilMax)
       councilMemo = typeof councilOut === 'string' ? councilOut : JSON.stringify(councilOut)
-      report.stages.push({ stage: 'ai_debate_glm_proposal', model: ASSISTANT_MODEL, valid: true })
-      report.decisions.push('GLM เสนอทางเลือกสร้างสรรค์และความเสี่ยงให้ Gemma พิจารณา')
+      report.stages.push({ stage: 'creative_concept', model: MODEL, valid: true })
+      report.decisions.push('Gemma คิดไอเดีย 3 มุมและเลือกมุมที่ดีที่สุด')
     } catch (e) {
-      console.error('GLM council', e)
-      budget.record(ASSISTANT_MODEL, councilIn, null, 'x'.repeat(councilMax), councilMax) // ไม่รู้ว่าใช้ไปเท่าไร คิดกรณีแย่สุด
-      councilWarnings.push('GLM รอบประชุมก่อนเขียนบทไม่สำเร็จ Gemma ใช้ Production Brain โดยตรง')
+      console.error('Creative concept', e)
+      budget.record(MODEL, councilIn, null, 'x'.repeat(councilMax), councilMax) // ไม่รู้ว่าใช้ไปเท่าไร คิดกรณีแย่สุด
+      councilWarnings.push('ขั้นคิดไอเดียไม่สำเร็จ เขียนบทจาก Production Brain โดยตรง')
     }
-  } else {
-    councilWarnings.push('งบไม่พอสำหรับ GLM รอบประชุมก่อนเขียนบท')
+  } else if (!headDone) {
+    councilWarnings.push('งบไม่พอสำหรับขั้นคิดไอเดีย')
   }
-  creatorMsgs[0].content += `\n\n<GLM_TO_GEMMA_CREATIVE_COUNCIL_MEMO>\n${councilMemo.slice(0, 5000)}\n</GLM_TO_GEMMA_CREATIVE_COUNCIL_MEMO>\nคุณคือ Gemma ผู้สร้างบทและคู่ประชุมของ GLM: ประเมินทางเลือกทั้งสองอย่างอิสระ เลือก/ผสม/ปฏิเสธได้ พร้อมนำข้อเสนอที่มีเหตุผลไปใช้จริง ห้ามทำตาม GLM ทุกข้อโดยอัตโนมัติ; หากพบข้อเสนอขัดโจทย์หรือข้อเท็จจริงให้ละทิ้ง; ใช้ Creative Director judgment เพื่อสร้างเหตุการณ์และภาพจำใหม่ที่สมเหตุสมผล ห้ามแสดงกระบวนการคิดภายใน ให้สร้างผลลัพธ์ตาม schema เท่านั้น`
+  creatorMsgs[0].content += `\n\n<CREATIVE_CONCEPT_MEMO>\n${councilMemo.slice(0, 5000)}\n</CREATIVE_CONCEPT_MEMO>\nคุณคือ Gemma ผู้สร้างบทและคู่ประชุมของ GLM: ประเมินทางเลือกทั้งสองอย่างอิสระ เลือก/ผสม/ปฏิเสธได้ พร้อมนำข้อเสนอที่มีเหตุผลไปใช้จริง ห้ามทำตาม GLM ทุกข้อโดยอัตโนมัติ; หากพบข้อเสนอขัดโจทย์หรือข้อเท็จจริงให้ละทิ้ง; ใช้ Creative Director judgment เพื่อสร้างเหตุการณ์และภาพจำใหม่ที่สมเหตุสมผล ห้ามแสดงกระบวนการคิดภายใน ให้สร้างผลลัพธ์ตาม schema เท่านั้น`
   // ใส่ skill กำกับภาพทุกครั้งที่สร้างบท (บทของผู้ใช้: ใช้กับภาพเท่านั้น)
   creatorMsgs[0].content += `\n\n${ART_MOTION_SKILL}${userMode ? '\n- บทนี้เป็นของผู้ใช้: ใช้กฎกับภาพและกล้องเท่านั้น ห้ามแก้ข้อความบทพูด' : ''}`
   report.decisions.push('art_motion_skill_applied')
@@ -152,10 +188,10 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         const hints = shotHints(shots, cards)
         return (from: number, to: number) => `\n\n${visual}\n${formatHints(hints.slice(from - 1, to))}\n\n${grammarVisualGuide(grammar, from, to, shots.length)}`
       }
-      send({ stage: 'council', model: ASSISTANT_MODEL, detail: 'GLM อ่าน Production Brain และส่งข้อเสนอให้ Gemma แล้ว', neurons: budget.spent, budget: budget.total })
+      send({ stage: 'council', model: MODEL, detail: 'คิดไอเดียและเลือกมุมเล่าแล้ว', neurons: budget.spent, budget: budget.total })
       // ── 1) Gemma 4: Creator / Story Planner (USER SCRIPT = metadata + กลุ่มฉากเท่านั้น) ──
       send({ stage: 'creator', model: MODEL, detail: userMode ? 'อ่านบทต้นฉบับและวางแผนภาพ โดยล็อกบทพูดเดิม' : 'คิดแก่นเรื่อง ฮุก และโครงสร้างการเล่าเรื่อง' })
-      let result: unknown = await env.AI!.run(MODEL, {
+      let result: unknown = await capped.run(MODEL, {
         messages: creatorMsgs,
         response_format: { type: 'json_schema', json_schema: { name: 'plan', schema: userMode ? scriptSchema(segs.length) : SCRIPT_STAGE_SCHEMA } },
         chat_template_kwargs: { enable_thinking: false },
@@ -173,7 +209,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       }
       budget.record(MODEL, creatorIn, result, creatorText || JSON.stringify((result as any)?.response ?? ''), creatorMax)
       send({ stage: 'creator', model: MODEL, detail: 'วางโครงเสร็จ', neurons: budget.spent, budget: budget.total })
-      report.stages.push({ stage: 'ai_debate_gemma_decision', model: MODEL, valid: true, detail: 'Gemma นำบันทึก GLM ไปตัดสินใจผ่านผลงานที่สร้าง' })
+      report.stages.push({ stage: 'ai_debate_gemma_decision', model: MODEL, valid: true, detail: 'Gemma นำบันทึกไอเดียไปตัดสินใจผ่านผลงานที่สร้าง' })
       console.log(`[generate] creator done ${Date.now() - t0}ms, spent ${budget.spent}`)
 
       let raw: unknown
@@ -206,7 +242,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           const inChars = messagesChars(msgs)
           const max = allot(MODEL, pool, inChars, Math.min(VISUAL_MAX_TOKENS, (to - from + 1) * 190), (to - from + 1) * 35)
           if (!max) return { out: null as unknown, spent: null }
-          let r: unknown = await env.AI!.run(MODEL, {
+          let r: unknown = await capped.run(MODEL, {
             messages: msgs,
             response_format: { type: 'json_schema', json_schema: { name: 'visual', schema: visualSchema(to - from + 1) } },
             chat_template_kwargs: { enable_thinking: false },
@@ -255,7 +291,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           if (max) {
             send({ stage: 'creator', model: MODEL, detail: 'โครงเรื่องยังไม่ผ่าน กำลังเขียนร่างใหม่', neurons: budget.spent, budget: budget.total })
             try {
-              let r: unknown = await env.AI!.run(MODEL, {
+              let r: unknown = await capped.run(MODEL, {
                 messages: retryMsgs,
                 response_format: { type: 'json_schema', json_schema: { name: 'plan', schema: SCRIPT_STAGE_SCHEMA } },
                 chat_template_kwargs: { enable_thinking: false },
@@ -290,7 +326,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         const visualCost = batches.reduce((a, x) => a + neurons(MODEL, estimateTokens(x.chars), x.shots * 130), 0)
         const fits = batches.every((x) => allot(MODEL, budget.left * VISUAL_SHARE / ranges.length, x.chars, VISUAL_MAX_TOKENS, x.shots * 60))
         const reserve = fits ? Math.max(visualCost / VISUAL_SHARE, visualCost + ASSISTANT_RESERVE) : ASSISTANT_RESERVE
-        script = await reviewScript({ env, request, req, script, budget, reserve, report })
+        script = await reviewScript({ env: { ...env, AI: capped }, request, req, script, budget, reserve, report })
         const visualGuide = guideFor((script as any).shots)
         const continuity = buildContinuityContext(script as any)
         const pool = Math.max(0, budget.left * VISUAL_SHARE) / ranges.length
@@ -302,7 +338,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           const inChars = messagesChars(msgs)
           const max = allot(MODEL, pool, inChars, VISUAL_MAX_TOKENS, (to - from + 1) * 60)
           if (!max) return { out: null as unknown, spent: null }
-          let r: unknown = await env.AI!.run(MODEL, {
+          let r: unknown = await capped.run(MODEL, {
             messages: msgs,
             response_format: { type: 'json_schema', json_schema: { name: 'visual', schema: visualSchema(to - from + 1) } },
             chat_template_kwargs: { enable_thinking: false },
@@ -346,7 +382,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           send({ stage: 'compose', model: MODEL, detail: 'กำลังจัดองค์ประกอบเฟรม HUD เอฟเฟกต์ และข้อความบนจอ' })
           let recorded = false
           try {
-            let cr: unknown = await env.AI!.run(MODEL, {
+            let cr: unknown = await capped.run(MODEL, {
               messages: cMsgs,
               response_format: { type: 'json_schema', json_schema: { name: 'compose', schema: composeSchema(cTotal) } },
               chat_template_kwargs: { enable_thinking: false },
@@ -379,7 +415,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       const continuityContext = buildContinuityContext(plan)
       warnings.push(...normalized.warnings)
 
-      // ── 2) GLM: ผู้ช่วยผู้กำกับ (เฉพาะงานภาพ) ภายในงบที่เหลือ ──
+      // ── 2) DeepSeek: ผู้ช่วยผู้กำกับ (เฉพาะงานภาพ) ภายในงบที่เหลือ ──
       // เรียกเฉพาะเมื่อโค้ดตรวจพบปัญหางานภาพที่มีนัยสำคัญ (ไม่เรียกทุกครั้ง ประหยัด Neurons และเวลา)
       const review = reviewPlan(plan)
       send({ stage: 'review', model: 'NOAR Quality Gate', detail: review.visual.length ? `พบจุดต้องแก้ ${review.visual.length} รายการ` : 'ตรวจความซ้ำ ความต่อเนื่อง และความชัดของภาพ' })
@@ -392,15 +428,15 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       const asMax = needReview ? allot(ASSISTANT_MODEL, budget.left, asIn, ASSISTANT_MAX_TOKENS, ASSISTANT_MIN_OUT) : 0
       if (needReview && !asMax) report.decisions.push('assistant_skipped:no_budget')
       else if (needReview) {
-        send({ stage: 'assistant', model: ASSISTANT_MODEL, detail: 'GPT Creative Director กำลังวิจารณ์และยกระดับภาพทุกช็อต' })
+        send({ stage: 'assistant', model: ASSISTANT_MODEL, detail: 'DeepSeek ผู้ช่วยผู้กำกับ กำลังวิจารณ์และยกระดับภาพทุกช็อต' })
         try {
-          // ลองใหม่ 1 ครั้งเมื่อ JSON ถูกตัด/ว่าง (GLM ตอบไทยยาวมักล้มรอบแรก) โดยจำกัดเวลาไม่ให้ค้าง
+          // ลองใหม่ 1 ครั้งเมื่อ JSON ถูกตัด/ว่าง (ตอบไทยยาวมักล้มรอบแรก) โดยจำกัดเวลาไม่ให้ค้าง
           const callAssistant = async (maxTok: number, hint: string) => {
             const msgs = hint ? [{ ...asMsgs[0], content: asMsgs[0].content + hint }, ...asMsgs.slice(1)] : asMsgs
             let timer: ReturnType<typeof setTimeout> | undefined
             try {
               const r: unknown = await Promise.race([
-                env.AI!.run(ASSISTANT_MODEL, {
+                capped.run(ASSISTANT_MODEL, {
                   messages: msgs,
                   response_format: { type: 'json_object' },
                   chat_template_kwargs: { enable_thinking: false },
@@ -477,7 +513,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         const revisionIn = messagesChars(revisionMsgs)
         const revisionMax = allot(ASSISTANT_MODEL, budget.left, revisionIn, ASSISTANT_MAX_TOKENS, ASSISTANT_MIN_OUT)
         if (!revisionMax) break
-        const revisionResult: unknown = await env.AI!.run(ASSISTANT_MODEL, {
+        const revisionResult: unknown = await capped.run(ASSISTANT_MODEL, {
           messages: revisionMsgs,
           response_format: { type: 'json_object' },
           chat_template_kwargs: { enable_thinking: false },

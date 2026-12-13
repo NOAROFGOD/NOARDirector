@@ -118,7 +118,7 @@ export default function CreateMovie() {
   const label = progress.detail || (progress.stage === 'visual'
     ? `ผู้กำกับภาพกำลังจัดฉากและมุมกล้อง ${visuals} จาก ${total} ช็อต`
     : progress.stage === 'assistant'
-    ? 'GPT Creative Director กำลังวิจารณ์และยกระดับภาพ'
+    ? 'DeepSeek ผู้ช่วยผู้กำกับ กำลังวิจารณ์และยกระดับภาพ'
     : progress.stage === 'review'
       ? 'NOAR Quality Gate กำลังตรวจความพร้อม'
       : !shots
@@ -126,7 +126,7 @@ export default function CreateMovie() {
         : shots < total
           ? (mode === 'user' ? `จัดภาพแล้ว ${shots} จาก ${total} ช็อต` : `เขียนแล้ว ${shots} จากประมาณ ${total} ช็อต`)
           : 'กำลังตรวจและบันทึก')
-  const modelLabel = progress.model?.includes('gemma') ? 'GEMMA 4' : progress.model?.includes('glm') ? 'GLM CREATIVE DIRECTOR' : progress.model || 'NOAR AI'
+  const modelLabel = progress.model?.includes('gemma') ? 'GEMMA 4' : progress.model?.includes('deepseek') ? 'DEEPSEEK ASSISTANT DIRECTOR' : progress.model?.includes('glm') ? 'GLM DIRECTOR' : progress.model || 'NOAR AI'
 
 
   const stageNo = progress.stage === 'visual' || progress.stage === 'compose' ? 1 : progress.stage === 'assistant' || progress.stage === 'review' ? 2 : 0

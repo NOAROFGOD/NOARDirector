@@ -15,7 +15,7 @@ import type { Env } from './lib'
 type DB = NonNullable<Env['DB']>
 const CALL_TIMEOUT_MS = 45_000 // เดิม 90 วิ x หลายรอบ x retry ทำให้บทค้างเป็นสิบนาที
 const REVIEW_DEADLINE_MS = 170_000 // เพดานเวลารวมของ Critique/Revise ทั้งขั้น เกินแล้วส่งฉบับที่ดีที่สุดที่มี
-const REVIEW_NEURON_CAP = 320 // 150 ไม่พอรอบยืนยันคะแนน (log: neuron_budget) // เพดาน Neurons รวมของ Critique/Revise ทั้งขั้น (เดิมไม่จำกัด จึงวนกินจนเกิน 1,000)
+const REVIEW_NEURON_CAP = 330 // DeepSeek แพงกว่าผู้ตรวจเดิม: 200 จะไม่เหลือให้ขั้นแก้บทหลังตรวจ (ยังถูกจำกัดด้วยงบกันไว้ให้ขั้นภาพ)
 const REVIEW_MAX_ROUNDS = 2 // Critique → Revise → Critique ยืนยัน (เดิม 3 รอบ x 3 คำขอ)
 export const CRITERIA = ['intent_fit', 'hook_strength', 'story_structure', 'causality', 'originality', 'character_truth', 'dialogue_quality', 'thai_plausibility', 'humor_or_emotion', 'pacing', 'payoff_ending', 'visual_readability', 'scene_variety', 'prop_use', 'camera_language', 'hud_fx_relevance', 'continuity', 'factual_discipline']
 
