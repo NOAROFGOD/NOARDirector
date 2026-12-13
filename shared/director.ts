@@ -120,6 +120,7 @@ export interface Plan {
 }
 
 export interface Production {
+  vector?: import('./vector-scenes').VectorPlan
   schema: typeof SCHEMA_VERSION
   meta: DirectorRequest & {
     model: string; assistantModel?: string; duration: number; width: 1080; height: 1920

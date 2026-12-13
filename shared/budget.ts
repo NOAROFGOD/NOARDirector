@@ -3,7 +3,9 @@
 // หลักการ: ก่อนเรียกโมเดลทุกครั้ง ประเมิน input แบบเผื่อสูง (1 ตัวอักษร ≈ 1.1 token) แล้วตั้ง max_tokens
 // ให้ "กรณีแย่ที่สุด" ยังไม่เกินงบที่เหลือ จึงรับประกันเพดานได้โดยไม่ต้องรู้ผลล่วงหน้า
 
-export const MAX_NEURONS = 1000 // เพดานแข็งต่อ 1 เรื่อง (บท + ภาพ + ตรวจ/แก้) ทุกขั้นคำนวณ max_tokens จากงบที่เหลือผ่าน allot()
+export const GLM_CAP = 500
+export const DEEPSEEK_CAP = 1000 // รวมขั้นถามรายละเอียด
+export const MAX_NEURONS = GLM_CAP + DEEPSEEK_CAP // เพดานแข็งต่อ 1 เรื่อง (บท + ภาพ + ตรวจ/แก้) ทุกขั้นคำนวณ max_tokens จากงบที่เหลือผ่าน allot()
 export const STORY_BUDGET = MAX_NEURONS
 export const QUESTION_BUDGET = 70 // ขั้นถามรายละเอียด หักออกจากเพดานเรื่อง (ถาม + สร้าง ≤ MAX_NEURONS)
 export const GENERATE_BUDGET = STORY_BUDGET - QUESTION_BUDGET
@@ -87,6 +89,7 @@ type Ai = { run(model: string, input: unknown): Promise<unknown> }
  */
 export function capAi(ai: Ai, cap: number) {
   let used = 0
+  const perModel: Record<string, number> = {}
   return {
     get used() { return used },
     async run(model: string, input: any): Promise<unknown> {
@@ -94,20 +97,26 @@ export function capAi(ai: Ai, cap: number) {
       const chars = messagesChars(input.messages) + (input.response_format ? JSON.stringify(input.response_format).length : 0)
       const inCost = (estimateTokens(chars) * i) / 1e6
       const want = Number(input.max_completion_tokens ?? input.max_tokens)
-      const fit = Math.floor(((cap - used - inCost) * 1e6) / o)
+      const own = model.includes('glm') ? GLM_CAP : DEEPSEEK_CAP - QUESTION_BUDGET
+      const spentOwn = perModel[model] ?? 0
+      const fit = Math.floor(((Math.min(cap - used, own - spentOwn) - inCost) * 1e6) / o)
       const max = Math.min(want, fit)
       if (!(max >= Math.min(want, 64))) throw new Error('neuron_cap')
       const reserved = inCost + (max * o) / 1e6
       used += reserved
+      perModel[model] = spentOwn + reserved
       const payload = { ...input, max_tokens: max, max_completion_tokens: max, ...(EFFORT[model] ? { reasoning_effort: EFFORT[model] } : {}) }
       const settle = (result: unknown) => {
         const u = readUsage(result)
-        if (u) used += neurons(model, u.in, u.out) - reserved
+        if (!u) return
+        const diff = neurons(model, u.in, u.out) - reserved
+        used += diff
+        perModel[model] += diff
       }
       let result: unknown
       // เรียกแล้ว error (เช่น บัญชีไม่ใช่ Workers Paid) ถือว่าไม่ถูกคิดเงิน → คืนยอดจอง
       try { result = await ai.run(model, payload) }
-      catch (e) { used -= reserved; throw e }
+      catch (e) { used -= reserved; perModel[model] -= reserved; throw e }
       if (!(result instanceof ReadableStream)) { settle(result); return result }
       const dec = new TextDecoder()
       let tail = ''

@@ -7,8 +7,8 @@ export const ART_SPOTS = ['left', 'right', 'center', 'top'] as const
 export interface ShotArt { id: string; at: (typeof ART_SPOTS)[number] }
 
 /** คืน SVG ที่สะอาด หรือ null ถ้าใช้ไม่ได้ (ตัดกลาง/แท็กไม่ปิด/ไม่มี viewBox) */
-export function cleanSvg(input: unknown): string | null {
-  if (typeof input !== 'string' || input.length > SVG_MAX) return null
+export function cleanSvg(input: unknown, max = SVG_MAX): string | null {
+  if (typeof input !== 'string' || input.length > max) return null
   const src = input.trim()
   const re = /<(\/?)([A-Za-z]+)((?:\s+[A-Za-z_:][\w:.-]*\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))*)\s*(\/?)>/g
   const stack: string[] = []

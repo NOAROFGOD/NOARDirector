@@ -2,8 +2,9 @@ import {
   ART_MODEL, SCRIPT_MODEL, DirectorError, PEOPLE, assertNarrationIntact, assertScriptIntact, buildProduction, mergeScriptPlan,
   mergeStagedPlan, parseRequest, reviewPlan, splitScript, validateRendererCompatibility, type Plan,
 } from '../../shared/director'
+import { VECTOR_MAX_TOKENS, buildVectorMessages, parseVectorPlan } from '../../shared/vector-scenes'
 import { artMessages, parseArt, parseScript, scriptMessages } from '../../shared/directors'
-import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, allot, capAi, messagesChars } from '../../shared/budget'
+import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, allot, capAi, messagesChars, GLM_CAP } from '../../shared/budget'
 import { consume, readBoost, today } from '../../server/auth'
 import { HttpError, guard, readJson, saveProject } from '../../server/lib'
 import { logAi } from '../../server/usage'
@@ -16,7 +17,7 @@ import { loadAutonomyContext, persistAutonomyOutcome } from '../../server/autono
 // POST /api/generate — GLM-5.3 คิดบท → DeepSeek ทำภาพ (+วาด SVG) → ด่านตรวจ/ซ่อมด้วยโค้ด (0 Neurons)
 //   USER SCRIPT: บทเป็นของผู้ใช้ จึงเรียกแค่ DeepSeek
 const ART_RESERVE = 280 // Neurons ที่กันไว้ให้ขั้นภาพ ก่อนให้ GLM-5.3 เขียนบท
-const SCRIPT_MAX_TOKENS = 1600 // รวม token ที่ GLM ใช้คิด
+const SCRIPT_MAX_TOKENS = 1600 // รวม token ที่ GLM-5.3 ใช้คิด
 const ART_MAX_TOKENS = 4000
 const MIN_SCRIPT_SHOTS = 14
 
@@ -35,7 +36,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
   let hints = ''
   let cards: Awaited<ReturnType<ReturnType<typeof getBrain>['cards']>>
   try {
-    // ความรู้จาก Brain ส่งให้ GLM แค่นิดเดียวเพราะ input แพง ส่วนใหญ่ใช้ผ่านการ์ดในด่านโค้ด
+    // ความรู้จาก Brain ส่งให้ GLM-5.3 แค่นิดเดียวเพราะ input แพง ส่วนใหญ่ใช้ผ่านการ์ดในด่านโค้ด
     hints = (await brainSweep({ env, request, req, report, maxChars: 400 }) || '').slice(0, 400)
     if (memory) hints += `\n${memory.slice(0, 200)}`
     cards = await getBrain(env, request).cards()
@@ -83,7 +84,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         characters = [...new Set(segs.map((s) => s.who).filter((x): x is string => !!x))].map((name) => ({ name, role: '' }))
       } else {
         send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'GLM-5.3 กำลังคิดบท' })
-        const text = await ask(SCRIPT_MODEL, scriptMessages(req, hints), SCRIPT_MAX_TOKENS, 700, budget.left - ART_RESERVE, 0.8, /^S\|/gm, (shots) => send({ shots }))
+        const text = await ask(SCRIPT_MODEL, scriptMessages(req, hints), SCRIPT_MAX_TOKENS, 700, Math.min(GLM_CAP, budget.left - ART_RESERVE), 0.8, /^S\|/gm, (shots) => send({ shots }))
         const draft = parseScript(text)
         if (draft.shots.length < MIN_SCRIPT_SHOTS) throw new DirectorError('invalid_plan', `GLM-5.3 เขียนได้ ${draft.shots.length} ช็อต (ต้องอย่างน้อย ${MIN_SCRIPT_SHOTS}) อาจเพราะงบหมดกลางบท`)
         script = draft.shots; characters = draft.characters; title = draft.title || req.topic; caption = draft.caption
@@ -93,13 +94,12 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
 
       // ── 2) DeepSeek ทำภาพและวาด SVG ──
       send({ stage: 'visual', model: ART_MODEL, detail: 'DeepSeek กำลังจัดภาพและวาดของประกอบ', visuals: 0 })
-      const artText = await ask(ART_MODEL, artMessages(req, characters, script, grammar.id), ART_MAX_TOKENS, script.length * 30, budget.left, 0.4, /^V\|/gm, (visuals) => send({ visuals }))
-      const directed = parseArt(artText)
-      const missingCount = script.filter((s) => !directed.shots.has(s.n)).length
-      if (missingCount > script.length * 0.2) throw new DirectorError('visual_incomplete', `AI จัดภาพไม่ครบ ${script.length - missingCount}/${script.length} ช็อต`)
-      if (missingCount) warnings.push(`มี ${missingCount} ช็อตที่ AI จัดภาพไม่ครบ ใช้การ์ดความรู้เติมแทน`)
+      const artText = await ask(ART_MODEL, buildVectorMessages(script.map((x) => x.say)), VECTOR_MAX_TOKENS, 1500, budget.left, 0.4, /"bg":/g, (visuals) => send({ visuals }))
+      const vector = parseVectorPlan(artText, script.length)
+      // ภาพมาจาก SVG ของ DeepSeek ส่วนแผนช็อตเดิมให้โค้ดเติมค่าเริ่มต้น
+      const directed: ReturnType<typeof parseArt> = { ...parseArt(''), shots: new Map(), art: {}, cast: [] }
       report.stages.push({ stage: 'visual', model: ART_MODEL, valid: true })
-      report.decisions.push(`svg_art:${Object.keys(directed.art).length}`)
+      report.decisions.push(`vector_art:${Object.keys(vector.art).length}`)
 
       const cast = directed.cast.filter((c, i, a) => a.findIndex((x) => x.model === c.model) === i)
       let raw: unknown
@@ -132,6 +132,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         return capFx(laid.plan)
       })
       const production = built.production
+      production.vector = vector
       warnings.push(...built.warnings)
       if (userMode) assertScriptIntact(req.script!, production)
       else assertNarrationIntact(production.plan, production)

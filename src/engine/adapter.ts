@@ -14,6 +14,7 @@ const POSE: Record<string, string> = {
 const SLOTS = [['center'], ['left', 'right'], ['three-left', 'three-mid', 'three-right']]
 
 export function toEngine(p: Production, catalog: Catalog, simple = false) {
+  if (p.vector) simple = true // ไม่ใช้ตัวละคร HUD และเอฟเฟกต์จากคลัง
   const models = new Map(catalog.models.map((m) => [m.id, m]))
   const bgs = new Set(catalog.bgs.map((b) => b.id))
   const duration = p.meta?.duration > 0 ? p.meta.duration : 120
@@ -81,8 +82,9 @@ export function toEngine(p: Production, catalog: Catalog, simple = false) {
       title: p.plan?.title || 'preview',
       ...(p.meta?.brand ? { brand: p.meta.brand } : {}),
       shots,
+      ...(p.vector ? { vector: p.vector } : {}),
     },
     timing: { total: duration, shots: times },
-    cuts,
+    cuts: p.vector ? [] : cuts,
   }
 }
