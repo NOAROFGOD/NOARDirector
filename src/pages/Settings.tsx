@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Mic, Settings as SettingsIcon, XCircle } from 'lucide-react'
+import { CheckCircle2, XCircle } from 'lucide-react'
 import { getVoiceConfig, type VoiceConfig } from '../audio/api'
 import { VOICES } from '../../shared/audio'
-import { Field, PageHeader, Panel } from '../components/ui'
+import { Container, Field, PageHeader, Panel } from '../components/ui'
 
 // เหลือเฉพาะค่าที่ใช้งานจริง: เสียงบรรยาย (บันทึกในเครื่อง) และสถานะบริการเสียง
 export default function Settings() {
@@ -22,36 +22,30 @@ export default function Settings() {
   }
 
   return (
-    <>
-      <PageHeader eyebrow="บัญชี" icon={SettingsIcon} title="ตั้งค่า" subtitle="บันทึกอัตโนมัติในเครื่องนี้" />
-      <div className="mx-auto max-w-3xl space-y-5">
-
+    <Container className="!max-w-[720px] pb-20">
+      <PageHeader title="ตั้งค่า" subtitle="บันทึกอัตโนมัติในเครื่องนี้" />
+      <div className="space-y-5">
         <Panel title="เสียงบรรยาย" hint="เสียงที่ใช้เมื่อสร้างหนังเรื่องใหม่">
-          <div className="flex items-start gap-4">
-            <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold-400/10 text-gold-500 sm:grid"><Mic size={18} /></span>
-            <div className="min-w-0 flex-1">
-              <Field label="เสียงที่ใช้บรรยาย">
-                <select className="field" value={narrator} onChange={(e) => pickVoice(e.target.value)}>
-                  <option value="">อัตโนมัติ</option>
-                  {options.map((o) => <option key={o.id} value={o.id}>{o.label} · {o.provider}</option>)}
-                </select>
-              </Field>
-            </div>
-          </div>
+          <Field label="เสียงที่ใช้บรรยาย">
+            <select className="field" value={narrator} onChange={(e) => pickVoice(e.target.value)}>
+              <option value="">อัตโนมัติ</option>
+              {options.map((o) => <option key={o.id} value={o.id}>{o.label} · {o.provider}</option>)}
+            </select>
+          </Field>
         </Panel>
 
         <Panel title="การเชื่อมต่อ" hint="สถานะบริการเสียง">
           {cfgError ? (
-            <p role="alert" className="flex items-start gap-2 text-sm text-red-700"><XCircle size={16} className="mt-0.5 shrink-0" />โหลดสถานะเสียงไม่ได้: {cfgError}</p>
+            <p role="alert" className="flex items-start gap-2.5 text-[15px] text-[#d70015]"><XCircle size={18} className="mt-0.5 shrink-0" />โหลดสถานะเสียงไม่ได้: {cfgError}</p>
           ) : !cfg ? (
-            <p role="status" className="text-sm text-ink-300">กำลังตรวจบริการเสียง…</p>
+            <p role="status" className="text-[15px] text-ink-400">กำลังตรวจบริการเสียง…</p>
           ) : ready.length ? (
-            <p className="flex items-start gap-2 text-sm text-ink-200"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" />ตั้งค่าบริการเสียงแล้ว: {ready.map((p) => p.label).join(', ')}</p>
+            <p className="flex items-start gap-2.5 text-[15px] text-ink-100"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-[#34c759]" />ตั้งค่าบริการเสียงแล้ว: {ready.map((p) => p.label).join(', ')}</p>
           ) : (
-            <p className="flex items-start gap-2 text-sm text-ink-300"><XCircle size={16} className="mt-0.5 shrink-0 text-ink-400" />ยังไม่ได้ตั้งค่าบริการเสียง</p>
+            <p className="flex items-start gap-2.5 text-[15px] text-ink-400"><XCircle size={18} className="mt-0.5 shrink-0" />ยังไม่ได้ตั้งค่าบริการเสียง</p>
           )}
         </Panel>
       </div>
-    </>
+    </Container>
   )
 }

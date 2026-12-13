@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { call } from '../api'
 import { PLANS } from '../../shared/plans'
+import { Button, Container, Group, PageHeader, Row } from '../components/ui'
 
 const loadQr = () => new Promise<any>((ok) => {
   const w = window as any
@@ -45,24 +46,34 @@ export default function SlipPay() {
     setMsg(r.passed ? 'ตรวจผ่าน ได้รับยศแล้ว' : `ไม่ผ่าน: ${r.reason}`)
     if (r.passed) setTimeout(() => window.location.assign('/account'), 1500)
   })
+  const ok = msg.startsWith('ตรวจผ่าน')
   return (
-    <div className="mx-auto max-w-sm space-y-4 text-center">
-      <h1 className="text-xl font-semibold text-ink-100">ชำระเงิน {PLANS[plan].name} · {PLANS[plan].price} ฿</h1>
-      {!order ? (
-        <button disabled={busy} onClick={() => run(async () => setOrder(await call('/api/slip', 'POST', { plan })))} className="w-full rounded-lg bg-gold-500 py-3 font-semibold text-white">แสดง QR พร้อมเพย์</button>
-      ) : (
-        <>
-          <img src="/pay-qr.jpg" alt="QR พร้อมเพย์" className="mx-auto w-72 bg-white" />
-          <p className="text-lg font-bold text-ink-100">ใส่ยอด {order.price} บาท</p>
-          <a href="/pay-qr.jpg" download="noar-pay-qr.jpg" className="block text-sm underline">บันทึกรูป QR แล้วเปิดจากแอปธนาคาร</a>
-          <p className="text-sm text-ink-100">ผู้รับ: นาย สิรภัทร นิตทิม</p>
-          <p className="text-sm text-ink-300">โอนภายใน 10 นาที แล้วแนบสลิป</p>
-          <input type="file" accept="image/*" disabled={busy} className="field" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setMsg('') }} />
-          <button disabled={busy} onClick={send} className="w-full rounded-lg bg-gold-500 py-3 font-semibold text-white disabled:opacity-50">ตรวจสอบรายการ</button>
-        </>
-      )}
-      {busy && <p className="text-sm text-ink-400">กำลังตรวจ…</p>}
-      {msg && <p className="text-sm text-ink-100">{msg}</p>}
-    </div>
+    <Container className="!max-w-[520px] pb-24">
+      <PageHeader size="md" title={`ชำระเงิน ${PLANS[plan].name}`} subtitle={`${PLANS[plan].price} บาท ต่อ 30 วัน โอนผ่านพร้อมเพย์แล้วแนบสลิป`} />
+      <div className="space-y-5">
+        {!order ? (
+          <Button variant="primary" className="w-full !py-3.5" disabled={busy} onClick={() => run(async () => setOrder(await call('/api/slip', 'POST', { plan })))}>แสดง QR พร้อมเพย์</Button>
+        ) : (
+          <>
+            <div className="rounded-card bg-ink-800 p-6 text-center sm:p-8">
+              <img src="/pay-qr.jpg" alt="QR พร้อมเพย์" className="mx-auto w-full max-w-[280px] rounded-2xl bg-white p-3" />
+              <p className="mt-6 text-[28px] font-semibold leading-tight">ใส่ยอด {order.price} บาท</p>
+              <a href="/pay-qr.jpg" download="noar-pay-qr.jpg" className="link mt-2 text-[15px]">บันทึกรูป QR แล้วเปิดจากแอปธนาคาร</a>
+            </div>
+            <Group>
+              <Row label="ผู้รับ">นาย สิรภัทร นิตทิม</Row>
+              <Row label="เวลาที่โอน">ภายใน 10 นาที</Row>
+            </Group>
+            <div className="rounded-tile bg-ink-800 p-6">
+              <label htmlFor="slip" className="label">แนบสลิปโอนเงิน</label>
+              <input id="slip" type="file" accept="image/*" disabled={busy} className="field bg-white file:mr-4 file:rounded-full file:border-0 file:bg-ink-700 file:px-4 file:py-1.5 file:text-[13px] file:text-ink-100" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setMsg('') }} />
+            </div>
+            <Button variant="primary" className="w-full !py-3.5" disabled={busy || !file} onClick={send}>{busy ? 'กำลังตรวจ…' : 'ตรวจสอบรายการ'}</Button>
+          </>
+        )}
+        {busy && !order && <p role="status" className="text-center text-[14px] text-ink-400">กำลังสร้างรายการ…</p>}
+        {msg && <p role="status" className={`rounded-2xl px-4 py-3 text-center text-[15px] ${ok ? 'bg-[#34c759]/15 text-[#1d7a36]' : 'bg-[#ff3b30]/10 text-[#d70015]'}`}>{msg}</p>}
+      </div>
+    </Container>
   )
 }

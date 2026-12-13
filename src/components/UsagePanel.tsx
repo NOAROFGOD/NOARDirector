@@ -49,22 +49,22 @@ export default function UsagePanel() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-ink-100">การใช้งาน AI (Neurons)</h2>
+        <h2 className="text-[21px] font-semibold text-ink-100">การใช้งาน AI (Neurons)</h2>
         <Button size="sm" icon={RefreshCw} disabled={busy} onClick={load}>รีเฟรช</Button>
       </div>
-      {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
+      {err && <p role="alert" className="text-sm text-[#d70015]">{err}</p>}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cards.map(([label, value, sub]) => (
-          <Card key={label} className="p-4">
+          <Card key={label} className="p-5">
             <div className="text-xs text-ink-300">{label}</div>
-            <div className="font-display text-2xl font-bold text-ink-100">{value}</div>
+            <div className="text-[32px] font-semibold leading-tight tracking-[-0.01em] text-ink-100">{value}</div>
             <div className="text-[11px] text-ink-400">{sub}</div>
           </Card>
         ))}
       </div>
 
-      <Card className="space-y-2 p-4">
+      <Card className="space-y-3 p-5">
         <div className="flex justify-between text-xs text-ink-300">
           <span>วันนี้เทียบโควตาฟรีของ Workers AI (ทั้งบัญชี)</span>
           <span className="text-ink-100">{nf(totals.today.n, 1)} / {nf(u.freePerDay)}</span>
@@ -73,14 +73,14 @@ export default function UsagePanel() {
         <p className="text-[11px] text-ink-400">นับเฉพาะการเรียกจาก NOAR (ตัวเลขจาก usage จริงของ Workers AI ถ้ามี ไม่งั้นประเมินแบบเผื่อสูง) ตัวเลขทางการดูที่ Cloudflare Dashboard</p>
       </Card>
 
-      <Card className="p-4">
+      <Card className="p-5">
         <h3 className="mb-3 text-sm font-medium text-ink-100">รายวัน (14 วัน)</h3>
         {!u.daily.length && <p className="text-xs text-ink-400">ยังไม่มีข้อมูล</p>}
         <div className="space-y-1.5">
           {u.daily.map((d) => (
             <div key={d.day} className="grid grid-cols-[72px_1fr_auto] items-center gap-2 text-xs">
               <span className="text-ink-300">{new Date(d.day).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</span>
-              <div className="h-2 rounded-full bg-ink-800"><div className="h-2 rounded-full bg-gold-400" style={{ width: `${(d.neurons / maxDay) * 100}%` }} /></div>
+              <div className="h-2 rounded-full bg-white"><div className="h-2 rounded-full bg-gold-500" style={{ width: `${(d.neurons / maxDay) * 100}%` }} /></div>
               <span className="text-right text-ink-200">
                 {nf(d.neurons, 1)} <span className="text-ink-400">· {d.stories} เรื่อง{d.failed ? ` · ล้ม ${d.failed}` : ''}{ttsOf.get(d.day) ? ` · เสียง ${nf(ttsOf.get(d.day))} ตัวอักษร` : ''}</span>
               </span>
@@ -89,7 +89,7 @@ export default function UsagePanel() {
         </div>
       </Card>
 
-      <Card className="p-4">
+      <Card className="p-5">
         <h3 className="mb-3 text-sm font-medium text-ink-100">ต่อผู้ใช้ (30 วัน)</h3>
         {!u.users.length && <p className="text-xs text-ink-400">ยังไม่มีข้อมูล</p>}
         <div className="divide-y divide-ink-700">
@@ -108,7 +108,7 @@ export default function UsagePanel() {
         </div>
       </Card>
 
-      <Card className="p-4">
+      <Card className="p-5">
         <h3 className="mb-3 text-sm font-medium text-ink-100">ต่อเรื่อง (ล่าสุด 100)</h3>
         {!u.stories.length && <p className="text-xs text-ink-400">ยังไม่มีเรื่อง</p>}
         <div className="divide-y divide-ink-700">
@@ -141,12 +141,12 @@ export default function UsagePanel() {
       </Card>
 
       {!!u.failed.length && (
-        <Card className="p-4">
+        <Card className="p-5">
           <h3 className="mb-2 text-sm font-medium text-ink-100">สร้างไม่สำเร็จแต่เสีย Neurons แล้ว</h3>
           {u.failed.map((f, i) => (
             <div key={i} className="flex justify-between py-1 text-xs text-ink-300">
               <span>{f.owner} · {when(f.t)} · {f.source === 'user' ? 'USER SCRIPT' : 'AI CREATOR'}</span>
-              <span className="text-red-700">{nf(f.neurons, 1)}</span>
+              <span className="text-[#d70015]">{nf(f.neurons, 1)}</span>
             </div>
           ))}
         </Card>

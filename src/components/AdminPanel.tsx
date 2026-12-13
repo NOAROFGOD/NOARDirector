@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { call } from '../api'
 import { NOTICE_ICON, useSession } from './LoginGate'
 import { Modal } from './Modal'
-import { Badge, Button, Card, Field, Segmented } from './ui'
-import UsagePanel from './UsagePanel'
-import BrainPanel from './BrainPanel'
+import { Badge, Button, Card, Field } from './ui'
+import { daysLeft, thaiDate } from './dates'
 
 type Row = {
   id: string; name: string; plan: string; quota: number; expires: string | null; banned: number; hint: string | null; note: string | null; created: string | null; activated: string | null
@@ -16,8 +15,6 @@ type Data = { users: Row[]; notices: Sent[]; today: string }
 const FILTERS = [['all', 'ทั้งหมด'], ['active', 'ใช้งานได้'], ['soon', 'ใกล้หมด'], ['expired', 'หมดอายุ'], ['banned', 'ระงับ']] as const
 type Filter = (typeof FILTERS)[number][0]
 
-export const daysLeft = (expires: string, today: string) => Math.round((Date.parse(expires) - Date.parse(today)) / 864e5)
-export const thaiDate = (v: string | null) => (v ? new Date(v).toLocaleDateString('th-TH', { dateStyle: 'medium' }) : '-')
 
 const is = (r: Row, f: Filter, today: string) => {
   const left = r.expires ? daysLeft(r.expires, today) : Infinity
@@ -28,7 +25,10 @@ const is = (r: Row, f: Filter, today: string) => {
   return true
 }
 
-export default function AdminPanel() {
+export type AdminSection = 'users' | 'notices'
+
+/** จัดการผู้ใช้/คีย์ และส่งแจ้งเตือน (อยู่ใน Admin console) */
+export default function AdminPanel({ section, onSection }: { section: AdminSection; onSection: (s: AdminSection) => void }) {
   const { refresh } = useSession()
   const [data, setData] = useState<Data>({ users: [], notices: [], today: '' })
   const [q, setQ] = useState('')
@@ -41,7 +41,6 @@ export default function AdminPanel() {
   const [made, setMade] = useState<{ key: string; expires: string | null } | null>(null)
   const [copied, setCopied] = useState(false)
   const [doomed, setDoomed] = useState<Row | null>(null)
-  const [view, setView] = useState<'users' | 'usage' | 'brain'>('users')
   const [copiedId, setCopiedId] = useState('')
   const [shown, setShown] = useState<{ name: string; key: string } | null>(null) // สำรองเมื่อเบราว์เซอร์ไม่ยอมคัดลอกอัตโนมัติ
 
@@ -94,25 +93,25 @@ export default function AdminPanel() {
   const rows = data.users.filter(
     (r) => is(r, filter, data.today) && [r.name, r.note, r.hint].some((x) => (x ?? '').toLowerCase().includes(q.trim().toLowerCase())),
   )
-  const stats: [string, Filter, string][] = [['ทั้งหมด', 'all', 'text-ink-100'], ['ใช้งานได้', 'active', 'text-emerald-700'], ['ใกล้หมด (≤3 วัน)', 'soon', 'text-amber-700'], ['หมดอายุ', 'expired', 'text-red-700']]
+  const stats: [string, Filter, string][] = [['ทั้งหมด', 'all', 'text-ink-100'], ['ใช้งานได้', 'active', 'text-[#1d7a36]'], ['ใกล้หมด (≤3 วัน)', 'soon', 'text-[#b25000]'], ['หมดอายุ', 'expired', 'text-[#d70015]']]
   const who = (t: string) => (t === 'all' ? 'ทุกคน' : data.users.find((u) => u.id === t)?.name ?? '-')
 
   return (
     <div className="space-y-5">
-      <Segmented value={view} onChange={setView} options={[{ value: 'users', label: 'ผู้ใช้และคีย์' }, { value: 'usage', label: 'การใช้งาน AI / Neurons' }, { value: 'brain', label: 'NOAR Brain' }]} />
-      {view === 'brain' ? <BrainPanel /> : view === 'usage' ? <UsagePanel /> : <>
+      {msg && <p role="status" className="rounded-2xl bg-[#0071e3]/10 px-5 py-3.5 text-[14px] text-[#0066cc]">{msg}</p>}
+
+      {section === 'users' && <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map(([label, key, color]) => (
-          <Card key={key} className="p-4" onClick={() => setFilter(key)}>
-            <div className={`font-display text-3xl font-bold ${color}`}>{data.users.filter((r) => is(r, key, data.today)).length}</div>
-            <div className="text-xs text-ink-300">{label}</div>
+          <Card key={key} className={`p-5 ${filter === key ? 'shadow-[0_0_0_2px_#0071e3]' : ''}`} onClick={() => setFilter(key)}>
+            <div className={`text-[40px] font-semibold leading-none tracking-[-0.01em] ${color}`}>{data.users.filter((r) => is(r, key, data.today)).length}</div>
+            <div className="mt-2 text-[13px] text-ink-400">{label}</div>
           </Card>
         ))}
       </div>
-      {msg && <p role="status" className="rounded-xl border border-gold-400/40 p-3 text-sm text-gold-300">{msg}</p>}
 
-      <Card className="space-y-3 p-5">
-        <h2 className="font-semibold text-ink-100">สร้างคีย์ใหม่</h2>
+      <Card className="space-y-4 p-6 sm:p-8">
+        <h2 className="text-[21px] font-semibold text-ink-100">สร้างคีย์ใหม่</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="ชื่อผู้ใช้"><input className="field" maxLength={40} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="อายุการใช้งาน">
@@ -136,49 +135,49 @@ export default function AdminPanel() {
             <Button key={v} size="sm" variant={filter === v ? 'primary' : 'secondary'} aria-pressed={filter === v} onClick={() => setFilter(v)}>{label}</Button>
           ))}
         </div>
-        {!rows.length && <p className="py-6 text-center text-sm text-ink-400">{data.users.length ? 'ไม่พบคีย์ที่ตรงกับตัวกรอง' : 'ยังไม่มีคีย์'}</p>}
+        {!rows.length && <p className="py-8 text-center text-[15px] text-ink-400">{data.users.length ? 'ไม่พบคีย์ที่ตรงกับตัวกรอง' : 'ยังไม่มีคีย์'}</p>}
         {rows.map((r) => {
           const left = r.expires ? daysLeft(r.expires, data.today) : null
           return (
-            <Card key={r.id} className="space-y-3 p-4">
+            <Card key={r.id} className="space-y-3 p-5 sm:p-6">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="break-words font-semibold text-ink-100">{r.name}</div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm text-ink-300">{r.hint ?? 'คีย์รุ่นเก่า'}</span>
+                  <div className="break-words text-[17px] font-semibold text-ink-100">{r.name}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[13px] text-ink-400">{r.hint ?? 'คีย์รุ่นเก่า'}</span>
                     {r.copyable
-                      ? <button type="button" disabled={busy} onClick={() => copyKey(r)} className="rounded-md border border-ink-600 px-2 py-0.5 text-xs text-gold-300 hover:border-gold-400/60 disabled:opacity-50">{copiedId === r.id ? '✓ คัดลอกแล้ว' : 'คัดลอกคีย์'}</button>
-                      : <span className="text-[11px] text-ink-500" title="คีย์ที่สร้างก่อนเวอร์ชันนี้ระบบเก็บไว้แค่ hash">คัดลอกไม่ได้ (คีย์รุ่นก่อน)</span>}
+                      ? <button type="button" disabled={busy} onClick={() => copyKey(r)} className="rounded-full bg-white px-3 py-0.5 text-[12px] text-gold-300 transition hover:bg-ink-700 disabled:opacity-50">{copiedId === r.id ? '✓ คัดลอกแล้ว' : 'คัดลอกคีย์'}</button>
+                      : <span className="text-[12px] text-ink-500" title="คีย์ที่สร้างก่อนเวอร์ชันนี้ระบบเก็บไว้แค่ hash">คัดลอกไม่ได้ (คีย์รุ่นก่อน)</span>}
                   </div>
                 </div>
                 <Badge tone={r.banned || (left !== null && left < 0) ? 'red' : left !== null && left <= 3 ? 'gold' : 'green'}>
                   {r.banned ? 'ระงับ' : left === null ? 'ตลอดชีพ' : left < 0 ? 'หมดอายุ' : left === 0 ? 'หมดวันนี้' : `เหลือ ${left} วัน`}
                 </Badge>
               </div>
-              <p className="text-xs text-ink-400">
+              <p className="text-[13px] text-ink-400">
                 {r.plan === 'pro' ? 'Pro' : r.plan === 'plus' ? 'Plus+' : 'Free'} · ถึง {r.expires ? thaiDate(r.expires) : 'ตลอดชีพ'} · สร้าง {thaiDate(r.created)} · {r.activated ? `เริ่มใช้ ${thaiDate(r.activated)}` : 'ยังไม่เคยล็อกอิน'}{r.note ? ` · ${r.note}` : ''}
               </p>
-              <p className="text-xs text-ink-300">
-                AI 30 วัน: <b className="text-ink-100">{(r.neurons30 ?? 0).toLocaleString('th-TH', { maximumFractionDigits: 1 })}</b> Neurons · {r.stories30 ?? 0} เรื่อง · วันนี้สร้าง {r.aiToday ?? 0} ครั้ง · เสียง {(r.ttsToday ?? 0).toLocaleString()} ตัวอักษร
+              <p className="text-[13px] text-ink-400">
+                AI 30 วัน: <b className="font-semibold text-ink-100">{(r.neurons30 ?? 0).toLocaleString('th-TH', { maximumFractionDigits: 1 })}</b> Neurons · {r.stories30 ?? 0} เรื่อง · วันนี้สร้าง {r.aiToday ?? 0} ครั้ง · เสียง {(r.ttsToday ?? 0).toLocaleString()} ตัวอักษร
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {r.expires && (
-                  <select className="field !w-auto !py-1.5" aria-label="ต่ออายุ" value="" disabled={busy} onChange={(e) => send({ action: 'extend', id: r.id, days: +e.target.value }, `ต่ออายุ ${r.name} แล้ว`)}>
+                  <select className="field !w-auto !rounded-full !py-1.5 !text-[13px]" aria-label="ต่ออายุ" value="" disabled={busy} onChange={(e) => send({ action: 'extend', id: r.id, days: +e.target.value }, `ต่ออายุ ${r.name} แล้ว`)}>
                     <option value="">ต่ออายุ…</option><option value="7">+7 วัน</option><option value="30">+30 วัน</option><option value="90">+90 วัน</option><option value="365">+1 ปี</option>
                   </select>
                 )}
-                <Button size="sm" onClick={() => setN({ ...n, target: r.id })}>แจ้งเตือน</Button>
+                <Button size="sm" onClick={() => { setN({ ...n, target: r.id }); onSection('notices') }}>แจ้งเตือน</Button>
                 <Button size="sm" variant="danger" onClick={() => setDoomed(r)}>ลบ</Button>
               </div>
               <details>
-                <summary className="cursor-pointer text-sm text-gold-300">แก้ไข</summary>
+                <summary className="cursor-pointer select-none text-[14px] text-gold-300">แก้ไข</summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <Field label="ชื่อ"><input className="field" value={r.name} onChange={(e) => edit(r.id, { name: e.target.value })} /></Field>
                   <Field label="หมายเหตุ"><input className="field" value={r.note ?? ''} onChange={(e) => edit(r.id, { note: e.target.value })} /></Field>
                   <Field label="แพ็กเกจ">
                     <select className="field" value={r.plan} onChange={(e) => edit(r.id, { plan: e.target.value })}><option value="free">Free</option><option value="plus">Plus+</option><option value="pro">Pro</option></select>
                   </Field>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!r.banned} onChange={(e) => edit(r.id, { banned: +e.target.checked })} /> ระงับคีย์</label>
+                  <label className="flex items-center gap-2 self-end pb-3 text-[15px]"><input type="checkbox" className="h-4 w-4 accent-[#0071e3]" checked={!!r.banned} onChange={(e) => edit(r.id, { banned: +e.target.checked })} /> ระงับคีย์</label>
                   <Button variant="primary" disabled={busy} onClick={() => send({ action: 'update', ...r }, 'บันทึกแล้ว')}>บันทึก</Button>
                 </div>
               </details>
@@ -186,9 +185,11 @@ export default function AdminPanel() {
           )
         })}
       </div>
+      </>}
 
-      <Card className="space-y-3 p-5">
-        <h2 className="font-semibold text-ink-100">ส่งแจ้งเตือน</h2>
+      {section === 'notices' && (
+      <Card className="space-y-4 p-6 sm:p-8">
+        <h2 className="text-[21px] font-semibold text-ink-100">ส่งแจ้งเตือน</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="ถึง">
             <select className="field" value={n.target} onChange={(e) => setN({ ...n, target: e.target.value })}>
@@ -201,26 +202,29 @@ export default function AdminPanel() {
           </Field>
         </div>
         <input className="field" aria-label="หัวข้อ" placeholder="หัวข้อ" maxLength={60} value={n.title} onChange={(e) => setN({ ...n, title: e.target.value })} />
-        <textarea className="field" aria-label="ข้อความ" placeholder="ข้อความ" maxLength={500} value={n.text} onChange={(e) => setN({ ...n, text: e.target.value })} />
+        <textarea className="field min-h-[96px]" aria-label="ข้อความ" placeholder="ข้อความ" maxLength={500} value={n.text} onChange={(e) => setN({ ...n, text: e.target.value })} />
         <Button variant="primary" className="w-full" disabled={busy} onClick={post}>ส่งแจ้งเตือน</Button>
-        {data.notices.map((x) => (
-          <div key={x.id} className="flex items-start gap-3 border-t border-ink-700 pt-3 text-sm">
-            <span>{NOTICE_ICON[x.level]}</span>
-            <div className="min-w-0 flex-1 break-words">
-              <b className="text-ink-100">{x.title}</b>
-              <p className="text-ink-200">{x.text}</p>
-              <small className="text-ink-400">ถึง {who(x.target)} · {thaiDate(x.t)}</small>
-            </div>
-            <Button size="sm" variant="danger" onClick={() => send({ action: 'deleteNotice', id: x.id }, 'ลบแจ้งเตือนแล้ว')}>ลบ</Button>
+        {!!data.notices.length && (
+          <div className="divide-y divide-ink-600/60 rounded-[18px] bg-white px-5">
+            {data.notices.map((x) => (
+              <div key={x.id} className="flex items-start gap-3 py-4 text-[15px]">
+                <span aria-hidden>{NOTICE_ICON[x.level]}</span>
+                <div className="min-w-0 flex-1 break-words">
+                  <b className="font-semibold text-ink-100">{x.title}</b>
+                  <p className="text-ink-300">{x.text}</p>
+                  <small className="text-[12px] text-ink-400">ถึง {who(x.target)} · {thaiDate(x.t)}</small>
+                </div>
+                <Button size="sm" variant="danger" onClick={() => send({ action: 'deleteNotice', id: x.id }, 'ลบแจ้งเตือนแล้ว')}>ลบ</Button>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </Card>
-
-      </>}
+      )}
 
       {shown && (
         <Modal title={`คีย์ของ ${shown.name}`} onClose={() => setShown(null)}>
-          <div className="select-all break-all rounded-xl border border-dashed border-ink-300/60 p-3 font-mono text-lg text-ink-100">{shown.key}</div>
+          <div className="select-all break-all rounded-2xl bg-ink-800 p-4 font-mono text-[17px] text-ink-100">{shown.key}</div>
           <div className="grid grid-cols-2 gap-2">
             <Button onClick={() => navigator.clipboard.writeText(shown.key).then(() => setCopied(true)).catch(() => {})}>{copied ? '✓ คัดลอกแล้ว' : 'คัดลอก'}</Button>
             <Button variant="primary" onClick={() => setShown(null)}>ปิด</Button>
@@ -229,8 +233,8 @@ export default function AdminPanel() {
       )}
       {made && (
         <Modal title="สร้างคีย์สำเร็จ" onClose={() => setMade(null)}>
-          <p className="text-sm text-ink-300">คัดลอกได้เลย หรือกด "คัดลอกคีย์" ในรายการผู้ใช้ภายหลัง<br />{made.expires ? `ใช้ได้ถึง ${thaiDate(made.expires)}` : 'ใช้ได้ตลอดชีพ'}</p>
-          <div className="select-all break-all rounded-xl border border-dashed border-ink-300/60 p-3 font-mono text-lg text-ink-100">{made.key}</div>
+          <p className="text-[15px] text-ink-400">คัดลอกได้เลย หรือกด "คัดลอกคีย์" ในรายการผู้ใช้ภายหลัง<br />{made.expires ? `ใช้ได้ถึง ${thaiDate(made.expires)}` : 'ใช้ได้ตลอดชีพ'}</p>
+          <div className="select-all break-all rounded-2xl bg-ink-800 p-4 font-mono text-[17px] text-ink-100">{made.key}</div>
           <div className="grid grid-cols-2 gap-2">
             <Button onClick={() => navigator.clipboard.writeText(made.key).then(() => setCopied(true)).catch(() => {})}>{copied ? '✓ คัดลอกแล้ว' : 'คัดลอก'}</Button>
             <Button variant="primary" onClick={() => setMade(null)}>เสร็จสิ้น</Button>
@@ -239,7 +243,7 @@ export default function AdminPanel() {
       )}
       {doomed && (
         <Modal title="ลบคีย์นี้?" onClose={() => setDoomed(null)}>
-          <p className="text-sm text-ink-300">{doomed.name} {doomed.hint}<br />ผู้ใช้จะถูกออกจากระบบ และกู้คืนไม่ได้</p>
+          <p className="text-[15px] text-ink-400">{doomed.name} {doomed.hint}<br />ผู้ใช้จะถูกออกจากระบบ และกู้คืนไม่ได้</p>
           <div className="grid grid-cols-2 gap-2">
             <Button onClick={() => setDoomed(null)}>ยกเลิก</Button>
             <Button variant="danger" disabled={busy} onClick={async () => { await send({ action: 'delete', id: doomed.id }, 'ลบคีย์แล้ว'); setDoomed(null) }}>ลบถาวร</Button>

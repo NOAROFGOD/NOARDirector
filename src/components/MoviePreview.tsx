@@ -175,25 +175,25 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
       <iframe ref={frameRef} src="/engine/index.html" title="engine" aria-hidden tabIndex={-1}
         onLoad={() => setEngine((n) => n + 1)}
         style={{ position: 'fixed', left: -9999, width: 10, height: 10, opacity: 0 }} />
-      <div className="relative overflow-hidden rounded-2xl border border-ink-600 bg-black">
+      <div className="relative overflow-hidden rounded-[24px] bg-black shadow-lift">
         <canvas ref={canvasRef} width={W} height={H} className="block aspect-[9/16] w-full" />
         {state !== 'ready' && (
-          <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-[#e6e8ef]">
+          <div className="absolute inset-0 grid place-items-center p-6 text-center text-[15px] text-white/80">
             {state === 'loading' ? 'กำลังเตรียมฉาก…' : 'เปิดตัวเล่นไม่ได้ ลองรีเฟรชหน้าเว็บ'}
           </div>
         )}
       </div>
-      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="สไตล์ภาพ">
+      <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 pt-1" role="group" aria-label="สไตล์ภาพ">
         {LOOKS.map((l) => (
           <button key={l.id} aria-pressed={look === l.id} onClick={() => { setLook(l.id, production.meta.topic); setPicked(l.id); render(true) }}
-            className={cn('shrink-0 rounded-lg border p-1 text-xs', look === l.id ? 'border-gold-400 text-gold-300' : 'border-ink-600 text-ink-300')}>
-            <span className="mb-1 block h-8 w-16 rounded-md" style={{ background: l.sw }} />{l.th}
+            className={cn('shrink-0 rounded-[14px] p-1.5 text-[12px] transition', look === l.id ? 'bg-white text-ink-100 shadow-[0_0_0_2px_#0071e3]' : 'bg-white/60 text-ink-400 hover:bg-white')}>
+            <span className="mb-1 block h-8 w-16 rounded-[10px]" style={{ background: l.sw }} />{l.th}
           </button>
         ))}
       </div>
-      <input type="range" aria-label="ตำแหน่งเวลา" className="w-full accent-indigo-600" min={0} max={duration} step={1 / FPS}
+      <input type="range" aria-label="ตำแหน่งเวลา" className="w-full accent-[#0071e3]" min={0} max={duration} step={1 / FPS}
         value={time} onChange={(e) => seek(Number(e.target.value))} />
-      <div className="flex items-center justify-between gap-2 text-xs text-ink-300">
+      <div className="flex items-center justify-between gap-2 text-[13px] text-ink-400">
         <Button size="sm" icon={RotateCcw} aria-label="เริ่มใหม่" onClick={() => seek(0)} />
         <Button variant="primary" size="sm" icon={playing ? Pause : Play} disabled={state !== 'ready'}
           onClick={() => { snd((a) => a.unlock()); if (!playing && s.current.t >= duration - 0.1) seek(0); setPlaying(!playing) }}>
@@ -203,11 +203,11 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
         <div className="flex gap-1">
           {[0.5, 1, 1.5, 2].map((v) => (
             <button key={v} onClick={() => setSpeed(v)}
-              className={cn('rounded-md px-1.5 py-1', v === speed ? 'bg-gold-400/20 text-gold-300' : '')}>{v}x</button>
+              className={cn('rounded-full px-2 py-1 text-[12px] transition', v === speed ? 'bg-ink-100 text-white' : 'hover:bg-ink-700')}>{v}x</button>
           ))}
         </div>
       </div>
-      {note && <p role="status" className="text-xs text-gold-300">{note}</p>}
+      {note && <p role="status" className="text-[13px] text-[#8a4b00]">{note}</p>}
     </div>
   )
 }

@@ -127,6 +127,57 @@ function drawHuds(c, sh, t, mat, toScreen_) {
   });
 }
 
+// ---------- เครื่องมือกำกับภาพ (ดัดแปลงแนวคิดจาก huashu-art-motion, MIT) ----------
+// ตัวอักษรเด้งทีละคำ
+hud('kinetic', 'ตัวอักษรเคลื่อนไหวทีละคำ', (c, t, d) => {
+  const words = [...new Intl.Segmenter('th', { granularity: 'word' }).segment(d.text)].map((s) => s.segment).filter((w) => w.trim());
+  c.font = FONT(92);
+  const full = words.reduce((a, w) => a + c.measureText(w).width, 0), sc = Math.min(1, 960 / full);
+  let x = 540 - (full * sc) / 2;
+  c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  words.forEach((w, i) => {
+    const k = clamp((d.age - i * 0.14) / 0.17), width = c.measureText(w).width * sc;
+    if (k > 0) {
+      const z = sc * (1 + 0.55 * (1 - easeOut(k)));
+      c.save(); c.translate(x + width / 2, d.y + 80); c.scale(z, z);
+      c.lineWidth = 16; c.strokeStyle = HUD_INK; c.strokeText(w, -width / sc / 2, 0);
+      c.fillStyle = i === words.length - 1 ? HUD_GOLD : '#fff'; c.fillText(w, -width / sc / 2, 0); c.restore();
+    }
+    x += width;
+  });
+}, { sound: 'thud', needText: true });
+
+// ตัวเลขใหญ่วิ่งขึ้น (ใช้ตัวเลขจากบทเท่านั้น)
+hud('counter', 'ตัวเลขใหญ่วิ่งขึ้น', (c, t, d) => {
+  if (d.value == null) return;
+  hudIn(c, d.k, -1); hudPlate(c, 190, d.y, 700, 220, HUD_GOLD);
+  const run = easeOut(seg(d.age, 0.1, 1.1)), digits = (String(d.value).split('.')[1] || '').length;
+  const n = (d.value * run).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  hudText(c, n, 540, d.y + (d.text ? 90 : 112), 120, HUD_GOLD, 640, 'center');
+  if (d.text) hudText(c, d.text, 540, d.y + 180, 40, '#fff', 640, 'center');
+}, { sound: 'tick' });
+
+// วงปากกาแดงล้อมจุดสำคัญ
+hud('circle', 'วงปากกาเน้นจุดสำคัญ', (c, t, d) => {
+  const [x, y] = d.target || [540, 900], r = clamp(d.head * 0.85, 130, 330), p = easeOut(seg(d.age, 0.05, 0.7));
+  c.lineCap = 'round'; c.strokeStyle = HUD_RED; c.lineWidth = 14;
+  c.beginPath();
+  for (let i = 0; i <= 80 * p; i++) {
+    const a = -2.2 + (i / 80) * TAU * 1.08, q = r * (1 + 0.05 * Math.sin(i / 9) + i / 1600);
+    c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q * 0.9);
+  }
+  c.stroke();
+}, { sound: 'chalk' });
+
+// ป้ายกระดาษแปะเทป
+hud('tape', 'ป้ายกระดาษแปะเทป', (c, t, d) => {
+  c.font = FONT(56); const w = clamp(c.measureText(d.text).width + 100, 260, 900), sc = 1 + 0.4 * (1 - easeOut(d.k));
+  c.globalAlpha *= clamp(d.k * 3); c.translate(540, d.y + 70); c.rotate(-0.035); c.scale(sc, sc);
+  P(c, box(-w / 2 + 10, -52, w, 124, 4), 'rgba(0,0,0,.3)'); P(c, box(-w / 2, -62, w, 124, 4), '#fff1cc');
+  P(c, box(-70, -86, 140, 44, 2), 'rgba(255,210,60,.75)');
+  hudText(c, d.text, 0, 6, 56, '#161a28', w - 60, 'center');
+}, { sound: 'pop', needText: true });
+
 // ---------- ทรานซิชัน ----------
 // draw(c, prev, next, k) : c ว่างอยู่  prev/next คือภาพเต็มจอของสองช็อต  k = 0..1
 const TRANS = {};

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Cloud, Download } from 'lucide-react'
 import { authHeaders, call } from '../api'
-import { Button, EmptyState, Panel } from './ui'
+import { Button, EmptyState, Group, Panel } from './ui'
 
 type Clip = { id: string; size: number }
 
-export default function MyCloudClips() {
+export default function MyCloudClips({ tone }: { tone?: 'gray' | 'white' }) {
   const [rows, setRows] = useState<Clip[] | null>(null)
   const [msg, setMsg] = useState('')
   useEffect(() => {
@@ -21,18 +21,20 @@ export default function MyCloudClips() {
     setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
   }
   return (
-    <Panel title="คลิปที่สำรองบนคลาวด์" hint={rows?.length ? `${rows.length} คลิป` : undefined}>
-      {msg && <p role="status" className="mb-3 text-sm text-ink-300">{msg}</p>}
-      {!msg && !rows && <p role="status" className="text-sm text-ink-300">กำลังโหลด…</p>}
+    <Panel tone={tone} title="คลิปที่สำรองบนคลาวด์" hint={rows?.length ? `${rows.length} คลิป` : undefined}>
+      {msg && <p role="status" className="mb-3 text-[14px] text-ink-400">{msg}</p>}
+      {!msg && !rows && <p role="status" className="text-[15px] text-ink-400">กำลังโหลด…</p>}
       {rows && !rows.length && !msg && <EmptyState icon={Cloud} title="ยังไม่มีคลิป" hint="คลิปที่เรนเดอร์เสร็จและสำรองไว้จะแสดงที่นี่" />}
-      <ul className="space-y-2">
-        {rows?.map((m) => (
-          <li key={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-ink-700 p-3 text-sm">
-            <span className="min-w-0 truncate text-ink-100">{m.id}.mp4 <span className="text-ink-400">{(m.size / 1e6).toFixed(1)} MB</span></span>
-            <Button size="sm" icon={Download} onClick={() => download(m.id)}>โหลด</Button>
-          </li>
-        ))}
-      </ul>
+      {!!rows?.length && (
+        <Group>
+          {rows.map((m) => (
+            <div key={m.id} className="flex items-center justify-between gap-3 px-5 py-3.5 text-[15px]">
+              <span className="min-w-0 truncate text-ink-100">{m.id}.mp4 <span className="text-ink-400">{(m.size / 1e6).toFixed(1)} MB</span></span>
+              <Button size="sm" icon={Download} onClick={() => download(m.id)}>โหลด</Button>
+            </div>
+          ))}
+        </Group>
+      )}
     </Panel>
   )
 }

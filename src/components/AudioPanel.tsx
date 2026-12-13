@@ -19,10 +19,10 @@ export class AudioBoundary extends Component<{ children: ReactNode }, { failed: 
   render() {
     if (!this.state.failed) return this.props.children
     return (
-      <Card className="p-5 text-sm text-ink-300">
-        <AlertTriangle className="mr-2 inline text-gold-300" size={16} />
+      <Card className="p-6 text-[15px] text-ink-300">
+        <AlertTriangle className="mr-2 inline text-[#b25000]" size={16} />
         แผงเสียงมีปัญหา แต่ตัวเล่นภาพเคลื่อนไหวยังใช้ได้ตามปกติ —{' '}
-        <button className="text-gold-300 underline" onClick={() => this.setState({ failed: false })}>ลองเปิดใหม่</button>
+        <button className="text-gold-300 hover:underline" onClick={() => this.setState({ failed: false })}>ลองเปิดใหม่</button>
       </Card>
     )
   }
@@ -41,7 +41,7 @@ const Slider = ({ label, value, onChange, muted, onMute }: {
   <div className="flex items-center gap-2">
     <span className="w-20 shrink-0 text-xs text-ink-300">{label}</span>
     <input type="range" aria-label={`ระดับเสียง${label}`} min={0} max={1} step={0.01} value={value}
-      onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 accent-[#4f46e5]" />
+      onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 accent-[#0071e3]" />
     <span className="w-9 text-right text-xs tabular-nums text-ink-400">{Math.round(value * 100)}</span>
     {onMute && (
       <button type="button" onClick={onMute} aria-label={`${muted ? 'เปิด' : 'ปิด'}เสียง${label}`} aria-pressed={muted}
@@ -72,7 +72,7 @@ function Cast({ a, production }: { a: Audio; production: Production }) {
           a.patch({ cast: { ...s.cast, [m.key]: { voice, pitch, ...p } } })
         const custom = voice && !opts.some((o) => o.id === voice)
         return (
-          <div key={m.key} className="rounded-xl border border-ink-700 p-3">
+          <div key={m.key} className="rounded-[18px] bg-white p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="truncate text-sm text-ink-100">{m.label}</span>
               <Button size="sm" icon={Play} disabled={!a.providerReady} onClick={() => a.previewVoice(voice || auto, pitch, m.key === 'narrator')}>ฟังตัวอย่าง</Button>
@@ -101,7 +101,7 @@ function Lines({ a }: { a: Audio }) {
         const c: Clip = a.clips[l.index] ?? { state: l.request ? 'checking' : 'none' }
         const over = !a.settings.narration && c.state === 'ready' && c.duration ? overruns(l.slot, c.duration) : false
         return (
-          <div key={l.index} className="flex items-start gap-2 rounded-lg border border-ink-700/70 p-2">
+          <div key={l.index} className="flex items-start gap-2 rounded-[14px] bg-white p-3">
             <span className="mt-0.5 w-6 shrink-0 text-[10px] text-ink-400">#{l.index + 1}</span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-400">
@@ -142,17 +142,17 @@ export default function AudioPanel({ a, base }: { a: Audio; base: Production }) 
     : <Badge tone="gold">ยังไม่ตั้งค่า TTS</Badge>
 
   return (
-    <Card className="space-y-5 p-5">
+    <Card className="space-y-6 p-6 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-medium text-ink-100"><Mic size={16} className="text-gold-300" />เสียงพากย์และดนตรี</h3>
+        <h3 className="flex items-center gap-2 text-[21px] font-semibold text-ink-100"><Mic size={20} className="text-gold-500" />เสียงพากย์และดนตรี</h3>
         {status}
       </div>
 
       {a.notice && (
-        <p role="status" className="rounded-xl border border-gold-400/25 bg-gold-400/10 px-3 py-2 text-xs text-gold-300">{a.notice}</p>
+        <p role="status" className="rounded-2xl bg-[#0071e3]/10 px-4 py-3 text-[13px] text-[#0066cc]">{a.notice}</p>
       )}
       {a.online !== 'down' && a.config && !a.providerReady && (
-        <p className="rounded-xl border border-dashed border-ink-600 px-3 py-2 text-xs text-ink-300">
+        <p className="rounded-2xl bg-white px-4 py-3 text-[13px] leading-relaxed text-ink-400">
           ยังไม่มีผู้ให้บริการเสียงที่ตั้งค่าครบ — ตั้ง Secret ฝั่ง Backend (เช่น AZURE_SPEECH_KEY + AZURE_SPEECH_REGION) ดูขั้นตอนใน README
           ระหว่างนี้ดนตรีและเสียงประกอบยังเล่นได้ และภาพเคลื่อนไหวไม่ได้รับผลกระทบ
         </p>
@@ -162,7 +162,7 @@ export default function AudioPanel({ a, base }: { a: Audio; base: Production }) 
       )}
 
       <div className="space-y-2">
-        <h4 className="text-xs font-medium text-ink-300">ระดับเสียง (ปุ่ม เล่น/หยุด ใช้ที่ตัวเล่นด้านซ้าย — เสียงเล่นที่ความเร็ว 1x เท่านั้น)</h4>
+        <h4 className="text-[13px] font-medium text-ink-400">ระดับเสียง (ปุ่ม เล่น/หยุด ใช้ที่ตัวเล่นด้านซ้าย — เสียงเล่นที่ความเร็ว 1x เท่านั้น)</h4>
         <Slider label="รวม" value={s.volume.master} onChange={vol('master')} />
         <Slider label="เสียงพูด" value={s.volume.voice} onChange={vol('voice')} muted={s.mute.voice} onMute={mute('voice')} />
         <Slider label="ดนตรี" value={s.volume.music} onChange={vol('music')} muted={s.mute.music} onMute={mute('music')} />
@@ -188,7 +188,7 @@ export default function AudioPanel({ a, base }: { a: Audio; base: Production }) 
         </Field>
       </div>
 
-      <div className="divide-y divide-ink-700 border-y border-ink-700">
+      <div className="divide-y divide-ink-600/60 rounded-[18px] bg-white px-5">
         <Toggle checked={s.narration} onChange={(v) => a.patch({ narration: v })} label="ผู้บรรยายคนเดียว เสียงยาวไฟล์เดียวทั้งเรื่อง" hint="อ่านบททุกช็อตต่อเนื่องด้วยเสียงเดียว ภาพจะเปลี่ยนตามเสียงให้อัตโนมัติ (ปิด = พากย์ทีละช็อตแบบเดิม)" />
         {!s.narration && <Toggle checked={s.autoFit} onChange={(v) => a.patch({ autoFit: v })} label="เร่งจังหวะอัตโนมัติให้พูดทันช็อต" hint="เร่งได้ไม่เกิน 25% (เปลี่ยนค่านี้ = สร้างเสียงใหม่เฉพาะบรรทัดที่ได้รับผล)" />}
         {!s.narration && <Toggle checked={s.retime} onChange={(v) => a.patch({ retime: v })} label="ขยายช็อตตามความยาวเสียงจริง" hint="ใช้เฉพาะตอนพรีวิว ไม่แก้ Production JSON ที่บันทึก" />}
@@ -211,11 +211,11 @@ export default function AudioPanel({ a, base }: { a: Audio; base: Production }) 
       </div>
       {q && <p className="text-[11px] text-ink-400">วันนี้ใช้ {q.chars.toLocaleString()} ตัวอักษร (ไม่จำกัด)</p>}
 
-      <details className="group rounded-xl border border-ink-700 p-3">
+      <details className="group rounded-[18px] bg-white p-4">
         <summary className="cursor-pointer text-sm text-ink-100">{s.narration ? 'เสียงผู้บรรยาย' : `เสียงตัวละคร (${castMembers(base).length})`}</summary>
         <div className="mt-3"><Cast a={a} production={base} /></div>
       </details>
-      <details className="rounded-xl border border-ink-700 p-3" open>
+      <details className="rounded-[18px] bg-white p-4" open>
         <summary className="flex cursor-pointer items-center gap-2 text-sm text-ink-100"><Music size={14} />{s.narration ? `บทบรรยาย (${a.script.length} ท่อน)` : `บทพูดตามช็อต (${a.script.length})`}</summary>
         <div className="mt-3"><Lines a={a} /></div>
       </details>

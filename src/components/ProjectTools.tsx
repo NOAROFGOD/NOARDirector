@@ -6,6 +6,7 @@ import { Button } from './ui'
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'เกิดข้อผิดพลาด')
 
+/** แถบเครื่องมือบันทึกโปรเจกต์ ลอยใต้แถบย่อยแบบกระจกฝ้า */
 export function SaveBar() {
   const { draft, setDraft } = useDraft()
   const [status, setStatus] = useState('')
@@ -39,11 +40,10 @@ export function SaveBar() {
   }
 
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-ink-700 bg-white px-3 py-2 shadow-card">
+    <div className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-full bg-ink-800 py-2 pl-2 pr-5">
       <Button size="sm" variant="primary" icon={Save} disabled={busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึกโปรเจกต์'}</Button>
-      <Button size="sm" icon={Download} onClick={download} title="ดาวน์โหลด Production JSON (ฉบับที่บันทึกล่าสุด)">Production JSON</Button>
-      <span role="status" className="min-w-0 flex-1 truncate px-1 text-xs text-ink-300">{status}</span>
+      <Button size="sm" variant="ghost" icon={Download} onClick={download} title="ดาวน์โหลด Production JSON (ฉบับที่บันทึกล่าสุด)">Production JSON</Button>
+      <span role="status" className="min-w-0 flex-1 truncate text-[13px] text-ink-400">{status}</span>
     </div>
   )
 }
-

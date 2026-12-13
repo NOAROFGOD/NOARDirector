@@ -2,12 +2,15 @@ import {
   ASSISTANT_MAX_TOKENS, ASSISTANT_MODEL, DirectorError, MAX_TOKENS, MIN_AI_SHOTS, MODEL,
   REVIEW_ALWAYS, SCRIPT_STAGE_SCHEMA, assertNarrationIntact, assertScriptIntact, buildAssistantMessages, buildProduction, buildScriptMessages, buildScriptStageMessages,
   buildVisualMessages, mergeScriptPlan, mergeStagedPlan, normalizePlan, parseRequest, readAiResponse, reviewPlan, scriptSchema, splitScript, storyContract,
-  visualRanges, visualSchema, validateRendererCompatibility,
+  visualRanges, visualSchema, validateRendererCompatibility, type Plan,
 } from '../../shared/director'
 import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, QUESTION_BUDGET, allot, estimateTokens, messagesChars, neurons } from '../../shared/budget'
 import { consume, readBoost, today } from '../../server/auth'
 import { HttpError, guard, readJson, saveProject } from '../../server/lib'
 import { logAi } from '../../server/usage'
+import { readSkill } from '../../server/skill-reader'
+import { grammarPrompt, grammarVisualGuide, pickGrammar, skillLint, skillRepair } from '../../shared/skill/direction'
+import { ART_MOTION_SKILL } from '../../shared/art-motion-skill'
 import { brainSweep, getBrain, knowledge, newReport, reviewScript, saveReport } from '../../server/brain-v3'
 import { listMinShots, structuralIssues } from '../../shared/brain-v3/quality'
 import { applyCraft, capFx, formatHints, polishPlan, repairPlan, shotHints } from '../../shared/brain-v3/direct'
@@ -63,7 +66,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
     cards = await getBrain(env, request).cards()
   } catch (e) {
     console.error('NOAR Brain retrieval failed', e)
-    throw new HttpError(503, 'brain_unavailable', 'โหลด NOAR Brain ไม่สำเร็จ ตรวจว่ามีไฟล์ public/brain/noar-brain.json และ deploy แล้ว')
+    throw new HttpError(503, 'brain_unavailable', 'โหลด NOAR Brain ไม่สำเร็จ ตรวจว่ามีไฟล์ public/brain/base.json และ deploy แล้ว')
   }
   const creatorMsgs = userMode ? buildScriptMessages(req, segs) : buildScriptStageMessages(req)
   creatorMsgs[0].content += `\n\n${create}`
@@ -103,6 +106,23 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
     councilWarnings.push('งบไม่พอสำหรับ GLM รอบประชุมก่อนเขียนบท')
   }
   creatorMsgs[0].content += `\n\n<GLM_TO_GEMMA_CREATIVE_COUNCIL_MEMO>\n${councilMemo.slice(0, 5000)}\n</GLM_TO_GEMMA_CREATIVE_COUNCIL_MEMO>\nคุณคือ Gemma ผู้สร้างบทและคู่ประชุมของ GLM: ประเมินทางเลือกทั้งสองอย่างอิสระ เลือก/ผสม/ปฏิเสธได้ พร้อมนำข้อเสนอที่มีเหตุผลไปใช้จริง ห้ามทำตาม GLM ทุกข้อโดยอัตโนมัติ; หากพบข้อเสนอขัดโจทย์หรือข้อเท็จจริงให้ละทิ้ง; ใช้ Creative Director judgment เพื่อสร้างเหตุการณ์และภาพจำใหม่ที่สมเหตุสมผล ห้ามแสดงกระบวนการคิดภายใน ให้สร้างผลลัพธ์ตาม schema เท่านั้น`
+  // ใส่ skill กำกับภาพทุกครั้งที่สร้างบท (บทของผู้ใช้: ใช้กับภาพเท่านั้น)
+  creatorMsgs[0].content += `\n\n${ART_MOTION_SKILL}${userMode ? '\n- บทนี้เป็นของผู้ใช้: ใช้กฎกับภาพและกล้องเท่านั้น ห้ามแก้ข้อความบทพูด' : ''}`
+  report.decisions.push('art_motion_skill_applied')
+  // เลือกไวยากรณ์ภาพของ skill ด้วยคะแนนรวมจากโจทย์/บท/แนว (ใช้ทั้งขั้นเขียนบท ขั้นจัดภาพ และด่านตรวจด้วยโค้ด)
+  const grammar = pickGrammar(`${req.topic} ${req.brief ?? ''} ${(req.script ?? '').slice(0, 1500)}`, req.genre)
+  report.decisions.push(`skill_grammar:${grammar.id}`)
+  creatorMsgs[0].content += `\n\n${grammarPrompt(grammar)}` // กฎที่แปลงเป็นไทยแล้ว อยู่ในโค้ด ใช้ได้เสมอ
+  try {
+    const res = await (env as any).ASSETS.fetch(new URL('/brain/skill.json', request.url).toString())
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const skill = readSkill(await res.json(), grammar)
+    if (skill.text) creatorMsgs[0].content += `\n\n${skill.text}`
+    report.decisions.push(`skill_files_read:${skill.used.join(',')}`)
+  } catch (e) {
+    console.warn('skill pack unavailable', e)
+    report.decisions.push('skill_files_unavailable')
+  }
   // ย้ำข้อกำหนดบังคับไว้ท้ายสุด ความรู้ยาวๆ จะได้ไม่กลบ
   if (!userMode) creatorMsgs[0].content += `\n\nเลือกใช้ความรู้จาก NOAR Brain อย่างน้อย 5 ข้อที่เข้ากับเรื่องนี้ ให้เห็นผลในเหตุการณ์ บทพูด และพร็อพ\n${storyContract([req.topic, req.brief].filter(Boolean).join(' '))}`
   const creatorIn = messagesChars(creatorMsgs)
@@ -127,7 +147,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       // การ์ดรายช็อต + ความรู้ภาพของหัวข้อ สำหรับขั้นจัดภาพ
       const guideFor = (shots: { say?: unknown }[]) => {
         const hints = shotHints(shots, cards)
-        return (from: number, to: number) => `\n\n${visual}\n${formatHints(hints.slice(from - 1, to))}`
+        return (from: number, to: number) => `\n\n${visual}\n${formatHints(hints.slice(from - 1, to))}\n\n${grammarVisualGuide(grammar, from, to, shots.length)}`
       }
       send({ stage: 'council', model: ASSISTANT_MODEL, detail: 'GLM อ่าน Production Brain และส่งข้อเสนอให้ Gemma แล้ว', neurons: budget.spent, budget: budget.total })
       // ── 1) Gemma 4: Creator / Story Planner (USER SCRIPT = metadata + กลุ่มฉากเท่านั้น) ──
@@ -374,13 +394,22 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         }
       }
 
+      // ด่านกฎของ skill (storyboard_lint + ภาษากล้อง): แก้ด้วยโค้ด 0 Neurons ไม่แตะบทพูด และบันทึกผลก่อน/หลังลง report
+      const applySkill = (p: Plan) => {
+        const before = skillLint(p, grammar)
+        const out = skillRepair(p, grammar)
+        const after = skillLint(out.plan, grammar)
+        report.decisions.push(`skill_rules:${grammar.id}:issues_${before.issues.length}_to_${after.issues.length};fixes_${out.changes.length}${before.notes.length ? `;notes_${before.notes.join('|')}` : ''}`)
+        return out
+      }
       // ด่านภาพ: ใช้การ์ดเติมช่องที่ยังว่าง/เป็นค่ากลาง แล้วแก้ข้อผิดพลาดด้วยโค้ด
       let built = buildProduction(raw, req, userMode ? 1 : MIN_AI_SHOTS, direction, !userMode, (p) => {
         const applied = applyCraft(p, shotHints(p.shots, cards))
         const polished = polishPlan(applied.plan) // กล้อง/แสง-สี/HUD/เอฟเฟกต์/ทรานซิชัน
         const repaired = repairPlan(polished.plan)
-        report.applied.push(...applied.changes, ...polished.changes, ...repaired.changes)
-        return capFx(repaired.plan)
+        const skilled = applySkill(repaired.plan)
+        report.applied.push(...applied.changes, ...polished.changes, ...repaired.changes, ...skilled.changes)
+        return capFx(skilled.plan)
       })
 
       // Quality-driven visual revision: never persist or export a package with unresolved visual issues.
@@ -421,8 +450,9 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
           const applied = applyCraft(p, shotHints(p.shots, cards))
           const polished = polishPlan(applied.plan)
           const repaired = repairPlan(polished.plan)
-          report.applied.push(...applied.changes, ...polished.changes, ...repaired.changes)
-          return capFx(repaired.plan)
+          const skilled = applySkill(repaired.plan)
+          report.applied.push(...applied.changes, ...polished.changes, ...repaired.changes, ...skilled.changes)
+          return capFx(skilled.plan)
         })
         if (userMode) assertScriptIntact(req.script!, candidate.production)
         if (candidate.warnings.some((w) => w.includes('ผู้ช่วยผู้กำกับปรับได้ 0/'))) break

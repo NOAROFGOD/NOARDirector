@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Check, NotebookPen, Plus, Trash2 } from 'lucide-react'
-import { Badge, Button, EmptyState, Field, PageHeader, Panel, Progress, cn } from '../components/ui'
+import { Check, Plus, Trash2 } from 'lucide-react'
+import { Badge, Button, Container, EmptyState, Field, PageHeader, Panel, Progress, cn } from '../components/ui'
 import { genres, scenes } from '../data/mock'
 import { SaveBar } from '../components/ProjectTools'
 import { useDraft } from '../store'
@@ -14,24 +14,24 @@ function Readiness({ checks, compact }: { checks: Check[]; compact?: boolean }) 
   const all = done === checks.length
   if (compact) {
     return (
-      <div className="rounded-xl border border-ink-700 bg-white p-3 shadow-card xl:hidden">
-        <div className="mb-2 flex items-center justify-between text-xs">
+      <div className="rounded-tile bg-ink-800 p-5 xl:hidden">
+        <div className="mb-3 flex items-center justify-between text-[14px]">
           <span className="font-semibold text-ink-100">ความพร้อมก่อนเข้าสตูดิโอ</span>
-          <span className={all ? 'font-semibold text-emerald-600' : 'text-ink-400'}>{done}/{checks.length}</span>
+          <span className={all ? 'font-semibold text-[#1d7a36]' : 'text-ink-400'}>{done}/{checks.length}</span>
         </div>
         <Progress value={(done / checks.length) * 100} tone={all ? 'green' : 'gold'} />
-        {!all && <p className="mt-2 text-[11px] text-ink-400">ยังขาด: {checks.filter((c) => !c.ok).map((c) => c.label).join(' · ')}</p>}
+        {!all && <p className="mt-3 text-[13px] text-ink-400">ยังขาด: {checks.filter((c) => !c.ok).map((c) => c.label).join(', ')}</p>}
       </div>
     )
   }
   return (
-    <Panel title="ความพร้อมก่อนเข้าสตูดิโอ" hint={`พร้อมแล้ว ${done} / ${checks.length}`} className="hidden xl:block">
+    <Panel title="ความพร้อมก่อนเข้าสตูดิโอ" hint={`พร้อมแล้ว ${done} จาก ${checks.length}`} className="hidden xl:block">
       <Progress value={(done / checks.length) * 100} tone={all ? 'green' : 'gold'} />
-      <ul className="mt-4 space-y-2.5">
+      <ul className="mt-5 space-y-3">
         {checks.map((c) => (
-          <li key={c.label} className="flex items-center gap-2.5 text-sm">
-            <span className={cn('grid h-5 w-5 place-items-center rounded-full', c.ok ? 'bg-emerald-500 text-white' : 'bg-ink-700 text-ink-400')}>
-              {c.ok ? <Check size={12} strokeWidth={3} /> : <span className="text-[11px]">·</span>}
+          <li key={c.label} className="flex items-center gap-3 text-[15px]">
+            <span className={cn('grid h-5 w-5 shrink-0 place-items-center rounded-full', c.ok ? 'bg-[#34c759] text-white' : 'bg-ink-600/70 text-transparent')}>
+              <Check size={12} strokeWidth={3} />
             </span>
             <span className={c.ok ? 'text-ink-100' : 'text-ink-400'}>{c.label}</span>
           </li>
@@ -55,59 +55,57 @@ export default function StorySetup() {
   const totalSec = draft.shots.reduce((a, s) => a + (s.sec ?? 0), 0)
 
   return (
-    <>
+    <Container wide className="pb-20">
       <PageHeader
-        eyebrow="ขั้นที่ 2 · บทและช็อต"
-        icon={NotebookPen}
         title={draft.title.trim() || 'บทและช็อต'}
-        subtitle="ตั้งชื่อเรื่อง บท และแบ่งช็อต หนึ่งช็อตคือหนึ่งประโยคสั้นและหนึ่งภาพ"
-        actions={<Button variant="primary" onClick={() => nav('/studio')}>ไปสตูดิโอ <ArrowRight size={16} /></Button>}
+        subtitle="ตั้งชื่อเรื่อง เขียนบท และแบ่งช็อต หนึ่งช็อตคือหนึ่งประโยคสั้นและหนึ่งภาพ"
+        actions={<Button variant="primary" onClick={() => nav('/studio')}>ไปสตูดิโอ</Button>}
       />
 
       <SaveBar />
 
       {draft.production && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-ink-400">
+        <div className="-mt-3 mb-6 flex flex-wrap items-center gap-2">
           {draft.production.meta.source === 'user'
-            ? <Badge tone="iris">USER SCRIPT · บทของคุณ AI ไม่แก้บทพูด</Badge>
-            : <Badge tone="gold">AI CREATOR · Gemma 4 + GLM</Badge>}
+            ? <Badge tone="iris">บทของคุณ · AI ไม่แก้บทพูด</Badge>
+            : <Badge tone="gold">เขียนโดย AI · Gemma 4 + GLM</Badge>}
         </div>
       )}
 
-      <div className="grid items-start gap-6">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         {/* ซ้าย: รายการช็อต (งานหลักของหน้านี้) */}
         <div className="min-w-0 space-y-4">
           <Readiness checks={checks} compact />
           <Panel
-            title={`ช็อต (${draft.shots.length})`}
+            title={`ช็อต ${draft.shots.length} รายการ`}
             hint={`ใช้ | แบ่งท่อนคำบรรยาย ท่อนละไม่เกินราว 22 ตัวอักษร${totalSec ? ` · รวมประมาณ ${Math.round(totalSec)} วินาที` : ''}`}
             action={<Button size="sm" icon={Plus} onClick={addShot}>เพิ่มช็อต</Button>}
-            bodyClassName="p-3 sm:p-4"
+            bodyClassName="p-3 sm:p-5"
           >
             {draft.shots.length === 0 ? (
               <EmptyState title="ยังไม่มีช็อต" hint="กดเพิ่มช็อตเพื่อเริ่มเขียนบท" action={<Button icon={Plus} onClick={addShot}>เพิ่มช็อต</Button>} />
             ) : (
-              <ol className="space-y-2.5">
+              <ol className="space-y-3">
                 {draft.shots.map((s, i) => {
                   const sc = scenes.find((x) => x.id === s.bg)
                   const who = s.speaker && s.speaker !== 'narrator' ? draft.production?.characters.find((c) => c.model === s.speaker)?.name : undefined
                   return (
-                    <li key={s.id} className="flex overflow-hidden rounded-xl border border-ink-700 bg-white transition focus-within:border-gold-400 focus-within:shadow-glow">
-                      <div aria-hidden className="w-1.5 shrink-0" style={{ background: `linear-gradient(180deg, ${sc?.from ?? '#8b93a7'}, ${sc?.to ?? '#475467'})` }} />
-                      <div className="flex min-w-0 flex-1 items-start gap-3 p-3">
-                        <span className="mt-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gold-400/10 text-xs font-semibold text-gold-500">{i + 1}</span>
-                        <div className="min-w-0 flex-1 space-y-2">
-                          <input aria-label={`คำบรรยายช็อต ${i + 1}`} className="field" value={s.say} onChange={(e) => updateShot(s.id, { say: e.target.value })} />
+                    <li key={s.id} className="flex overflow-hidden rounded-[18px] bg-white transition focus-within:shadow-glow">
+                      <div aria-hidden className="w-2 shrink-0" style={{ background: `linear-gradient(180deg, ${sc?.from ?? '#86868b'}, ${sc?.to ?? '#515154'})` }} />
+                      <div className="flex min-w-0 flex-1 items-start gap-3 p-3 sm:p-4">
+                        <span className="mt-2.5 w-6 shrink-0 text-center text-[13px] font-semibold tabular-nums text-ink-400">{i + 1}</span>
+                        <div className="min-w-0 flex-1 space-y-2.5">
+                          <input aria-label={`คำบรรยายช็อต ${i + 1}`} className="field !bg-ink-800 !border-transparent focus:!bg-white focus:!border-gold-500" value={s.say} onChange={(e) => updateShot(s.id, { say: e.target.value })} />
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                            <select aria-label={`ฉากช็อต ${i + 1}`} className="field !w-auto min-w-0 max-w-full flex-1 !py-1.5 sm:max-w-[16rem] sm:flex-none" value={s.bg} onChange={(e) => updateShot(s.id, { bg: e.target.value })}>
+                            <select aria-label={`ฉากช็อต ${i + 1}`} className="field !w-auto min-w-0 max-w-full flex-1 !py-1.5 !text-[14px] sm:max-w-[16rem] sm:flex-none" value={s.bg} onChange={(e) => updateShot(s.id, { bg: e.target.value })}>
                               {scenes.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.id}</option>)}
                             </select>
-                            {s.sec !== undefined && <span className="text-[11px] tabular-nums text-ink-400">{s.sec.toFixed(1)} วิ</span>}
-                            {who && <span className="text-[11px] font-medium text-iris-300">{who}</span>}
+                            {s.sec !== undefined && <span className="text-[12px] tabular-nums text-ink-400">{s.sec.toFixed(1)} วินาที</span>}
+                            {who && <span className="text-[12px] font-medium text-iris-300">{who}</span>}
                           </div>
                         </div>
                         <button onClick={() => removeShot(s.id)} aria-label={`ลบช็อต ${i + 1}`}
-                          className="mt-1 rounded-lg p-2 text-ink-400 transition hover:bg-red-50 hover:text-red-600"><Trash2 size={16} /></button>
+                          className="mt-1 grid h-9 w-9 place-items-center rounded-full text-ink-400 transition hover:bg-[#ff3b30]/10 hover:text-[#d70015]"><Trash2 size={16} /></button>
                       </div>
                     </li>
                   )
@@ -118,7 +116,7 @@ export default function StorySetup() {
         </div>
 
         {/* ขวา: ความพร้อม + ข้อมูลเรื่อง */}
-        <aside className="space-y-4 xl:sticky xl:top-20">
+        <aside className="space-y-4 xl:sticky xl:top-[124px]">
           <Readiness checks={checks} />
           <Panel title="ข้อมูลเรื่อง" hint="ชื่อ แนว น้ำเสียง และข้อความโพสต์">
             <div className="space-y-4">
@@ -150,6 +148,6 @@ export default function StorySetup() {
           </Panel>
         </aside>
       </div>
-    </>
+    </Container>
   )
 }

@@ -55,7 +55,7 @@ export default function RenderJobCard({ job, stats, active, onChanged }: { job: 
       )}
 
       {job.status === 'done' && blob?.type === 'video/mp4' && (
-        <button className="text-xs text-gold-300 underline" onClick={async (e) => {
+        <button className="text-[13px] text-[#8a4b00] hover:underline" onClick={async (e) => {
           const b = e.currentTarget
           b.textContent = 'กำลังอัปโหลด…'
           const r = await fetch(`/api/movies/${job.id}`, { method: 'PUT', headers: authHeaders(), body: blob }).catch(() => null)
@@ -64,7 +64,7 @@ export default function RenderJobCard({ job, stats, active, onChanged }: { job: 
       )}
       {job.status === 'done' && (
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm text-emerald-700">
+          <div className="flex items-center gap-2 text-sm text-[#1d7a36]">
             <CheckCircle2 size={16} /> เสร็จแล้ว · {clockText(job.totalFrames / (job.fps ?? 24))} · {job.size ? `${(job.size / 1048576).toFixed(1)} MB` : ''}
           </div>
           {job.report && (
@@ -85,11 +85,11 @@ export default function RenderJobCard({ job, stats, active, onChanged }: { job: 
       )}
 
       {job.error && (
-        <p role="alert" className="flex items-start gap-2 text-xs text-red-700"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{job.error}</p>
+        <p role="alert" className="flex items-start gap-2 text-xs text-[#d70015]"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{job.error}</p>
       )}
-      {job.note && <p role="status" className="text-xs text-gold-300">{job.note}</p>}
-      {job.report?.warnings.length ? <ul className="list-inside list-disc text-xs text-gold-300">{job.report.warnings.map((w) => <li key={w}>{w}</li>)}</ul> : null}
-      {msg && <p role="alert" className="text-xs text-red-700">{msg}</p>}
+      {job.note && <p role="status" className="text-[13px] text-[#8a4b00]">{job.note}</p>}
+      {job.report?.warnings.length ? <ul className="list-inside list-disc text-[13px] text-[#8a4b00]">{job.report.warnings.map((w) => <li key={w}>{w}</li>)}</ul> : null}
+      {msg && <p role="alert" className="text-xs text-[#d70015]">{msg}</p>}
 
       <div className="flex flex-wrap gap-2">
         {active && job.status === 'running' && <Button size="sm" icon={Pause} onClick={() => renderService.pause()}>หยุดชั่วคราว</Button>}

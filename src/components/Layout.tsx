@@ -1,32 +1,21 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import {
-  Check, CircleUser, Clapperboard, Cpu, Film, FolderOpen, LayoutDashboard, LogOut, Menu, NotebookPen, Plus,
-  Settings as SettingsIcon, X, type LucideIcon,
-} from 'lucide-react'
+import { Check, LogOut, Menu, Settings as SettingsIcon, ShieldCheck, X } from 'lucide-react'
 import { cn } from './ui'
 import Logo from './Logo'
 import { RANK, useSession } from './LoginGate'
 
-interface Item { to: string; label: string; icon: LucideIcon; end?: boolean }
-
-const groups: { title: string; items: Item[] }[] = [
-  { title: 'ภาพรวม', items: [{ to: '/', label: 'แดชบอร์ด', icon: LayoutDashboard, end: true }] },
-  { title: 'สร้างสรรค์', items: [
-    { to: '/create', label: 'สร้างหนัง', icon: Clapperboard },
-    { to: '/story', label: 'บทและช็อต', icon: NotebookPen },
-    { to: '/studio', label: 'สตูดิโอ', icon: Film },
-  ] },
-  { title: 'ผลงาน', items: [
-    { to: '/render', label: 'เรนเดอร์', icon: Cpu },
-    { to: '/movies', label: 'หนังของฉัน', icon: FolderOpen },
-  ] },
-  { title: 'บัญชี', items: [{ to: '/account', label: 'บัญชีของฉัน', icon: CircleUser }, { to: '/settings', label: 'ตั้งค่า', icon: SettingsIcon }] },
+const links = [
+  { to: '/', label: 'ภาพรวม', end: true },
+  { to: '/create', label: 'สร้างหนัง' },
+  { to: '/story', label: 'บทและช็อต' },
+  { to: '/studio', label: 'สตูดิโอ' },
+  { to: '/render', label: 'เรนเดอร์' },
+  { to: '/movies', label: 'หนังของฉัน' },
+  { to: '/account', label: 'บัญชี' },
 ]
-const all = groups.flatMap((g) => g.items)
-const tabs = ['/', '/create', '/studio', '/movies'].map((to) => all.find((i) => i.to === to)!)
 
-/** ขั้นตอนทำงานหลักของการทำหนัง แสดงบนแถบด้านบนเฉพาะหน้าที่อยู่ในขั้นตอนนี้ */
+/** ขั้นตอนทำงานหลักของการทำหนัง แสดงบนแถบย่อยเฉพาะหน้าที่อยู่ในขั้นตอนนี้ */
 const flow = [
   { to: '/create', label: 'สร้าง' },
   { to: '/story', label: 'บทและช็อต' },
@@ -34,128 +23,166 @@ const flow = [
   { to: '/render', label: 'เรนเดอร์' },
 ]
 
-/** เมนูแบบรายการยาว (ลิ้นชักบนมือถือ) */
-function DrawerNav({ onNavigate }: { onNavigate: () => void }) {
+/** แถบย่อยแบบ local nav ของ apple.com: ชื่อซ้าย ขั้นตอนขวา */
+function SubNav({ step }: { step: number }) {
   return (
-    <nav className="space-y-4">
-      {groups.map((g) => (
-        <div key={g.title}>
-          <div className="space-y-0.5">
-            {g.items.map((it) => (
-              <NavLink key={it.to} to={it.to} end={it.end} onClick={onNavigate}
-                className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
-                  isActive ? 'bg-gold-400/10 text-gold-500' : 'text-ink-300 hover:bg-ink-800 hover:text-ink-100')}>
-                <it.icon size={18} />
-                {it.label}
-              </NavLink>
-            ))}
-          </div>
-        </div>
-      ))}
-    </nav>
-  )
-}
-
-function Stepper({ current }: { current: number }) {
-  return (
-    <ol aria-label="ขั้นตอนทำหนัง" className="flex items-center gap-1">
-      {flow.map((s, i) => {
-        const done = i < current
-        const on = i === current
-        return (
-          <Fragment key={s.to}>
-            {i > 0 && <li aria-hidden className={cn('h-px w-5 lg:w-8', i <= current ? 'bg-gold-400' : 'bg-ink-600')} />}
-            <li>
-              <Link to={s.to} aria-current={on ? 'step' : undefined}
-                className={cn('flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm transition',
-                  on ? 'bg-gold-400/10 font-semibold text-gold-500' : done ? 'text-ink-200 hover:bg-ink-800' : 'text-ink-400 hover:bg-ink-800')}>
-                <span className={cn('grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold',
-                  on ? 'bg-gold-500 text-white' : done ? 'bg-emerald-500 text-white' : 'bg-ink-700 text-ink-400')}>
-                  {done ? <Check size={13} strokeWidth={3} /> : i + 1}
-                </span>
-                {s.label}
-              </Link>
-            </li>
-          </Fragment>
-        )
-      })}
-    </ol>
+    <div className="glass sticky top-12 z-30 border-b border-black/10">
+      <div className="mx-auto flex h-[52px] max-w-page items-center justify-between px-5 sm:px-8">
+        <span className="text-[19px] font-semibold tracking-[-0.005em] text-ink-100">ทำหนัง</span>
+        <span className="text-[12px] text-ink-400 md:hidden">ขั้นที่ {step + 1} จาก {flow.length} · {flow[step].label}</span>
+        <ol aria-label="ขั้นตอนทำหนัง" className="hidden items-center gap-6 md:flex">
+          {flow.map((s, i) => {
+            const done = i < step
+            const on = i === step
+            return (
+              <Fragment key={s.to}>
+                <li>
+                  <Link to={s.to} aria-current={on ? 'step' : undefined}
+                    className={cn('inline-flex items-center gap-1.5 text-[12px] transition', on ? 'font-semibold text-ink-100' : 'text-ink-400 hover:text-ink-100')}>
+                    {done && <Check size={13} strokeWidth={3} className="text-gold-500" aria-label="เสร็จแล้ว" />}
+                    {s.label}
+                  </Link>
+                </li>
+              </Fragment>
+            )
+          })}
+        </ol>
+      </div>
+    </div>
   )
 }
 
 export default function Layout() {
   const [open, setOpen] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
   const { me, logout } = useSession()
   const step = flow.findIndex((f) => f.to === pathname)
+  const admin = me.plan === 'admin'
+  const inAdmin = pathname.startsWith('/admin')
 
   useEffect(() => {
     setOpen(false)
+    setMenu(false)
     window.scrollTo(0, 0)
   }, [pathname])
 
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [open])
+
+  useEffect(() => {
+    if (!menu) return
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setMenu(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false) }
+    document.addEventListener('mousedown', away)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc) }
+  }, [menu])
+
+  const initial = me.name.slice(0, 1).toUpperCase()
+
   return (
-    <div className="min-h-screen">
-      {/* แถบไอคอนซ้าย (เดสก์ท็อป) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-52 flex-col border-r border-ink-700 bg-white lg:flex">
-        <Link to="/" aria-label="NOAR tool" className="flex h-14 shrink-0 items-center px-5"><Logo size={28} /></Link>
-        <div className="flex-1 overflow-y-auto px-3 py-3"><DrawerNav onNavigate={() => {}} /></div>
-        <div className="flex flex-col items-center gap-2 border-t border-ink-700 py-3">
-          <span title={`${me.name} · ${RANK[me.plan]}`} className="grid h-9 w-9 place-items-center rounded-full bg-gold-500 text-sm font-semibold text-white">{me.name.slice(0, 1).toUpperCase()}</span>
-          <span className="text-[9px] font-semibold tracking-wider text-gold-500">{RANK[me.plan]}</span>
-          <button onClick={logout} aria-label="ออกจากระบบ" title="ออกจากระบบ" className="rounded-lg p-2 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><LogOut size={17} /></button>
-        </div>
-      </aside>
+    <div className="flex min-h-screen flex-col">
+      {/* แถบนำทางหลัก: ดำโปร่งแสงเหมือน apple.com */}
+      <nav aria-label="เมนูหลัก" className="glass-dark sticky top-0 z-40 h-12">
+        <div className="mx-auto flex h-full max-w-[1024px] items-center justify-between gap-2 px-5">
+          <Link to="/" aria-label="NOAR tool หน้าแรก" className="flex h-full shrink-0 items-center pr-3"><Logo size={22} tone="dark" /></Link>
 
-      <div className="lg:pl-52">
-        {/* แถบบน: ชื่อหน้า · ขั้นตอน · ปุ่มลัด */}
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-ink-700 bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-8">
-          <Link to="/" className="lg:hidden"><Logo size={26} /></Link>
-          {step >= 0 && <div className="mx-auto hidden md:block"><Stepper current={step} /></div>}
-          {step >= 0 && <span className="ml-auto text-xs font-medium text-ink-300 md:hidden">ขั้นที่ {step + 1}/{flow.length} · {flow[step].label}</span>}
-          <div className={cn('flex items-center gap-2', step < 0 ? 'ml-auto' : 'md:ml-0')}>
-            {pathname !== '/create' && (
-              <Link to="/create" className="hidden items-center gap-1.5 rounded-lg bg-gold-500 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-gold-600 sm:inline-flex"><Plus size={16} /> สร้างหนังใหม่</Link>
+          <ul className="hidden h-full flex-1 items-center justify-center gap-1 md:flex lg:gap-3">
+            {links.map((l) => (
+              <li key={l.to} className="h-full">
+                <NavLink to={l.to} end={l.end}
+                  className={({ isActive }) => cn('flex h-full items-center px-2.5 text-[12px] transition lg:px-3', isActive ? 'text-white' : 'text-ink-800/75 hover:text-white')}>
+                  {l.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex items-center gap-2">
+            {admin && (
+              <Link to="/admin" aria-current={inAdmin ? 'page' : undefined}
+                className={cn('hidden items-center gap-1.5 rounded-full px-3 py-1 text-[12px] transition md:inline-flex', inAdmin ? 'bg-white text-ink-100' : 'bg-white/15 text-white hover:bg-white/25')}>
+                <ShieldCheck size={13} /> Admin console
+              </Link>
             )}
+
+            <div ref={box} className="relative hidden md:block">
+              <button type="button" aria-haspopup="menu" aria-expanded={menu} aria-label="บัญชีผู้ใช้" onClick={() => setMenu((v) => !v)}
+                className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-[12px] font-semibold text-white transition hover:bg-white/25">{initial}</button>
+              {menu && (
+                <div role="menu" className="absolute right-0 top-10 w-64 overflow-hidden rounded-[18px] bg-white p-2 shadow-pop">
+                  <div className="px-3 pb-2 pt-2">
+                    <div className="truncate text-[15px] font-semibold text-ink-100">{me.name}</div>
+                    <div className="text-[12px] text-ink-400">แพ็กเกจ {RANK[me.plan]}</div>
+                  </div>
+                  <div className="my-1 h-px bg-ink-700" />
+                  <Link role="menuitem" to="/settings" className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[14px] text-ink-100 transition hover:bg-ink-800"><SettingsIcon size={16} className="text-ink-400" />ตั้งค่า</Link>
+                  <button role="menuitem" type="button" onClick={logout} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[14px] text-ink-100 transition hover:bg-ink-800"><LogOut size={16} className="text-ink-400" />ออกจากระบบ</button>
+                </div>
+              )}
+            </div>
+
+            <button type="button" aria-label={open ? 'ปิดเมนู' : 'เปิดเมนู'} aria-expanded={open} onClick={() => setOpen((v) => !v)}
+              className="grid h-9 w-9 place-items-center rounded-full text-white md:hidden">
+              {open ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
-        </header>
-
-        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
-          <Outlet />
-        </main>
-      </div>
-
-      {/* แถบล่างบนมือถือ */}
-      <nav aria-label="เมนูหลัก" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ink-700 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {tabs.map((it) => (
-          <NavLink key={it.to} to={it.to} end={it.end}
-            className={({ isActive }) => cn('flex flex-col items-center gap-1 py-2 text-[11px] font-medium', isActive ? 'text-gold-500' : 'text-ink-400')}>
-            <it.icon size={20} />{it.label}
-          </NavLink>
-        ))}
-        <button onClick={() => setOpen(true)} className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-ink-400"><Menu size={20} />เมนู</button>
+        </div>
       </nav>
 
+      {/* เมนูมือถือเต็มจอ ตัวหนังสือใหญ่ */}
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col bg-white p-4 shadow-pop">
-            <div className="mb-4 flex items-center justify-between">
-              <Logo size={28} />
-              <button onClick={() => setOpen(false)} aria-label="ปิดเมนู" className="rounded-lg p-2 text-ink-400 hover:bg-ink-800"><X size={20} /></button>
+        <div className="glass-dark fixed inset-x-0 bottom-0 top-12 z-30 overflow-y-auto md:hidden" style={{ background: 'rgba(22,22,23,.97)' }}>
+          <div className="mx-auto flex min-h-full max-w-md flex-col px-8 pb-10 pt-6">
+            <ul className="space-y-1">
+              {links.map((l) => (
+                <li key={l.to}>
+                  <NavLink to={l.to} end={l.end}
+                    className={({ isActive }) => cn('block py-2.5 text-[28px] font-semibold leading-tight tracking-[-0.005em] transition', isActive ? 'text-white' : 'text-ink-800/70 hover:text-white')}>
+                    {l.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 space-y-1 border-t border-white/15 pt-6">
+              {admin && (
+                <Link to="/admin" className="flex items-center gap-2.5 py-2.5 text-[17px] text-white"><ShieldCheck size={19} /> Admin console</Link>
+              )}
+              <Link to="/settings" className="flex items-center gap-2.5 py-2.5 text-[17px] text-ink-800/80"><SettingsIcon size={19} /> ตั้งค่า</Link>
+              <button type="button" onClick={logout} className="flex items-center gap-2.5 py-2.5 text-[17px] text-ink-800/80"><LogOut size={19} /> ออกจากระบบ</button>
             </div>
-            <div className="flex-1 overflow-y-auto"><DrawerNav onNavigate={() => setOpen(false)} /></div>
-            <div className="flex items-center gap-3 border-t border-ink-700 pt-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold-500 text-sm font-semibold text-white">{me.name.slice(0, 1).toUpperCase()}</span>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium text-ink-100">{me.name}</div>
-                <div className="text-[11px] font-semibold tracking-wider text-gold-500">{RANK[me.plan]}</div>
+            <div className="mt-auto flex items-center gap-3 pt-8">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-[15px] font-semibold text-white">{initial}</span>
+              <div className="min-w-0">
+                <div className="truncate text-[15px] font-semibold text-white">{me.name}</div>
+                <div className="text-[12px] text-ink-800/60">แพ็กเกจ {RANK[me.plan]}</div>
               </div>
-              <button onClick={logout} aria-label="ออกจากระบบ" className="rounded-lg p-2 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><LogOut size={17} /></button>
             </div>
           </div>
         </div>
       )}
+
+      {step >= 0 && <SubNav step={step} />}
+
+      <main className="flex-1"><Outlet /></main>
+
+      <footer className="bg-ink-800 text-[12px] text-ink-400">
+        <div className="mx-auto max-w-page px-5 py-6 sm:px-8">
+          <p className="border-b border-ink-600 pb-4 leading-relaxed">NOAR tool สตูดิโอทำหนังสั้นแนวตั้งสไตล์การ์ตูนกระดาษตัด สร้างบท จัดภาพ พากย์เสียง และส่งออก MP4 ได้ในที่เดียว</p>
+          <div className="flex flex-col gap-2 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <span>© NOAR tool สงวนลิขสิทธิ์</span>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+              {[['/create', 'สร้างหนัง'], ['/movies', 'หนังของฉัน'], ['/render', 'เรนเดอร์'], ['/account', 'บัญชี'], ['/settings', 'ตั้งค่า']].map(([to, t]) => (
+                <li key={to}><Link to={to} className="transition hover:text-ink-100 hover:underline">{t}</Link></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }

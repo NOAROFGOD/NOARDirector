@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Cloud, FolderOpen, Plus } from 'lucide-react'
-import { Button, PageHeader, Tabs } from '../components/ui'
+import { Cloud, FolderOpen } from 'lucide-react'
+import { Button, Container, PageHeader, Tabs } from '../components/ui'
 import MyCloudClips from '../components/MyCloudClips'
 import { Gallery } from '../components/Covers'
 
@@ -11,16 +11,16 @@ export default function MyMovies() {
   const nav = useNavigate()
   const [tab, setTab] = useState<Tab>('projects')
   return (
-    <>
-      <PageHeader eyebrow="ผลงาน" icon={FolderOpen} title="หนังของฉัน" subtitle="โปรเจกต์ที่บันทึกไว้และคลิปสำรองบนคลาวด์"
-        actions={<Button variant="primary" icon={Plus} onClick={() => nav('/create')}>สร้างหนังใหม่</Button>} />
-      <div className="mx-auto max-w-4xl space-y-5">
-        <Tabs<Tab> value={tab} onChange={setTab} options={[
+    <Container wide className="pb-20">
+      <PageHeader title="หนังของฉัน" subtitle="โปรเจกต์ที่บันทึกไว้และคลิปสำรองบนคลาวด์"
+        actions={<Button variant="primary" onClick={() => nav('/create')}>สร้างหนังใหม่</Button>} />
+      <div className="space-y-8">
+        <Tabs<Tab> center value={tab} onChange={setTab} options={[
           { value: 'projects', label: 'โปรเจกต์', icon: FolderOpen },
           { value: 'cloud', label: 'คลิปบนคลาวด์', icon: Cloud },
         ]} />
-        {tab === 'projects' ? <Gallery /> : <MyCloudClips />}
+        {tab === 'projects' ? <Gallery /> : <div className="mx-auto max-w-page"><MyCloudClips /></div>}
       </div>
-    </>
+    </Container>
   )
 }

@@ -7,7 +7,7 @@ import { matchCues, type CraftCard } from './retrieve.js'
 
 const PRIORITY = ['emo', 'prop', 'psy', 'rel', 'fx', 'cam', 'hud', 'dlg']
 const ALLOWED: Record<string, readonly string[]> = { mood: MOODS, pose: POSES, view: VIEWS, cam: CAMS, fx: SHOT_FX, hud: HUDS, hold: HELDS, trans: TRANSITIONS }
-const TEXT_FREE_HUD = ['warning', 'target', 'scan', 'rec'] // HUD ชนิดอื่นต้องมีข้อความ/ตัวเลข ห้ามให้โค้ดแต่งเอง
+const TEXT_FREE_HUD = ['warning', 'target', 'scan', 'rec', 'circle'] // HUD ชนิดอื่นต้องมีข้อความ/ตัวเลข ห้ามให้โค้ดแต่งเอง
 const TONE_FX = ['warm', 'cold', 'night', 'dark', 'memory', 'goldedge'] as const
 const STRONG_FX: readonly string[] = ['impact', 'shockwave', 'blackout', 'suspense', 'heartbeat', 'electric', 'fireedge', 'frost', 'flash', 'shake', 'alert']
 const PROPS = ENGINE_MODELS.filter(([id]) => id.startsWith('th_')).map(([id, th]) => [id, th] as const)

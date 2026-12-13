@@ -3,7 +3,7 @@
 //   แก้การ์ด:  แก้ scripts/brain/craft-cards.txt แล้วรัน  node scripts/build-brain.mjs
 import { readFileSync, writeFileSync } from 'node:fs'
 const root = new URL('../', import.meta.url)
-const out = new URL('public/brain/noar-brain.json', root)
+const out = new URL('data/brain/noar-brain.json', root)
 const [masterPath, txtPath] = process.argv.slice(2)
 const src = JSON.parse(readFileSync(masterPath ?? out, 'utf8'))
 

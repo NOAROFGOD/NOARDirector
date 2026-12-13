@@ -55,23 +55,25 @@ export function matchCues(text, cards) {
 }
 
 const CONTRACT = new Set(['S00', 'S01', 'S19', 'S20', 'S23', 'S24']); // กติการะบบ: prompt หลักมีอยู่แล้ว
-const variantKey = (e) => e.principle + '|' + e.execution.split(/\s(?:เวอร์ชัน|รูปแบบ|วิธี|ตัวอย่าง)/)[0];
+// ข้อมูลถูกเตรียมไว้ล่วงหน้าโดย scripts/split-brain.mjs จึงไม่ต้องตัดคำทั้งคลังตอนรัน
+export const BRAIN_PARTS = ['base', 'expansion', 'banks', 'v2', 'v3'];
+const section = ({ rows, post }, wrap, partial = false) => ({ list: rows.map((r, i) => ({ ...wrap(r), i })), post: new Map(Object.entries(post)), partial });
 
-function index(data) {
-  const seen = new Set();
-  const expansion = data.expansion.entries.filter((e) => !seen.has(variantKey(e)) && seen.add(variantKey(e)))
-    .map((e) => ({ e, words: norm([e.trigger, e.principle, ...(e.tags || []), String(e.execution || '').slice(0, 500)].join(' ')) }));
+function index([base, expansion, banks, v2, v3]) {
   return {
-    data, expansion,
-    principles: data.core.sections.filter((s) => !CONTRACT.has(s.id)).map((s) => ({ s, words: tokenize(s.title + ' ' + s.text.slice(0, 1500)) })),
-    v2: data.v2.entries.map((e) => ({ e, words: tokenize([e.f.CONTEXT, e.f.DEFINITION, e.skill].join(' ')) })),
-    doctrine: data.doctrine.map((d) => ({ d, words: tokenize(d.title + ' ' + d.text) })),
+    data: { meta: base.meta, craft: base.craft, v3: v3.data },
+    v3Words: v3.words,
+    expansion: section(expansion, (e) => ({ e }), true),
+    principles: section(base.principles, (s) => ({ s })),
+    doctrine: section(base.doctrine, (d) => ({ d })),
+    v2: section(v2, (e) => ({ e })),
+    banks: Object.fromEntries(Object.entries(banks).map(([k, v]) => [k, section(v, (r) => ({ r }))])),
   };
 }
 
 export function createBrain(fetchJson) {
   let cache = null;
-  const load = async () => (cache ??= index(await fetchJson(BRAIN_FILE)));
+  const load = async () => (cache ??= index(await Promise.all(BRAIN_PARTS.map((n) => fetchJson(n + '.json')))));
   return {
     load,
     cards: async () => (await load()).data.craft,
@@ -89,16 +91,25 @@ const PROFILE = {
   explore: { perCat: 3, craft: [['psy', 'rel', 'emo', 'dlg', 'dir', 'prop', 'cam', 'fx', 'hud'], 18], expansion: [['dialogue_subtext', 'relationship_dynamics', 'human_emotion', 'story_structure', 'cinematography', 'environment_life', 'prop_story_mechanics', 'fx_direction', 'hud_direction'], 18], principles: 8, v2: 8, scenarios: 6, banks: 5, doctrine: 9 },
 };
 
-function rank(list, qt, filter = () => true) {
-  const pool = list.filter(filter);
+function docsWith({ post, partial }, w) {
+  if (!partial) return new Set(post.get(w));
+  const out = new Set();
+  for (const [token, ids] of post) if (token.includes(w)) for (const i of ids) out.add(i);
+  return out;
+}
+
+function rank(sec, qt, filter = () => true) {
+  const pool = sec.list.filter(filter);
+  const scores = new Float64Array(sec.list.length);
+  const inPool = new Uint8Array(sec.list.length);
+  for (const x of pool) inPool[x.i] = 1;
   // คำที่พบน้อยในคลังบอกความตรงโจทย์ได้ดีกว่าคำทั่วไป (IDF)
-  const hasWord = (words, w) => typeof words === 'string' ? words.includes(w) : words.has(w);
-  const weight = new Map([...qt].map((w) => [w, Math.log(1 + pool.length / (1 + pool.reduce((a, x) => a + (hasWord(x.words, w) ? 1 : 0), 0)))]));
-  return pool.map((x) => {
-    let score = 0;
-    for (const w of qt) if (hasWord(x.words, w)) score += weight.get(w) * (w.length >= 4 ? 2 : 1);
-    return { ...x, score };
-  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || Number(a.e?.priority ?? 99) - Number(b.e?.priority ?? 99));
+  for (const w of qt) {
+    const ids = [...docsWith(sec, w)].filter((i) => inPool[i]);
+    const add = Math.log(1 + pool.length / (1 + ids.length)) * (w.length >= 4 ? 2 : 1);
+    for (const i of ids) scores[i] += add;
+  }
+  return pool.map((x) => ({ ...x, score: scores[x.i] })).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || Number(a.e?.priority ?? 99) - Number(b.e?.priority ?? 99));
 }
 
 function retrieve(ix, request, options) {
@@ -127,17 +138,17 @@ function retrieve(ix, request, options) {
   }
   const pinned = stage === 'critique' ? ['S21', 'S22'] : [];
   used.principles = [
-    ...ix.principles.filter((x) => pinned.includes(x.s.id)),
+    ...ix.principles.list.filter((x) => pinned.includes(x.s.id)),
     ...rank(ix.principles, qt, (x) => !pinned.includes(x.s.id)),
   ].slice(0, p.principles).map(({ s }) => ({ id: s.id, title: s.title, text: s.text }));
   used.v2 = rank(ix.v2, qt).slice(0, p.v2).map(({ e }) => ({ id: e.id, skill: e.skill, text: [e.f.DEFINITION, e.f.AVOID].filter(Boolean).join(' ') }));
   used.doctrine = rank(ix.doctrine, qt).slice(0, p.doctrine).map(({ d }) => d);
-  used.scenarios = p.scenarios ? scenarios(ix.data.v3, qt, p.scenarios) : [];
+  used.scenarios = p.scenarios ? scenarios(ix.data.v3, ix.v3Words, qt, p.scenarios) : [];
   if (p.banks) {
     const kinds = stage === 'explore' || stage === 'create' ? ['recipe', 'shot', 'prop', 'environment', 'dramatic'] : ['shot', 'dramatic'];
     for (const kind of kinds) {
-      const best = (ix.data.banks[kind] || []).map((r) => ({ r, words: tokenize(Object.values(r.tags || {}).join(' ')) }));
-      for (const top of rank(best, qt).slice(0, p.banks)) used.banks.push({ id: `${kind.toUpperCase()}-${String(top.r.n).padStart(5, '0')}`, kind, tags: top.r.tags, text: (top.r.body || []).join(' ') });
+      if (!ix.banks[kind]) continue;
+      for (const top of rank(ix.banks[kind], qt).slice(0, p.banks)) used.banks.push({ id: `${kind.toUpperCase()}-${String(top.r.n).padStart(5, '0')}`, kind, tags: top.r.tags, text: (top.r.body || []).join(' ') });
     }
   }
   const total = Object.values(used).reduce((a, v) => a + v.length, 0);
@@ -145,11 +156,11 @@ function retrieve(ix, request, options) {
 }
 
 /** เมล็ดสถานการณ์ V3: เอาเฉพาะแถวที่ตรงโจทย์จริง และต่างแกนขัดแย้งกัน ไม่ตรง = ไม่ใส่ */
-function scenarios(v3, qt, n) {
+function scenarios(v3, words, qt, n) {
   const col = Object.fromEntries(v3.fields.map((f, i) => [f, i]));
   const scores = {};
   for (const f of ['setting', 'trigger', 'conflict_detail', 'prop', 'emotion']) {
-    scores[f] = v3.vocab[f].map((v) => { let s = 0; for (const w of tokenize(v)) if (qt.has(w)) s++; return s; });
+    scores[f] = words[f].map((tokens) => { let s = 0; for (const w of tokens) if (qt.has(w)) s++; return s; });
   }
   const cands = [];
   for (let i = 0; i < v3.rows.length; i++) {

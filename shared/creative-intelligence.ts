@@ -3,7 +3,7 @@
  * NOAR's existing 9:16 paper-cut renderer. This is an original adaptation,
  * not a port of LEMO's separate rendering runtime.
  */
-type CreativeRequest = { topic: string; genre: string; brief?: string; styleId?: string; styleLabel?: string }
+type CreativeRequest = { topic: string; genre: string; brief?: string }
 
 export interface CreativeProfile {
   id: string
@@ -198,8 +198,7 @@ export function selectCreativeProfile(req: CreativeRequest): CreativeProfile {
 
 export function creativeDirectionBlock(req: CreativeRequest): string {
   const p = selectCreativeProfile(req)
-  const chosenStyle = req.styleId && req.styleId !== 'auto' ? `\n- User-selected LEMO visual style: ${req.styleLabel || req.styleId} (catalogue id: ${req.styleId}). Prioritize this visual language over automatic profile selection; translate its material, palette, shapes, typography, composition and motion into supported NOAR assets.` : '\n- User-selected LEMO visual style: Automatic — choose the best-fitting visual language from the story and genre.'
-  return `\nCREATIVE INTELLIGENCE (LEMO-INSPIRED, ADAPTED TO NOAR):\n- Creative profile: ${p.label} — ${p.bestFor}${chosenStyle}\n- Visual language: ${p.visualLanguage}\n- Camera grammar: ${p.camera}\n- Light & color: ${p.lightAndColor}\n- Signature move: ${p.signatureMove}\n- Sound direction: ${p.sound}\n- Adaptation rule: preserve NOAR's existing paper-cut characters, scene IDs, 9:16 composition and renderer capabilities. Translate the reference style into composition, palette, lighting, staging, shot scale and motion; do not invent unsupported assets, renderer features, scene IDs or effects.${craftLines(p)}\n- Quality gate: reject repeated poses, decorative props, unexplained location jumps, unreadable contrast, tiny subjects, text covering the subject and transitions that produce empty frames.`
+  return `\nCREATIVE INTELLIGENCE ADAPTED TO NOAR:\n- Creative profile: ${p.label} — ${p.bestFor}\n- Visual language: ${p.visualLanguage}\n- Camera grammar: ${p.camera}\n- Light & color: ${p.lightAndColor}\n- Signature move: ${p.signatureMove}\n- Sound direction: ${p.sound}\n- Adaptation rule: preserve NOAR's existing paper-cut characters, scene IDs, 9:16 composition and renderer capabilities. Translate the reference style into composition, palette, lighting, staging, shot scale and motion; do not invent unsupported assets, renderer features, scene IDs or effects.${craftLines(p)}\n- Quality gate: reject repeated poses, decorative props, unexplained location jumps, unreadable contrast, tiny subjects, text covering the subject and transitions that produce empty frames.`
 }
 
 const list = (a: readonly string[]) => a.join(' ')

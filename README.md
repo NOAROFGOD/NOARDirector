@@ -1,6 +1,6 @@
 # Paper Story Studio
 
-หน้า UI (Premium Dark Theme) สำหรับสตูดิโอทำคลิปแนวตั้งสไตล์การ์ตูนกระดาษตัด
+หน้า UI (สไตล์พรีเมียมแบบ apple.com/th: แถบนำทางดำโปร่งแสง พาดหัวใหญ่ ทายมุมโค้งสีเทา ปุ่มแคปซูลสีฟ้า) สำหรับสตูดิโอทำคลิปแนวตั้งสไตล์การ์ตูนกระดาษตัด
 สร้างด้วย **React + Vite + TypeScript + Tailwind CSS** — Phase 2: AI Director เชื่อม Workers AI แล้ว ส่วน Animation เสียง และเรนเดอร์ยังเป็นตัวอย่าง
 
 ## หน้าทั้งหมด
@@ -16,6 +16,8 @@
 | `/render` | Render Center |
 | `/movies` | My Movies |
 | `/settings` | Settings |
+| `/account` | บัญชีและแพ็กเกจ |
+| `/admin` | **Admin console** (เฉพาะผู้ดูแล: ผู้ใช้และคีย์ · แจ้งเตือน · การใช้งาน AI · NOAR Brain · ตรวจสลิป) เข้าจากปุ่มเดียวบนแถบนำทาง |
 
 ## รันบนเครื่อง
 
@@ -55,6 +57,10 @@ src/
   components/           Layout, ui kit
   pages/                9 หน้า
 ```
+
+## Skill กำกับภาพ (huashu-art-motion)
+เลือกไวยากรณ์ภาพ 7 แบบอัตโนมัติ ใส่ในขั้นเขียนบทและจัดภาพ แล้วตรวจ/แก้ด้วยโค้ด 0 Neurons — รายละเอียดใน `docs/SKILL-INTEGRATION.md`
+ทดสอบ: `node scripts/split-brain.mjs && npx tsx scripts/test-skill.ts`
 
 ## ขั้นต่อไป (เมื่อพร้อมเชื่อมระบบจริง)
 

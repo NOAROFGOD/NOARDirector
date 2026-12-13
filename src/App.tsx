@@ -10,7 +10,7 @@ import MyMovies from './pages/MyMovies'
 import Settings from './pages/Settings'
 import Account from './pages/Account'
 import SlipPay from './pages/SlipPay'
-import AdminSlips from './pages/AdminSlips'
+import Admin from './pages/Admin'
 
 export default function App() {
   const empty = !useDraft().draft.shots.length // ยังไม่มีบท ให้ไปสร้างก่อน
@@ -26,7 +26,8 @@ export default function App() {
         <Route path="settings" element={<Settings />} />
         <Route path="account" element={<Account />} />
         <Route path="pay" element={<SlipPay />} />
-        <Route path="admin-slips" element={<AdminSlips />} />
+        <Route path="admin" element={<Admin />} />
+        <Route path="admin-slips" element={<Navigate to="/admin?tab=slips" replace />} />
         <Route path="*" element={<Dashboard />} />
       </Route>
     </Routes>

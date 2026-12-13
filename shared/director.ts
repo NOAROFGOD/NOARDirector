@@ -30,10 +30,10 @@ export const POSES = ['stand', 'walk', 'run', 'wai', 'kneel', 'sit', 'tired', 'c
 export const HELDS = ['spear', 'sword', 'staff', 'torch', 'scroll', 'book', 'flask', 'phone', 'magnifier', 'basket', 'bowl', 'flower', 'lantern', 'flag', 'telescope', 'hammer', 'coin', 'apple', 'paper'] as const
 export const SHOT_FX = ['rain', 'storm', 'snow', 'ash', 'confetti', 'petals', 'leaves', 'sparkle', 'fireflies', 'bubbles', 'smoke', 'embers', 'dust', 'meteors', 'stars', 'rays', 'speed', 'flash', 'shake', 'dark', 'night', 'warm', 'cold', 'memory', 'alert', 'tilt', 'motes', 'impact', 'heartbeat', 'electric', 'fireedge', 'goldedge', 'frost', 'shockwave', 'suspense', 'blackout', 'cinema', 'vignette', 'bloom'] as const
 // HUD บนจอและทรานซิชันของเอนจิน — ต้องตรงกับ public/engine/hud.js
-export const HUDS = ['quest', 'stat', 'warning', 'target', 'profile', 'place', 'countdown', 'notify', 'scan', 'rec'] as const
+export const HUDS = ['quest', 'stat', 'warning', 'target', 'profile', 'place', 'countdown', 'notify', 'scan', 'rec', 'kinetic', 'counter', 'circle', 'tape'] as const
 export const TRANSITIONS = ['fade', 'black', 'white', 'iris', 'wipe', 'slide', 'zoom', 'glitch', 'blinds'] as const
-const HUD_NEEDS_TEXT: readonly string[] = ['quest', 'stat', 'profile', 'place', 'notify']
-export const HUD_HINT = 'quest=กล่องภารกิจ/เป้าหมาย stat=หลอดค่าพลัง/สถานะแบบเกม warning=แถบเตือนภัย target=กรอบล็อกเป้าตัวละคร profile=การ์ดแนะนำตัวละคร place=ป้ายหมุดสถานที่ countdown=วงจับเวลา notify=แจ้งเตือนมือถือ scan=เส้นสแกนวิเคราะห์ rec=กรอบกล้องบันทึก'
+const HUD_NEEDS_TEXT: readonly string[] = ['quest', 'stat', 'profile', 'place', 'notify', 'kinetic', 'tape']
+export const HUD_HINT = 'kinetic=ตัวอักษรเด้งทีละคำ (hudText สั้นๆ) counter=ตัวเลขใหญ่วิ่งขึ้น (ต้องมี hudValue จากบท) circle=วงปากกาแดงเน้นตัวละคร/จุดสำคัญ tape=ป้ายกระดาษแปะเทป (hudText) quest=กล่องภารกิจ/เป้าหมาย stat=หลอดค่าพลัง/สถานะแบบเกม warning=แถบเตือนภัย target=กรอบล็อกเป้าตัวละคร profile=การ์ดแนะนำตัวละคร place=ป้ายหมุดสถานที่ countdown=วงจับเวลา notify=แจ้งเตือนมือถือ scan=เส้นสแกนวิเคราะห์ rec=กรอบกล้องบันทึก'
 export const TRANS_HINT = 'black=จอดำมืด(เวลาผ่านไป/เรื่องหนัก) white=จอขาววาบ(ตื่นรู้/ความทรงจำ) iris=วงกลมหุบเปิด wipe=กระดาษกวาด slide=ดันฉากซ้อนชั้น zoom=พุ่งทะลุ(ตื่นเต้น) glitch=ภาพกระตุก(เทคโนโลยี/ผิดปกติ) blinds=ม่านแถบ fade=ละลาย'
 // ความหมายสั้นๆ ที่ส่งให้ AI เลือกใช้ (ลดการเดา ประหยัด token)
 export const POSE_HINT = 'stand=ยืนเฉย walk=เดิน run=วิ่งหนี wai=ไหว้ kneel=คุกเข่า sit=นั่ง tired=ท้อ/ทรุด cheer=ดีใจชูมือ point=ชี้/อธิบาย carry=แบกของ calm=สงบ halt=ยกมือห้าม wave=โบกมือ think=ครุ่นคิด hold=ถือของ shock=ตกใจ plead=อ้อนวอน pull=ดึง/ลาก fall=ล้ม/ตก cling=เกาะ/กอด'
@@ -64,8 +64,6 @@ export interface DirectorRequest {
   music: string
   brand: string
   brief?: string // ข้อเท็จจริง/ข้อห้าม + คำตอบคำถามผู้กำกับจากหน้าสร้างหนัง
-  styleId?: string // LEMO visual style selected in Create Movie
-  styleLabel?: string // Thai + original style name for the director prompt
   look?: string // สไตล์ภาพที่ AI เลือก
   source?: (typeof SOURCES)[number] // ไม่ใส่ = 'ai' (โปรเจกต์เก่า)
   script?: string // บทต้นฉบับของผู้ใช้ (เฉพาะ source = 'user') เก็บไว้ตรวจว่าไม่ถูกแก้
@@ -155,8 +153,6 @@ export function parseRequest(body: unknown): DirectorRequest {
     music: pick(body.music, MUSICS, 'auto'),
     brand: text(body.brand, 40),
     brief: text(body.brief, 900),
-    ...(typeof body.styleId === 'string' && /^[a-z0-9_-]{1,80}$/i.test(body.styleId) ? { styleId: body.styleId } : {}),
-    ...(typeof body.styleLabel === 'string' ? { styleLabel: text(body.styleLabel, 160) } : {}),
     ...(source === 'user' ? { source, script } : {}),
   }
 }
@@ -349,7 +345,7 @@ export function buildVisualMessages(script: unknown, from: number, to: number, r
 - pose = ท่าของตัวละครหลักในช็อต (คนพูด/คนแรกใน items) เลือกจากคลังให้ตรงสิ่งที่บทกำลังเล่า ห้ามใช้ท่าเดิมติดกัน 2 ช็อต ช็อตไม่มีคนใช้ \"\" · ท่า: ${POSE_HINT}
 - hold = ของที่ตัวละครหลักถือ ใส่เมื่อบทพูดถึงของนั้นจริง (ราวหนึ่งในสาม) นอกนั้น \"\" · ของ: ${HELDS.join(', ')}
 - fx = เอฟเฟกต์เต็มจอ ใส่ราวหนึ่งในสามของช็อต (ไม่เกิน 2 อย่าง/ช็อต) แยกบทบาท: (1) โทนสี/แสงประจำฉาก warm=อบอุ่น/ความสุข cold=เหงา/เศร้า/เย็นชา night/dark=ลึกลับ/ระทึก memory=ความทรงจำ bloom=ฝัน/อบอุ่นนุ่ม vignette=เน้นกลางภาพ ใช้โทนเดียวกันทั้งฉาก (2) บรรยากาศ rain/snow/motes/dust/sparkle/fireflies ตามสถานที่ (3) เน้นอารมณ์ impact/heartbeat/suspense/shockwave/flash เฉพาะจุดพีค 1-3 ครั้งต่อเรื่อง ไม่ติดกัน ห้ามใช้ tilt (เบลอขอบ) กับช็อตที่มีการ์ดหรือ HUD และห้ามใช้ซ้ำกันทุกช็อต ห้าม fx เดิมติดกันเกิน 2 ช็อต · เอฟเฟกต์: ${FX_HINT}
-- hudType = HUD บนจอ ใส่ราวหนึ่งในสามของช็อต (ห้ามติดกัน ห้ามทับช็อตที่มีการ์ด) เลือกตามเหตุการณ์: rec=ฮุก/ภาพแอบถ่าย place=ต้นฉากใหม่ (hudText=ชื่อสถานที่) profile=แนะนำตัวละครครั้งแรก (hudText=ชื่อ) warning=อันตราย/ช็อก target=จับพิรุธ/เล็งเป้า scan=วิเคราะห์/หลักฐาน countdown=จังหวะเร่งเวลา notify=ข้อความ/โทรศัพท์ (hudText เช่น ข้อความใหม่) stat/quest=เมื่อบทพูดถึงค่าหรือภารกิจจริง · hudText ข้อความไทยสั้นไม่เกิน 24 ตัวอักษร ห้ามแต่งตัวเลข · hudValue 1-100 ใส่เฉพาะเมื่อบทบอกตัวเลขนั้น นอกนั้น 0 · ชนิด: ${HUD_HINT}
+- hudType = HUD บนจอ (มีเครื่องมือเพิ่ม: kinetic=จุดหักมุม/คำสำคัญ counter=ตัวเลขสำคัญจากบท circle=ชี้พิรุธ tape=ป้ายชื่อสิ่งของ) ใส่ราวหนึ่งในสามของช็อต (ห้ามติดกัน ห้ามทับช็อตที่มีการ์ด) เลือกตามเหตุการณ์: rec=ฮุก/ภาพแอบถ่าย place=ต้นฉากใหม่ (hudText=ชื่อสถานที่) profile=แนะนำตัวละครครั้งแรก (hudText=ชื่อ) warning=อันตราย/ช็อก target=จับพิรุธ/เล็งเป้า scan=วิเคราะห์/หลักฐาน countdown=จังหวะเร่งเวลา notify=ข้อความ/โทรศัพท์ (hudText เช่น ข้อความใหม่) stat/quest=เมื่อบทพูดถึงค่าหรือภารกิจจริง · hudText ข้อความไทยสั้นไม่เกิน 24 ตัวอักษร ห้ามแต่งตัวเลข · hudValue 1-100 ใส่เฉพาะเมื่อบทบอกตัวเลขนั้น นอกนั้น 0 · ชนิด: ${HUD_HINT}
 - light = ความเข้มลำแสงจริง 0-1 ใส่เฉพาะฉากที่มีแสงย้อน/ฝุ่นในลำแสง/แสงศักดิ์สิทธิ์ ไม่ใส่ทุกช็อต
 - trans = ทรานซิชันเข้าช็อต ใส่เฉพาะเมื่อเปลี่ยน scene หรือ bg จริง นอกนั้น \"\" · ${TRANS_HINT}
 - key = คำสำคัญ 1 คำ คัดมาจาก say ของช็อตนั้นตรงตัว
@@ -725,6 +721,7 @@ function verifyHud(hud: NonNullable<PlanShot['hud']>, say: string, sources: stri
   if (label && ((userScript && !say.replace(/[\s|]/g, '').includes(label.replace(/\s/g, ''))) || !backed(label))) label = undefined
   if (value !== undefined && !numbersBacked(String(value), sources)) value = undefined
   if (!label && HUD_NEEDS_TEXT.includes(type)) return undefined
+  if (type === 'counter' && value === undefined) return undefined
   return { type, ...(label ? { text: label } : {}), ...(value !== undefined ? { value } : {}) }
 }
 

@@ -7,8 +7,9 @@
     "node": ">=18.18"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "npm run build:brain && vite",
+    "build:brain": "node scripts/split-brain.mjs",
+    "build": "npm run build:brain && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
