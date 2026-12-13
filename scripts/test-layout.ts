@@ -1,6 +1,5 @@
 // ทดสอบด่านจัดองค์ประกอบเฟรม 0 Neurons: npx tsx scripts/test-layout.ts
 import { engineOverlays, normalizePlan, type Plan } from '../shared/director'
-import { buildComposeMessages, composeSchema, cuesOf, mergeComposition } from '../shared/brain-v3/compose'
 import { boxes, checkLayout, collisions, resolveLayout } from '../shared/brain-v3/layout'
 
 let fails = 0
@@ -79,26 +78,6 @@ const mk = (extra: Record<string, unknown>[]) => ({
   const { plan: out } = resolveLayout(plan)
   ok(!(out.shots[0].hud && out.shots[1].hud && out.shots[0].hud.type === out.shots[1].hud.type), 'HUD ชนิดเดียวกันไม่ติดกันแล้ว')
   ok(out.shots.filter((s) => s.hud).length >= 2, 'HUD ไม่ถูกลบทิ้ง (ย้ายหรือเปลี่ยนชนิด)')
-}
-
-// ── 6) Composer: schema/prompt/merge ──
-{
-  const raw = mk([{ say: 'ราคา 50 บาท', hudType: 'quest', hudText: 'ภารกิจ', fx: ['rain'] }, { say: 'ช็อตสอง' }])
-  const msgs = buildComposeMessages(raw, req)
-  ok(msgs[0].content.includes('y 1435') && msgs[0].content.includes('โซนข้อมูลบน'), 'prompt มีแผนที่จอจริง')
-  ok(msgs[1].content.includes('ตัวเลขในบท=50'), 'cues ตรวจพบตัวเลขในบท')
-  ok(JSON.stringify(composeSchema(2)).includes('"maxItems":4'), 'schema ใช้ได้')
-  const merged = mergeComposition(raw, { shots: [
-    { n: 1, focus: 'ดูราคา', keep: false, hudType: '', hudText: '', hudValue: 0, fx: [], number: { to: 50, label: 'ราคา', unit: 'บาท', prefix: '' } },
-    { n: 2, focus: 'ดูสีหน้า', keep: true },
-  ] })
-  const m = merged.raw as { shots: Record<string, unknown>[] }
-  ok(merged.applied === 2 && merged.overlays === 1, 'merge นับ overlay ถูก')
-  ok(m.shots[0].hudType === '' && (m.shots[0].fx as unknown[]).length === 0, 'keep=false ล้าง HUD/fx เดิม')
-  ok(!!m.shots[0].number && m.shots[0].compose === 'ดูราคา', 'ใส่ number + เหตุผลการจัดเฟรม')
-  const { plan } = normalizePlan(merged.raw, 1, '', true, 'ai')
-  ok(plan.shots[0].number?.to === 50 && plan.shots[0].compose === 'ดูราคา', 'ผ่าน normalizePlan ครบวงจร')
-  ok(cuesOf('ปี 2500 เทียบกับ 2000', 'a', 'b').join().includes('มีการเทียบ'), 'cues จับการเทียบ')
 }
 
 // ── 7) ความหนาแน่น ──

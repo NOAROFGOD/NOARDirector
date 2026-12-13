@@ -2,13 +2,12 @@ import { listMinShots, promisedCount } from './brain-v3/quality'
 // ตรรกะของ AI Director: prompt, schema, ตรวจสอบ/ซ่อมผลจาก AI และสร้าง Production JSON
 // ใช้ร่วมกันทั้ง Backend (functions/) และหน้าเว็บ (src/)
 import { characters as library, scenes } from '../src/data/mock'
+import { cleanArtMap, shotArt, type ShotArt } from './svg-art'
 import { creativeDirectionBlock } from './creative-intelligence'
 import { ENGINE_BGS, ENGINE_MODELS, PACK_PLACES, upgradeBg } from './engine-catalog'
 
-export const MODEL = '@cf/google/gemma-4-26b-a4b-it' // Primary Creator (เขียนบท / แบ่งฉากบทของผู้ใช้)
-export const HEAD_MODEL = '@cf/zai-org/glm-5.3' // ผู้กำกับใหญ่: วางทิศทางเรื่องครั้งเดียวต่อเรื่อง (AI CREATOR) ต้องใช้ Workers Paid
-export const ASSISTANT_MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1017' // ผู้ตรวจบท + ผู้ช่วยผู้กำกับภาพ ต้องใช้ Workers Paid
-export const LIGHT_MODEL = '@cf/zai-org/glm-4.7-flash' // ถามรายละเอียดบท และตัวสำรองเมื่อ 2 ตัวบนเรียกไม่ได้
+export const SCRIPT_MODEL = '@cf/zai-org/glm-5.3' // คิดบท (ต้องใช้ Workers Paid)
+export const ART_MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1017' // ทำภาพ วาด SVG และถามรายละเอียดบท (ต้องใช้ Workers Paid)
 export const ASSISTANT_MAX_TOKENS = 5000 // เพดาน (ตัวจริงถูกลดตามงบ Neurons ที่เหลือ ดู shared/budget.ts)
 export const SCHEMA_VERSION = 'noar.production/1'
 export const DURATION = 120 // ความยาวเรื่องโหมด AI CREATOR
@@ -45,9 +44,9 @@ export const ENDINGS = ['twist', 'takeaway', 'cliffhanger', 'question'] as const
 const SOLEMN_MODELS = ['monk', 'monk_elder', 'novice', 'nun', 'white_robe']
 const SOLEMN_MOODS = ['calm', 'smile', 'serene', 'pray', 'closed']
 // คลังที่ AI เลือกได้ = คลังใน UI + ทุกอย่างที่เอนจินวาดได้จริง (เดิม AI เห็นแค่ราว 40 จาก 273 โมเดล)
-const BGS = [...new Set([...scenes.map((s) => s.id), ...ENGINE_BGS.map(([id]) => id)])]
-const ITEMS = [...new Set([...library.map((c) => c.id), ...ENGINE_MODELS.map(([id]) => id)])]
-const PEOPLE = [...new Set([
+export const BGS = [...new Set([...scenes.map((s) => s.id), ...ENGINE_BGS.map(([id]) => id)])]
+export const ITEMS = [...new Set([...library.map((c) => c.id), ...ENGINE_MODELS.map(([id]) => id)])]
+export const PEOPLE = [...new Set([
   ...library.filter((c) => c.category === 'คน' || ['deva', 'ghost', 'yaksha'].includes(c.id)).map((c) => c.id),
   ...ENGINE_MODELS.filter(([, , kind]) => kind === 'person').map(([id]) => id),
 ])]
@@ -73,6 +72,7 @@ export interface DirectorRequest {
 
 export interface PlanCharacter { model: string; name: string; role: string }
 export interface PlanShot {
+  art?: ShotArt // SVG ที่ AI วาด
   sec: number
   scene: string
   bg: string
@@ -107,6 +107,7 @@ export interface PlanShot {
   compose?: string // เหตุผลการจัดเฟรมช็อตนี้ (สายตาคนดูควรไปที่ไหน) ไม่ส่งให้ renderer
 }
 export interface Plan {
+  art?: Record<string, string>
   title: string
   hook: string
   tone: string
@@ -835,6 +836,7 @@ export function normalizePlan(raw: unknown, minShots: number, facts = '', fromAi
       cast.push({ model: c.model as string, name: text(c.name, 40) || (c.model as string), role: text(c.role, 80) })
   }
 
+  const art = cleanArtMap(raw.art)
   const shots: PlanShot[] = []
   const seen = new Set<string>()
   shotsIn.slice(0, userScript ? USER_MAX_SHOTS : MAX_SHOTS).forEach((s, i) => {
@@ -865,6 +867,7 @@ export function normalizePlan(raw: unknown, minShots: number, facts = '', fromAi
     }
     shots.push({
       ...(text(s.key, 20) && say.includes(text(s.key, 20)) ? { key: text(s.key, 20) } : {}),
+      ...(shotArt(s.art, art) ? { art: shotArt(s.art, art) } : {}),
       move: pick(s.move, ['none', 'left', 'right'] as const, 'none'),
       ...(lines.length ? { card: { title: cardTitle && backed(cardTitle, `ช็อต ${i + 1} หัวการ์ด`) ? cardTitle : '', lines } } : {}),
       ...note('intent'), ...note('action'), ...note('lighting'), ...note('atmosphere'),
@@ -906,6 +909,7 @@ export function normalizePlan(raw: unknown, minShots: number, facts = '', fromAi
     caption: text(raw.caption, 400) || title,
     hashtags: (Array.isArray(raw.hashtags) ? raw.hashtags : []).map((h) => text(h, 30)).filter(Boolean).slice(0, 5),
     characters: cast,
+    ...(Object.keys(art).length ? { art } : {}),
     shots,
   }
   return { plan, warnings }
@@ -986,6 +990,7 @@ export function buildProduction(raw: unknown, req: DirectorRequest, minShots = M
     voice: { gender: req.voice },
     music: req.music,
     post: { caption: plan.caption, hashtags: plan.hashtags },
+    ...(plan.art ? { art: plan.art } : {}),
     shots: timeline.map((t, i) => ({
       ...(t.card ? { card: t.card } : {}),
       ...(t.key ? { key: t.key } : {}),
@@ -1005,6 +1010,7 @@ export function buildProduction(raw: unknown, req: DirectorRequest, minShots = M
       }),
       view: t.view,
       cam: t.cam,
+      ...(t.art ? { art: t.art } : {}),
       ...(t.fx?.length ? { fx: t.fx } : {}),
       ...(t.hud ? { hud: t.hud } : {}),
       ...(t.trans ? { trans: t.trans } : {}),
@@ -1015,7 +1021,7 @@ export function buildProduction(raw: unknown, req: DirectorRequest, minShots = M
 
   const production: Production = {
     schema: SCHEMA_VERSION,
-    meta: { ...req, ...aiLook(raw), model: MODEL, ...(applied ? { assistantModel: ASSISTANT_MODEL } : {}), duration: DURATION, width: 1080, height: 1920 },
+    meta: { ...req, ...aiLook(raw), model: req.source === 'user' ? ART_MODEL : SCRIPT_MODEL, assistantModel: ART_MODEL, duration: DURATION, width: 1080, height: 1920 },
     plan,
     characters: plan.characters,
     scenes: sceneList,

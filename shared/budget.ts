@@ -11,22 +11,16 @@ export const BOOST_STORY_BUDGET = GENERATE_BUDGET
 
 /** Neurons ต่อ 1 ล้าน token [input, output] */
 export const RATES: Record<string, [number, number]> = {
-  '@cf/google/gemma-4-26b-a4b-it': [9091, 27273],
-  '@cf/zai-org/glm-4.7-flash': [5500, 36400],
   '@cf/deepseek-ai/deepseek-v4.1-flash-1017': [27273, 109091],
   '@cf/zai-org/glm-5.3': [127273, 400000],
 }
 
-/** ระดับการคิดของโมเดลที่ตั้งได้: GLM-5.3 ปิดการคิดไม่ได้ จึงใช้ต่ำสุด */
+/** ระดับการคิด: GLM-5.3 ปิดการคิดไม่ได้ จึงใช้ต่ำสุด */
 const EFFORT: Record<string, string> = {
   '@cf/deepseek-ai/deepseek-v4.1-flash-1017': 'none',
   '@cf/zai-org/glm-5.3': 'low',
 }
-/** เรียกไม่ได้ (เช่น บัญชีไม่ใช่ Workers Paid) → ใช้ตัวสำรอง */
-const FALLBACK_MODEL: Record<string, string> = {
-  '@cf/deepseek-ai/deepseek-v4.1-flash-1017': '@cf/zai-org/glm-4.7-flash',
-}
-const FALLBACK_RATE: [number, number] = [10000, 40000] // โมเดลที่ไม่รู้ราคา: คิดแพงไว้ก่อน
+const FALLBACK_RATE: [number, number] = [127273, 400000] // โมเดลที่ไม่รู้ราคา: คิดแพงไว้ก่อน
 
 const rate = (model: string) => RATES[model] ?? FALLBACK_RATE
 
@@ -69,8 +63,7 @@ export class Budget {
   constructor(public total: number) {}
   get left() { return Math.max(0, this.total - this.spent) }
   /** บันทึกค่าใช้จ่าย: ใช้ usage จริงถ้ามี ไม่งั้นใช้ค่าประเมิน (input เผื่อสูง + output ตามความยาวข้อความที่ได้) */
-  record(requested: string, inputChars: number, result: unknown, output: string, maxTokens: number) {
-    const model: string = (result as any)?.noar_model ?? requested // ตัวที่ทำงานจริง (กรณีใช้ตัวสำรอง)
+  record(model: string, inputChars: number, result: unknown, output: string, maxTokens: number) {
     const u = readUsage(result)
     const cost = u
       ? neurons(model, u.in, u.out)
@@ -107,31 +100,14 @@ export function capAi(ai: Ai, cap: number) {
       const reserved = inCost + (max * o) / 1e6
       used += reserved
       const payload = { ...input, max_tokens: max, max_completion_tokens: max, ...(EFFORT[model] ? { reasoning_effort: EFFORT[model] } : {}) }
-      let ran = model
       const settle = (result: unknown) => {
         const u = readUsage(result)
-        if (u) used += neurons(ran, u.in, u.out) - reserved
+        if (u) used += neurons(model, u.in, u.out) - reserved
       }
       let result: unknown
+      // เรียกแล้ว error (เช่น บัญชีไม่ใช่ Workers Paid) ถือว่าไม่ถูกคิดเงิน → คืนยอดจอง
       try { result = await ai.run(model, payload) }
-      catch (e) {
-        // โมเดลพรีเมียมที่ตอบ error (ไม่ใช่หมดเวลา) ถือว่าไม่ถูกคิดเงิน → คืนยอดจอง ไม่ให้กินงบเรื่อง
-        if (EFFORT[model]) used -= reserved
-        const backup = FALLBACK_MODEL[model]
-        if (!backup) throw e
-        console.warn(`${model} เรียกไม่สำเร็จ ใช้ ${backup} แทน`, e)
-        const [bi, bo] = rate(backup)
-        const backupIn = (estimateTokens(chars) * bi) / 1e6
-        const backupMax = Math.min(want, Math.floor(((cap - used - backupIn) * 1e6) / bo))
-        if (!(backupMax >= Math.min(want, 64))) throw e
-        used += backupIn + (backupMax * bo) / 1e6
-        ran = backup
-        const { reasoning_effort: _drop, ...rest } = payload as any
-        const r: any = await ai.run(backup, { ...rest, max_tokens: backupMax, max_completion_tokens: backupMax })
-        const u = readUsage(r)
-        if (u) used += neurons(backup, u.in, u.out) - (backupIn + (backupMax * bo) / 1e6)
-        return r && typeof r === 'object' && !(r instanceof ReadableStream) ? { ...r, noar_model: backup } : r
-      }
+      catch (e) { used -= reserved; throw e }
       if (!(result instanceof ReadableStream)) { settle(result); return result }
       const dec = new TextDecoder()
       let tail = ''

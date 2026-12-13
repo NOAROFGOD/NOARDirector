@@ -22,9 +22,9 @@ const CAMS = ['drift', 'push', 'pull', 'left', 'right', 'up', 'down', 'still', '
 const ITEM_FX = ['glow', 'aura', 'sparkle', 'shake', 'float', 'spin', 'pulse', 'silhouette', 'ghost', 'dim', 'smoke', 'dust', 'ripples', 'splash', 'fire'];
 const ENTER = ['pop', 'rise', 'left', 'right', 'fade', 'drop'];
 const SOUNDS = ['chime', 'shine', 'whoosh', 'water', 'splash', 'creak', 'snap', 'thud', 'pop', 'bubble', 'chalk', 'thunder', 'boom', 'rumble', 'alarm', 'tick', 'heart', 'drum', 'gong', 'magic', 'riser', 'rocket', 'bird', 'rooster', 'roar', 'laser', 'coin', 'wind', 'fire', 'rain'];
-const SHOT_KEYS = ['key', 'say', 'tts', 'bg', 'items', 'keep', 'same', 'view', 'focus', 'cam', 'title', 'label', 'date', 'big', 'card', 'number', 'bars', 'versus', 'timeline', 'map', 'stamp', 'bubble', 'fx', 'sfx', 'fg', 'light', 'cut', 'music', 'pause', 'amb', 'note', 'hud', 'trans'];
+const SHOT_KEYS = ['key', 'say', 'tts', 'bg', 'items', 'keep', 'same', 'view', 'focus', 'cam', 'title', 'label', 'date', 'big', 'card', 'number', 'bars', 'versus', 'timeline', 'map', 'stamp', 'bubble', 'fx', 'sfx', 'fg', 'light', 'cut', 'music', 'pause', 'amb', 'note', 'hud', 'trans', 'art'];
 const ITEM_KEYS = ['m', 'mood', 'pose', 'hold', 'at', 's', 'dx', 'dy', 'flip', 'z', 'in', 'on', 'delay', 'to', 'tag', 'fx', 'alpha', 'talk', 'text', 'level', 'color', 'speed', 'tilt', 'skin', 'shirt', 'pants', 'sash', 'hairColor', 'name', 'rot'];
-const TOP_KEYS = ['title', 'brand', 'music', 'sfx', 'shots', 'cover', 'post', 'voice', 'captionY', 'note', 'amb', 'flat'];
+const TOP_KEYS = ['title', 'brand', 'music', 'sfx', 'shots', 'cover', 'post', 'voice', 'captionY', 'note', 'amb', 'flat', 'art'];
 
 const MUSIC = ['auto', 'calm', 'mystery', 'tense', 'wonder', 'happy', 'sad', 'epic', 'none'];
 const visibleLen = (s) => [...String(s || '').replace(/[\s|]/g, '')].filter((ch) => !/[ัิ-ฺ็-๎]/.test(ch)).length;
@@ -392,6 +392,21 @@ const grain = canvas(W, H);
   const v = g.createRadialGradient(W / 2, H * 0.45, H * 0.28, W / 2, H * 0.5, H * 0.66); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(20,8,4,.4)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
 })();
 
+// SVG ที่ AI วาด: วาดหลังตัวละคร จะได้ไม่บังหน้า
+const ART = {}, ART_AT = { left: [270, 1150], right: [810, 1150], center: [540, 1050], top: [540, 780] };
+function drawArt(c, sh) {
+  const img = sh.art && ART[sh.art.id]; if (!img) return;
+  const [x, y] = ART_AT[sh.art.at] || ART_AT.right, k = 380 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k;
+  c.drawImage(img, x - w / 2, y - h / 2, w, h);
+}
+async function loadArt(art) {
+  for (const id of Object.keys(ART)) delete ART[id];
+  await Promise.all(Object.entries(art || {}).map(([id, svg]) => new Promise((done) => {
+    const img = new Image(); img.onload = () => { ART[id] = img; done(); }; img.onerror = done; // วาดไม่ได้ = ข้าม ไม่ให้ทั้งเรื่องล้ม
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  })));
+}
+
 function scene(c, i, t, clean = false) {
   const sh = SHOTS[i], back_ = BGS[sh.bg], m = camera(sh, t), age = t - sh.start;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
@@ -404,6 +419,7 @@ function scene(c, i, t, clean = false) {
   mapLayer(c, sh, t); c.restore();
   sh.fxs.forEach((f) => { if (FX[f].under) FX[f].draw(c, t, age); });
   c.save(); c.translate(m.ax, m.ay); c.scale(m.z, m.z); c.translate(-m.fx, -m.fy);
+  drawArt(c, sh);
   const depth = (it) => it.z ?? (it.at.startsWith('sky') ? -2000 + it.pos.y : it.at.startsWith('air') && MODELS[it.m].kind !== 'person' ? 1195 : it.pos.y);
   sh.items.map((it, k) => [it, k]).sort((a, b) => depth(a[0]) - depth(b[0])).forEach(([it, k]) => { c.save(); c.translate(sway * D25.factor(it.pos.y) / m.z, 0); drawItem(c, sh, it, t, k + 1); c.restore(); });
   c.restore();
@@ -539,6 +555,7 @@ window.OP = {
     try {
       const r = compile(story, timeline || null);
       if (r.errors.length) return { errors: r.errors, warnings: r.warnings };
+      await loadArt(story.art);
       STORY = story; SHOTS = r.shots; CAPS = r.caps; DUR = r.total;
       return { errors: [], warnings: r.warnings, duration: DUR, shots: SHOTS.length };
     } catch (e) { return { errors: [String(e.stack || e)], warnings: [] }; }

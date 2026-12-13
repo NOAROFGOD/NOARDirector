@@ -68,7 +68,7 @@ export default function StorySetup() {
         <div className="-mt-3 mb-6 flex flex-wrap items-center gap-2">
           {draft.production.meta.source === 'user'
             ? <Badge tone="iris">บทของคุณ · AI ไม่แก้บทพูด</Badge>
-            : <Badge tone="gold">เขียนโดย AI · Gemma 4 + GLM-5.3 + DeepSeek</Badge>}
+            : <Badge tone="gold">เขียนโดย AI · GLM-5.3 + DeepSeek</Badge>}
         </div>
       )}
 

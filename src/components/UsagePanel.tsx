@@ -19,7 +19,7 @@ type Usage = {
 
 const nf = (n: number | null | undefined, d = 0) => (n ?? 0).toLocaleString('th-TH', { maximumFractionDigits: d })
 const when = (v: string | null) => (v ? new Date(v).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-')
-const short = (m: string) => (m.includes('gemma') ? 'Gemma' : m.includes('deepseek') ? 'DeepSeek' : m.includes('glm-5') ? 'GLM-5.3' : m.includes('glm') ? 'GLM' : m.split('/').pop())
+const short = (m: string) => (m.includes('deepseek') ? 'DeepSeek' : m.includes('glm-5') ? 'GLM-5.3' : m.includes('gemma') ? 'Gemma' : m.includes('glm') ? 'GLM' : m.split('/').pop())
 const steps = (s: string | null): Step[] => { try { return JSON.parse(s ?? '[]') } catch { return [] } }
 
 export default function UsagePanel() {

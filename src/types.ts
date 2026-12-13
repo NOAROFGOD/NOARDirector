@@ -35,6 +35,7 @@ export interface Scene {
 import type { Production } from '../shared/director'
 
 export interface Shot {
+  art?: import('../shared/svg-art').ShotArt
   sec?: number
   scene?: string
   mood?: string

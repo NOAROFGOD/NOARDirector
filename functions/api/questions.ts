@@ -1,11 +1,11 @@
-import { LIGHT_MODEL, QUESTION_MAX_TOKENS, QUESTION_SCHEMA, buildQuestionMessages, needsInterview, normalizeQuestions, parseRequest, readAiResponse } from '../../shared/director'
+import { ART_MODEL, QUESTION_MAX_TOKENS, QUESTION_SCHEMA, buildQuestionMessages, needsInterview, normalizeQuestions, parseRequest, readAiResponse } from '../../shared/director'
 import { Budget, QUESTION_BUDGET, allot, messagesChars } from '../../shared/budget'
 import { today } from '../../server/auth'
 import { guard, json, readJson } from '../../server/lib'
 import { logAi } from '../../server/usage'
 
 // POST /api/questions — ขั้น "AI ถามรายละเอียดบท" ก่อนสร้าง (โหมด AI CREATOR)
-// GLM ผู้ช่วยอ่านข้อมูลก่อน แล้วถามเฉพาะที่จำเป็นและยังขาด (0-4 ข้อ) งบ ≤ 60 Neurons (กันไว้จากงบเรื่อง 1,000) ไม่หักโควตาคลิป
+// DeepSeek อ่านข้อมูลก่อน แล้วถามเฉพาะที่จำเป็นและยังขาด (0-4 ข้อ) งบ ≤ 60 Neurons (กันไว้จากงบเรื่อง 1,000) ไม่หักโควตาคลิป
 // AI ล้ม/งบไม่พอ/ครบเพดานวันนี้ → ใช้คำถามสำรอง (ไม่เสีย Neurons) หน้าเว็บทำงานต่อได้เสมอ
 export const onRequestPost = guard(async ({ request, env, user }, db) => {
   const req = parseRequest(await readJson(request, 4_000))
@@ -16,23 +16,23 @@ export const onRequestPost = guard(async ({ request, env, user }, db) => {
 
   const msgs = buildQuestionMessages(req)
   const inChars = messagesChars(msgs)
-  const max = allot(LIGHT_MODEL, QUESTION_BUDGET, inChars, QUESTION_MAX_TOKENS, 300)
+  const max = allot(ART_MODEL, QUESTION_BUDGET, inChars, QUESTION_MAX_TOKENS, 300)
   if (!max) return fallback('over_budget')
 
   await db.prepare('INSERT INTO usage (day,count) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET count=count+1').bind(`${today()}:q`).run()
 
   const budget = new Budget(QUESTION_BUDGET)
   try {
-    const r = await env.AI.run(LIGHT_MODEL, {
+    const r = await env.AI.run(ART_MODEL, {
       messages: msgs,
       response_format: { type: 'json_schema', json_schema: { name: 'questions', schema: QUESTION_SCHEMA } },
-      chat_template_kwargs: { enable_thinking: false },
+      reasoning_effort: 'none',
       max_completion_tokens: max,
       max_tokens: max,
       temperature: 0.6,
     })
     const out = (r as any)?.response ?? (r as any)?.choices?.[0]?.message?.content ?? ''
-    budget.record(LIGHT_MODEL, inChars, r, typeof out === 'string' ? out : JSON.stringify(out), max)
+    budget.record(ART_MODEL, inChars, r, typeof out === 'string' ? out : JSON.stringify(out), max)
     await logAi(db, { user: user!.id, kind: 'questions', neurons: budget.spent, steps: budget.steps, day: today() })
     return json({ questions: normalizeQuestions(readAiResponse(r)), fallback: false, neurons: budget.summary() })
   } catch (e) {

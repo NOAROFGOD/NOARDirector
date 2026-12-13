@@ -122,11 +122,13 @@ export function draftToPlan(d: Draft): Plan {
     caption: d.caption,
     hashtags: d.hashtags,
     characters: d.production?.characters ?? [],
+    ...(d.production?.plan.art ? { art: d.production.plan.art } : {}),
     shots: d.shots.map((s) => ({
       // คงการ์ด คำสำคัญ ทิศเดิน และบันทึกกำกับไว้ เวลาบันทึก/พรีวิว
       ...(s.key ? { key: s.key } : {}),
       ...(s.move ? { move: s.move } : {}),
       ...(s.card ? { card: s.card } : {}),
+      ...(s.art ? { art: s.art } : {}),
       ...(s.intent ? { intent: s.intent } : {}),
       ...(s.action ? { action: s.action } : {}),
       ...(s.lighting ? { lighting: s.lighting } : {}),

@@ -118,19 +118,19 @@ export default function CreateMovie() {
   const label = progress.detail || (progress.stage === 'visual'
     ? `ผู้กำกับภาพกำลังจัดฉากและมุมกล้อง ${visuals} จาก ${total} ช็อต`
     : progress.stage === 'assistant'
-    ? 'DeepSeek ผู้ช่วยผู้กำกับ กำลังวิจารณ์และยกระดับภาพ'
+    ? 'DeepSeek กำลังจัดภาพ'
     : progress.stage === 'review'
       ? 'NOAR Quality Gate กำลังตรวจความพร้อม'
       : !shots
-        ? (mode === 'user' ? 'Gemma กำลังอ่านบทของคุณ' : 'Gemma กำลังวางโครงเรื่อง')
+        ? (mode === 'user' ? 'กำลังอ่านบทของคุณ' : 'GLM-5.3 กำลังคิดบท')
         : shots < total
           ? (mode === 'user' ? `จัดภาพแล้ว ${shots} จาก ${total} ช็อต` : `เขียนแล้ว ${shots} จากประมาณ ${total} ช็อต`)
           : 'กำลังตรวจและบันทึก')
-  const modelLabel = progress.model?.includes('gemma') ? 'GEMMA 4' : progress.model?.includes('deepseek') ? 'DEEPSEEK ASSISTANT DIRECTOR' : progress.model?.includes('glm') ? 'GLM DIRECTOR' : progress.model || 'NOAR AI'
+  const modelLabel = progress.model?.includes('deepseek') ? 'DEEPSEEK' : progress.model?.includes('glm') ? 'GLM-5.3' : progress.model || 'NOAR AI'
 
 
   const stageNo = progress.stage === 'visual' || progress.stage === 'compose' ? 1 : progress.stage === 'assistant' || progress.stage === 'review' ? 2 : 0
-  const stages = ['คิดเรื่อง', 'กำกับภาพ', 'วิจารณ์และตรวจ']
+  const stages = ['คิดเรื่อง', 'ทำภาพ', 'ตรวจด้วยโค้ด']
 
   const pick = 'min-w-0 max-w-[65%] cursor-pointer truncate rounded-lg bg-transparent py-1 text-right text-base text-ink-400 outline-none sm:text-[15px]'
   const row = 'flex min-h-[54px] items-center justify-between gap-3 px-5 py-2 text-[15px] text-ink-100'
