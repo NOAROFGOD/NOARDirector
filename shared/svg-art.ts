@@ -12,6 +12,7 @@ export function cleanSvg(input: unknown, max = SVG_MAX): string | null {
   const src = input.trim()
   const re = /<(\/?)([A-Za-z]+)((?:\s+[A-Za-z_:][\w:.-]*\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))*)\s*(\/?)>/g
   const stack: string[] = []
+  const ids = new Set<string>()
   let out = '', last = 0, size = '', m: RegExpExecArray | null
   while ((m = re.exec(src))) {
     const [all, close, tag, attrs, self] = m
@@ -24,6 +25,7 @@ export function cleanSvg(input: unknown, max = SVG_MAX): string | null {
     for (const [, name, dq, sq] of attrs.matchAll(/([A-Za-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
       const value = dq ?? sq ?? ''
       if (!ATTRS.has(name) || seen.has(name) || /[&\\]|javascript:|data:|url\(\s*(?!#[\w-]+\s*\))/i.test(value)) continue
+      if (name === 'id') { if (!/^[A-Za-z_][\w.-]{0,63}$/.test(value) || ids.has(value)) return null; ids.add(value) }
       if (!stack.length && (name === 'width' || name === 'height')) continue
       seen.add(name)
       a += ` ${name}="${value}"`

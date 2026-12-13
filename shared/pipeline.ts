@@ -1,28 +1,89 @@
-// OUTPUT G: เอกสารกลาง ผู้กำกับ (GLM) → ผู้ผลิตภาพ (DeepSeek) / DeepSeek คืนได้แค่ VectorPlan
-export interface GCharacter { id: string; name: string; role: string; look: string }
-export interface GShot { id: string; scene: string; narration: string; characterIds: string[] }
-export interface OutputG {
-  version: 1
-  g1: { title: string; genre: string; aspectRatio: '9:16'; resolution: '1080x1920'; estimatedSec: number; timing: 'estimate' }
-  g2: GCharacter[]
-  g3g4: GShot[]
-  g5: null // ยังไม่มีข้อมูลเพลง/เสียง ห้ามเติมเอง
-  g6: string[]
+// OUTPUT G: backward-compatible production contract from GLM Director to DeepSeek Vector Producer.
+// v2 adds explicit G1-G6 sections while retaining v1 aliases consumed by the existing renderer.
+export interface GCharacter {
+  id: string; name: string; role: string; look: string;
+  species?: string; age?: string; genderPresentation?: string; bodyShape?: string; height?: string;
+  face?: string; hair?: string; outfit?: string; accessories?: string[];
+  mainColors?: string[]; secondaryColors?: string[]; personality?: string[];
+  expressions?: string[]; movementStyle?: string; silhouette?: string; continuityRules?: string[];
 }
-export interface SourceShot { scene?: string; say: string; who?: string }
+export interface GShot {
+  id: string; scene: string; narration: string; characterIds: string[];
+  sceneId?: string; narrationRef?: string; background?: string; props?: string[];
+  action?: string; pose?: string; emotion?: string; camera?: string; cameraMovement?: string;
+  composition?: string; lighting?: string; atmosphere?: string; visualEffects?: string[];
+  hud?: string; cards?: string[]; transition?: string; importantVisualEvents?: string[];
+  atText?: string[]; appearAtText?: string[]; holdAfter?: number;
+}
+export interface OutputG {
+  version: 1 | 2;
+  g1: {
+    title: string; genre: string; aspectRatio: '9:16'; resolution: '1080x1920'; estimatedSec: number; timing: 'estimate';
+    projectId?: string; mode?: 'STORY' | 'EXPLAINER' | 'MIX'; targetAudience?: string;
+    emotionalDirection?: string; visualStyle?: string; stylePreset?: string;
+    colorPalette?: string[]; lightingDirection?: string; cameraLanguage?: string;
+    narrativeStructure?: string[]; pacingStrategy?: string; endingType?: string;
+    artDirection?: string; globalConstraints?: string[];
+  };
+  g2: GCharacter[];
+  g3g4: GShot[];
+  g5: null | { mood?: string; bpm?: number; key?: string; mode?: string; structure?: string[]; ambient?: string[]; sfx?: string[]; audioCues?: string[]; duckingIntent?: string };
+  g6: string[];
+  // Explicit section aliases make the package self-describing for newer producers.
+  g3?: { narration: Array<{ shotId: string; text: string; speaker: string; emotion: string; durationEstimate: number }> };
+  g4?: { scenes: Array<{ sceneId: string; shots: GShot[] }> };
+}
+export interface SourceShot { scene?: string; say: string; who?: string; action?: string; pose?: string; emotion?: string; camera?: string; composition?: string; lighting?: string; atText?: string[]; appearAtText?: string[]; holdAfter?: number }
 
-export function buildOutputG(meta: { title: string; genre: string }, characters: { name: string; role: string; look?: string }[], script: SourceShot[]): OutputG {
-  const g2 = characters.map((c, i) => ({ id: `C${i + 1}`, name: c.name, role: c.role, look: c.look ?? '' }))
+export function buildOutputG(
+  meta: { title: string; genre: string; mode?: 'STORY' | 'EXPLAINER' | 'MIX'; targetAudience?: string; visualStyle?: string; stylePreset?: string; brief?: string; emotionalDirection?: string; colorPalette?: string[]; lightingDirection?: string; cameraLanguage?: string; narrativeStructure?: string[]; pacingStrategy?: string; endingType?: string; soundDesign?: OutputG['g5'] },
+  characters: { name: string; role: string; look?: string; species?: string; age?: string; genderPresentation?: string; bodyShape?: string; height?: string; face?: string; hair?: string; outfit?: string; accessories?: string[]; mainColors?: string[]; personality?: string[]; expressions?: string[]; movementStyle?: string; silhouette?: string }[], script: SourceShot[],
+): OutputG {
+  const g2: GCharacter[] = characters.map((c, i) => ({
+    id: `C${i + 1}`, name: c.name, role: c.role, look: c.look ?? '',
+    ...(c.species ? { species: c.species } : {}), ...(c.age ? { age: c.age } : {}), ...(c.genderPresentation ? { genderPresentation: c.genderPresentation } : {}),
+    ...(c.bodyShape ? { bodyShape: c.bodyShape } : {}), ...(c.height ? { height: c.height } : {}), ...(c.face ? { face: c.face } : {}),
+    ...(c.hair ? { hair: c.hair } : {}), ...(c.outfit ? { outfit: c.outfit } : {}), ...(c.accessories ? { accessories: c.accessories } : {}),
+    ...(c.mainColors ? { mainColors: c.mainColors } : {}), ...(c.personality ? { personality: c.personality } : {}),
+    ...(c.expressions ? { expressions: c.expressions } : {}), ...(c.movementStyle ? { movementStyle: c.movementStyle } : {}), ...(c.silhouette ? { silhouette: c.silhouette } : {}),
+    continuityRules: ['คงใบหน้า ทรงผม ชุด สัดส่วน และสีหลักตลอดเรื่อง', 'เปลี่ยนท่าทางและสีหน้าได้โดยไม่เปลี่ยนอัตลักษณ์'],
+  }))
+  const sceneIds = new Map<string, string>()
+  const g3g4: GShot[] = script.map((s, i) => {
+    const id = `S${String(i + 1).padStart(2, '0')}`
+    const sceneName = s.scene ?? ''
+    if (!sceneIds.has(sceneName)) sceneIds.set(sceneName, `SC${String(sceneIds.size + 1).padStart(2, '0')}`)
+    const characterIds = g2.filter((c) => c.name && (s.who === c.name || s.say.includes(c.name))).map((c) => c.id)
+    return {
+      id, scene: s.scene ?? '', narration: s.say, characterIds,
+      sceneId: sceneIds.get(sceneName)!, narrationRef: id,
+      background: s.scene || 'เลือกฉากให้ตรงกับสถานที่ในบท',
+      props: [], action: s.action ?? 'ตีความการกระทำจากบทพากย์โดยตรง', pose: s.pose ?? 'เลือกท่าทางที่สื่อการกระทำ',
+      emotion: s.emotion ?? 'ตีความจากน้ำเสียงและบริบท', camera: s.camera ?? 'เลือกตามจุดสนใจ',
+      cameraMovement: 'ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น',
+      composition: s.composition ?? 'จัด foreground, midground, background และ focal point ให้ชัด',
+      lighting: s.lighting ?? 'ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก',
+      atmosphere: 'สอดคล้องกับอารมณ์ของบท', visualEffects: [], cards: [],
+      transition: 'เลือกตามจังหวะเรื่อง', importantVisualEvents: [], atText: s.atText ?? [], appearAtText: s.appearAtText ?? [], holdAfter: s.holdAfter ?? 0,
+    }
+  })
+  const g1: OutputG['g1'] = {
+    title: meta.title, genre: meta.genre, aspectRatio: '9:16', resolution: '1080x1920',
+    estimatedSec: Math.max(1, Math.round(script.reduce((a, s) => a + s.say.length, 0) / 11)), timing: 'estimate',
+    mode: meta.mode ?? 'MIX', targetAudience: meta.targetAudience ?? 'ผู้ชมทั่วไป',
+    emotionalDirection: meta.emotionalDirection ?? 'กำหนดตามพัฒนาการของเรื่อง', visualStyle: meta.visualStyle ?? 'Cinematic 2D/2.5D Vector',
+    stylePreset: meta.stylePreset ?? 'CUSTOM', colorPalette: meta.colorPalette ?? [], lightingDirection: meta.lightingDirection ?? 'กำหนดตามสถานที่',
+    cameraLanguage: meta.cameraLanguage ?? 'เน้นภาพกว้างเพื่อวางบริบท สลับภาพใกล้เพื่อเน้นรายละเอียด',
+    narrativeStructure: meta.narrativeStructure ?? ['Hook', 'Context', 'Development', 'Climax', 'Ending'],
+    pacingStrategy: meta.pacingStrategy ?? 'หนึ่งช็อตต่อหนึ่งประเด็น ปรับจังหวะตามน้ำหนักของบท',
+    endingType: meta.endingType ?? 'สรุปตามสาระของบท', artDirection: meta.brief ?? 'ไม่มีข้อกำหนดภาพเพิ่มเติม',
+    globalConstraints: ['ห้ามเปลี่ยนบทพากย์', 'ห้ามเพิ่มข้อเท็จจริง ตัวเลข หรือแหล่งอ้างอิง', 'รักษา Character ID และ Visual Identity'],
+  }
   return {
-    version: 1,
-    g1: { ...meta, aspectRatio: '9:16', resolution: '1080x1920', estimatedSec: Math.round(script.reduce((a, s) => a + s.say.length, 0) / 11), timing: 'estimate' },
-    g2,
-    g3g4: script.map((s, i) => ({
-      id: `S${String(i + 1).padStart(2, '0')}`, scene: s.scene ?? '', narration: s.say,
-      characterIds: g2.filter((c) => c.name && (s.who === c.name || s.say.includes(c.name))).map((c) => c.id),
-    })),
-    g5: null,
-    g6: ['same character = same face, hair, outfit, colors', 'same scene name = same background', 'no invented numbers, sources or characters'],
+    version: 2, g1, g2, g3g4, g5: meta.soundDesign ?? null,
+    g6: ['same character = same face, hair, outfit, colors', 'same scene = consistent environment and lighting', 'no invented numbers, sources or characters'],
+    g3: { narration: g3g4.map((s) => ({ shotId: s.id, text: s.narration, speaker: 'ผู้บรรยาย', emotion: 'ตามบริบท', durationEstimate: Math.max(1, s.narration.length / 11) })) },
+    g4: { scenes: [...new Set(g3g4.map((s) => s.sceneId!))].map((sceneId) => ({ sceneId, shots: g3g4.filter((s) => s.sceneId === sceneId) })) },
   }
 }
 
@@ -31,21 +92,26 @@ export function validateOutputG(g: OutputG, script: SourceShot[]) {
   if (!g.g3g4.length || g.g3g4.length !== script.length) errors.push('จำนวนช็อตไม่ตรงกับบท')
   if (g.g3g4.some((s, i) => !s.narration.trim() || s.narration !== script[i]?.say)) errors.push('บทพูดว่างหรือถูกเปลี่ยน')
   if (new Set(g.g3g4.map((s) => s.id)).size !== g.g3g4.length) errors.push('Shot ID ซ้ำ')
+  if (new Set(g.g2.map((c) => c.id)).size !== g.g2.length) errors.push('Character ID ซ้ำ')
+  if (g.g3g4.some((s) => s.characterIds.some((id) => !g.g2.some((c) => c.id === id)))) errors.push('มีการอ้าง Character ID ที่ไม่มีใน G2')
   if (g.g2.some((c) => !c.look)) warnings.push('บางตัวละครไม่มีคำอธิบายรูปลักษณ์ ภาพอาจไม่คงที่')
   if (g.g3g4.some((s) => /[0-9๐-๙]/.test(s.narration))) warnings.push('บทมีตัวเลข ระบบยืนยันที่มาไม่ได้ กรุณาตรวจเอง')
+  if (g.g5 === null) warnings.push('ยังไม่มีข้อมูลเพลงและเสียงใน G5; ผู้ผลิตภาพห้ามแต่งข้อมูลเสียง')
   return { status: errors.length ? 'BLOCKED' : warnings.length ? 'WARNING' : 'PASS', errors, warnings }
 }
 
-/** ส่งเป็นข้อความบรรทัดสั้นเพื่อประหยัด token */
+/** ส่ง production brief + character bible + narration + shot direction ให้ Vector Producer */
 export function outputGText(g: OutputG): string {
-  const one = (s: string) => s.replace(/\s+/g, ' ').trim()
-  return [
-    `G1 title: ${one(g.g1.title)} | genre/style: ${g.g1.genre} | 9:16`,
-    ...(g.g2.length ? ['G2 characters:', ...g.g2.map((c) => [c.id, c.name, c.role, c.look].map(one).filter(Boolean).join(' | '))] : []),
-    `G6: ${g.g6.join('; ')}`,
-    'SHOTS (id | scene | characters | narration):',
-    ...g.g3g4.map((s) => `${s.id} | ${one(s.scene) || '-'} | ${s.characterIds.join(',') || '-'} | ${one(s.narration)}`),
-  ].join('\n')
+  const g4 = g.g4 ?? { scenes: [...new Set(g.g3g4.map((s) => s.sceneId ?? s.scene))].map((sceneId) => ({ sceneId, shots: g.g3g4.filter((s) => (s.sceneId ?? s.scene) === sceneId) })) }
+  return JSON.stringify({
+    G1: g.g1,
+    G2: g.g2,
+    G3: g.g3 ?? { narration: g.g3g4.map((s) => ({ shotId: s.id, text: s.narration })) },
+    // Narration is referenced, not repeated in G4, to save context and prevent producer-side rewrites.
+    G4: { scenes: g4.scenes.map((scene) => ({ sceneId: scene.sceneId, shots: scene.shots.map(({ narration: _immutableText, ...shot }) => shot) })) },
+    G5: g.g5 ?? { status: 'NOT_PROVIDED', instruction: 'Do not invent music or audio facts.' },
+    G6: g.g6,
+  }, null, 2)
 }
 
 // ── PART 14: ภาพสำรองเมื่อผู้ผลิตภาพล้ม บทจะไม่หาย ──
@@ -69,7 +135,22 @@ export function checkVector<S extends { actors: string[]; label?: string }, V ex
     return { ...s, label: undefined }
   })
   if (removed) warnings.push(`ตัดข้อความบนจอ ${removed} จุด เพราะมีตัวเลขที่ไม่อยู่ในบท`)
-  const empty = shots.filter((s) => !s.actors.length).length
+  const empty = shots.filter((s) => !s.actors.length).length // นับช็อตที่ไม่มีทั้งตัวละครและของ
   if (empty > shots.length / 2) warnings.push(`${empty}/${shots.length} ช็อตไม่มีตัวละครหรือวัตถุ ภาพอาจเรียบ`)
   return { vector: { ...vector, shots } as V, warnings }
+}
+
+// ── บทต้องพูดถึงหัวข้อที่ผู้ใช้สั่งจริง (GLM มักเล่าอ้อมจนไม่เอ่ยชื่อเรื่องเลย) ตรวจด้วยโค้ด 0 Neurons ──
+const TOPIC_STOP = new Set(['ถ้า', 'ที่', 'ของ', 'และ', 'ใน', 'เป็น', 'คือ', 'จะ', 'ได้', 'ไม่', 'มี', 'กับ', 'ให้', 'แล้ว', 'หรือ', 'อะไร', 'ทำไม', 'ครั้ง', 'ครั้งที่', 'เรื่อง', 'อย่างไร', 'ยังไง', 'วิธี'])
+export function topicTerms(topic: string): string[] {
+  const seg = typeof Intl !== 'undefined' && (Intl as any).Segmenter ? new (Intl as any).Segmenter('th', { granularity: 'word' }) : null
+  const words: string[] = seg ? Array.from(seg.segment(topic), (x: any) => (x.isWordLike ? String(x.segment) : '')) : topic.split(/\s+/)
+  return [...new Set(words.map((w) => w.trim()).filter((w) => w.length >= 4 && !TOPIC_STOP.has(w) && !/[\d๐-๙]/.test(w)))]
+}
+/** คำสำคัญของหัวข้อ (ยาว ≥ 4 ตัวอักษร มักเป็นชื่อประเทศ/เหตุการณ์/สิ่งของ) ที่ไม่ปรากฏในบทเลยสักช็อต */
+export function topicCoverage(topic: string, lines: string[]): string[] {
+  const text = lines.join(' ')
+  const head = (t: string) => t.slice(0, Math.max(4, Math.ceil(t.length * 0.6))) // คำประสมอย่าง สงครามโลก ถือว่าครอบคลุมถ้าบทพูดว่า สงคราม
+  const missing = topicTerms(topic).filter((t) => !text.includes(t) && !text.includes(head(t)))
+  return missing.length ? [`บทไม่เอ่ยถึง “${missing.slice(0, 3).join('”, “')}” ซึ่งอยู่ในหัวข้อ เรื่องอาจออกนอกหัวข้อ`] : []
 }

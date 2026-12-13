@@ -1,9 +1,11 @@
 import {
   ART_MODEL, SCRIPT_MODEL, DirectorError, PEOPLE, assertNarrationIntact, assertScriptIntact, buildProduction, mergeScriptPlan,
-  mergeStagedPlan, parseRequest, splitScript,
+  mergeStagedPlan, parseRequest, readSeconds, splitScript,
 } from '../../shared/director'
 import { VECTOR_MAX_TOKENS, buildVectorMessages, parseVectorPlan } from '../../shared/vector-scenes'
-import { buildOutputG, validateOutputG, checkVector, fallbackVector } from '../../shared/pipeline'
+import { buildOutputG, validateOutputG, checkVector, fallbackVector, topicCoverage } from '../../shared/pipeline'
+import { pickGrammar } from '../../shared/skill/direction'
+import { directVector, vectorGrammarGuide } from '../../shared/vector-direct'
 import { parseArt, parseScript, scriptMessages } from '../../shared/directors'
 import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, allot, capAi, messagesChars, GLM_CAP } from '../../shared/budget'
 import { consume, readBoost, today } from '../../server/auth'
@@ -54,8 +56,10 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
     try {
       // ── 1) GLM-5.3 คิดบท (บทของผู้ใช้: ล็อกตามต้นฉบับ ไม่เรียก) ──
       let title = req.topic, caption = ''
-      let characters: { name: string; role: string; look?: string }[] = []
-      let script: { n: number; scene: string; say: string; who?: string }[]
+      let directorDirection: ReturnType<typeof parseScript>['direction']
+      let soundDesign: ReturnType<typeof parseScript>['soundDesign']
+      let characters: ReturnType<typeof parseScript>['characters'] = []
+      let script: ReturnType<typeof parseScript>['shots']
       if (userMode) {
         script = segs.map((s) => ({ n: s.n, scene: s.sceneHint ?? '', say: s.say, who: s.who }))
         characters = [...new Set(segs.map((s) => s.who).filter((x): x is string => !!x))].map((name) => ({ name, role: '' }))
@@ -65,20 +69,22 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         const draft = parseScript(text)
         if (draft.shots.length < MIN_SCRIPT_SHOTS) throw new DirectorError('invalid_plan', `GLM-5.3 เขียนได้ ${draft.shots.length} ช็อต (ต้องอย่างน้อย ${MIN_SCRIPT_SHOTS}) อาจเพราะงบหมดกลางบท`)
         if (draft.shots.length < 14) warnings.push(`บทได้ ${draft.shots.length} ช็อต สั้นกว่าปกติ`)
-        script = draft.shots; characters = draft.characters; title = draft.title || req.topic; caption = draft.caption
+        script = draft.shots; characters = draft.characters; title = draft.title || req.topic; caption = draft.caption; directorDirection = draft.direction; soundDesign = draft.soundDesign
         send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'เขียนบทเสร็จ', neurons: budget.spent, budget: budget.total })
       }
 
-      const outputG = buildOutputG({ title, genre: req.genre }, characters, script)
+      const outputG = buildOutputG({ title, genre: req.genre, brief: req.brief, mode: directorDirection?.mode ?? (req.genre === 'history' || req.genre === 'whatif' || req.genre === 'legend' ? 'STORY' : 'MIX'), targetAudience: directorDirection?.targetAudience, emotionalDirection: directorDirection?.emotionalDirection, visualStyle: directorDirection?.visualStyle, stylePreset: directorDirection?.stylePreset, colorPalette: directorDirection?.colorPalette, lightingDirection: directorDirection?.lightingDirection, cameraLanguage: directorDirection?.cameraLanguage, narrativeStructure: directorDirection?.narrativeStructure, pacingStrategy: directorDirection?.pacingStrategy, endingType: directorDirection?.endingType, soundDesign: soundDesign }, characters, script)
       const check = validateOutputG(outputG, script)
       if (check.status === 'BLOCKED') throw new DirectorError('invalid_plan', `OUTPUT G ไม่ผ่าน: ${check.errors.join(', ')}`)
       warnings.push(...check.warnings)
 
       // ── 2) DeepSeek ทำภาพและวาด SVG ──
+      const grammar = pickGrammar(`${req.topic} ${req.brief ?? ''} ${script.slice(0, 8).map((x) => x.say).join(' ')}`, req.genre)
+      if (!userMode) warnings.push(...topicCoverage(req.topic, script.map((x) => x.say)))
       send({ stage: 'visual', model: ART_MODEL, detail: 'DeepSeek กำลังจัดภาพและวาดของประกอบ', visuals: 0 })
       let vector: ReturnType<typeof parseVectorPlan>
       try {
-        const artText = await ask(ART_MODEL, buildVectorMessages(outputG), VECTOR_MAX_TOKENS, 1500, budget.left, 0.4, /"bg":/g, (visuals) => send({ visuals }))
+        const artText = await ask(ART_MODEL, buildVectorMessages(outputG, vectorGrammarGuide(grammar, script.length)), VECTOR_MAX_TOKENS, 1500, budget.left, 0.4, /"bg":/g, (visuals) => send({ visuals }))
         const checked = checkVector(parseVectorPlan(artText, script.length), script.map((x) => x.say))
         vector = checked.vector
         warnings.push(...checked.warnings)
@@ -87,6 +93,9 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         vector = fallbackVector(script.length)
         warnings.push('สร้างภาพไม่สำเร็จ ใช้พื้นหลังสำรองทุกช็อต บทยังอยู่ครบ')
       }
+      const dir = directVector(vector, grammar, script.map((x) => x.say))
+      vector = dir.vector
+      warnings.push(...dir.notes)
       // ภาพมาจาก SVG ของ DeepSeek ส่วนแผนช็อตเดิมให้โค้ดเติมค่าเริ่มต้น
       const directed: ReturnType<typeof parseArt> = { ...parseArt(''), shots: new Map(), art: {}, cast: [] }
 
@@ -101,7 +110,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         raw = { ...merged.raw, art: directed.art }
       } else {
         const merged = mergeStagedPlan(
-          { title, hook: script[0].say, tone: '', caption, hashtags: [], look: 'comic', characters: cast.filter((c) => PEOPLE.includes(c.model)).map((c) => ({ ...c, role: characters.find((x) => x.name === c.name)?.role ?? '' })), shots: script.map((s) => ({ sec: 5, scene: s.scene, say: s.say })) },
+          { title, hook: script[0].say, tone: '', caption, hashtags: [], look: 'comic', characters: cast.filter((c) => PEOPLE.includes(c.model)).map((c) => ({ ...c, role: characters.find((x) => x.name === c.name)?.role ?? '' })), shots: script.map((s) => ({ sec: readSeconds(s.say), scene: s.scene, say: s.say })) },
           [{ shots: [...directed.shots.values()] }],
         )
         raw = { ...merged.raw, art: directed.art }
@@ -109,11 +118,15 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
 
       const production = buildProduction(raw, req, userMode ? 1 : MIN_SCRIPT_SHOTS, undefined, !userMode).production
       production.vector = vector
+      production.directorPackage = outputG // เก็บเอกสารกลาง G1-G6 ไว้กับโปรเจกต์เพื่อเปิดตรวจ/ผลิตซ้ำได้
       if (userMode) assertScriptIntact(req.script!, production)
       else assertNarrationIntact(production.plan, production)
       production.meta.neurons = budget.summary()
+      production.meta.direction = { grammar: grammar.id, fixes: dir.changes.length, notes: dir.changes.slice(0, 40).map((c) => `#${c.n} ${c.field}=${c.to} (${c.rule.split(':').slice(2).join(':')})`) }
 
       const id = crypto.randomUUID()
+      outputG.g1.projectId = id
+      production.directorPackage = outputG
       let saved = true
       try {
         await saveProject(db, id, production)

@@ -121,11 +121,13 @@ export interface Plan {
 
 export interface Production {
   vector?: import('./vector-scenes').VectorPlan
+  directorPackage?: import('./pipeline').OutputG // OUTPUT G v2; optional for backward-compatible projects
   schema: typeof SCHEMA_VERSION
   meta: DirectorRequest & {
     model: string; assistantModel?: string; duration: number; width: 1080; height: 1920
     neurons?: { budget: number; spent: number; steps: { model: string; neurons: number; measured: boolean }[] } // ค่าใช้จ่าย AI ของเรื่องนี้
     quality?: { reviewed: boolean; issues: string[]; notes: string[] } // ผลตรวจคุณภาพด้วยโค้ด + GLM ถูกเรียกหรือไม่
+    direction?: { grammar: string; fixes: number; notes: string[] } // ผลด่านกำกับด้วยโค้ด (shared/vector-direct.ts) ดูได้ในหน้า Admin
   }
   plan: Plan
   characters: PlanCharacter[]

@@ -27,12 +27,35 @@
       c.strokeText(l.trim(), 540, y, 960); c.fillText(l.trim(), 540, y, 960);
     });
   }
+  // ทรานซิชันเข้าช็อต (vector.shots[i].trans): fade ซ้อนจาง, wipe ปัดจากซ้าย, dip ดับแล้วสว่าง; ไม่ระบุ = ตัดตรง
+  // คำนวณจากเวลาอย่างเดียว: วาดช็อตก่อนหน้า ณ ท้ายช็อตเป็นฉากหลังของช่วงเปลี่ยน
+  const TD = { fade: 0.3, wipe: 0.34, dip: 0.4 };
+  function drawVector(i, t, v) {
+    const j = Math.min(i, v.shots.length - 1), vs = v.shots[j], s = shots[i], dur = s.end - s.start, age = t - s.start;
+    const td = i > 0 && j > 0 ? TD[vs.trans] || 0 : 0;
+    const before = j > 0 ? v.shots[j - 1] : null;
+    const stay = before && before.bg === vs.bg ? before.actors : null;
+    if (!td || age >= td) return VectorPlayer.draw(c, images, vs, age, dur, 1080, 1920, { stay });
+    const pv = v.shots[j - 1], pd = shots[i - 1].end - shots[i - 1].start, p = age / td;
+    if (vs.trans === 'fade') {
+      VectorPlayer.draw(c, images, pv, pd, pd);
+      VectorPlayer.draw(c, images, vs, age, dur, 1080, 1920, { alpha: p, clear: false });
+    } else if (vs.trans === 'wipe') {
+      VectorPlayer.draw(c, images, pv, pd, pd);
+      c.save(); c.beginPath(); c.rect(0, 0, 1080 * p, 1920); c.clip();
+      VectorPlayer.draw(c, images, vs, age, dur, 1080, 1920, { clear: false });
+      c.restore();
+    } else {
+      p < 0.5 ? VectorPlayer.draw(c, images, pv, pd, pd) : VectorPlayer.draw(c, images, vs, age, dur);
+      c.save(); c.fillStyle = '#000'; c.globalAlpha = p < 0.5 ? p * 2 : (1 - p) * 2; c.fillRect(0, 0, 1080, 1920); c.restore();
+    }
+  }
   function draw(t) {
     t = Math.max(0, Math.min(t, total - 0.001));
     let i = 0; while (i + 1 < shots.length && t >= shots[i + 1].start) i++;
     const s = shots[i], dur = s.end - s.start, v = story.vector;
     c.globalAlpha = 1; c.fillStyle = '#1b2233'; c.fillRect(0, 0, 1080, 1920);
-    if (v && v.shots.length) VectorPlayer.draw(c, images, v.shots[Math.min(i, v.shots.length - 1)], t - s.start, dur);
+    if (v && v.shots.length) drawVector(i, t, v);
     const parts = s.say.split('|').map((x) => x.trim()).filter(Boolean).flatMap(pages);
     if (parts.length) caption(parts[Math.min(parts.length - 1, Math.floor((t - s.start) / dur * parts.length))]);
     if (story.brand) { c.font = '700 34px Prompt, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(story.brand, 540, 92); }

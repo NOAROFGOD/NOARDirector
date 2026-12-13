@@ -13,8 +13,8 @@ const AI = { async run(model: string, input: any) {
   let text: string
   if (model === SCRIPT_MODEL) text = ['T|7 วิธีหนีแฟน', 'C|ต้น|จอมแผน', 'C|ฟ้า|จับผิด', ...Array.from({ length: 20 }, (_, i) => `S|ห้องที่ ${Math.floor(i / 4)}|ต้นลองแผนใหม่หมายเลข ${i + 1} แต่ฟ้ารู้ทันอีก`), 'E|รอดไหม'].join('\n')
   else {
-    const ns = [...input.messages[1].content.matchAll(/^(\d+)\|/gm)].map((m: any) => m[1])
-    text = ['C|ต้น|modern_man', 'C|ฟ้า|modern_woman', ...ns.map((n: string) => `V|${n}|bedroom_day|modern_man,modern_woman|mid|drift|smile|stand|-|-|-|-|gift@top`), `A|gift|${svg}`].join('\n')
+    const n = input.messages[1].content.split('\n').filter((l: string) => /^S\d+ \|/.test(l)).length
+    text = JSON.stringify({ shots: Array.from({ length: n }, (_, i) => ({ bg: i % 8 < 4 ? 'bg1' : 'bg2', actors: ['a1', 'p1'], cam: 'in' })), art: { bg1: svg, bg2: svg.replace('e8b04a', '224466'), a1: svg, p1: svg } })
   }
   const sse = `data: ${JSON.stringify({ response: text })}\n\ndata: ${JSON.stringify({ response: '', usage: { prompt_tokens: 900, completion_tokens: 700 } })}\n\ndata: [DONE]\n\n`
   return new Response(sse).body
@@ -35,7 +35,7 @@ for (const body of [
   const p = last.done.production
   const user = body.source === 'user'
   const expect = user ? [ART_MODEL] : [SCRIPT_MODEL, ART_MODEL]
-  const good = calls.join() === expect.join() && !!p.story.art?.gift && p.timeline.length === (user ? splitScript(userScript).length : 20)
+  const good = calls.join() === expect.join() && !!p.vector?.art.a1 && !!p.vector.art.p1 && p.vector.shots.length === p.timeline.length && p.timeline.length === (user ? splitScript(userScript).length : 20)
   console.log(good ? 'PASS' : 'FAIL', user ? 'บทผู้ใช้' : 'AI เขียนบท', `${p.timeline.length} ช็อต, เรียก ${calls.length} ครั้ง, ${p.meta.neurons.spent} neurons (จำลอง)`)
   if (!user) writeFileSync(process.env.STORY_OUT ?? '/dev/null', JSON.stringify(p.story))
   if (!good) process.exit(1)
