@@ -62,6 +62,10 @@ src/
 เลือกไวยากรณ์ภาพ 7 แบบอัตโนมัติ ใส่ในขั้นเขียนบทและจัดภาพ แล้วตรวจ/แก้ด้วยโค้ด 0 Neurons — รายละเอียดใน `docs/SKILL-INTEGRATION.md`
 ทดสอบ: `node scripts/split-brain.mjs && npx tsx scripts/test-skill.ts`
 
+## Frame Composer (v4.2)
+ขั้นจัดองค์ประกอบเฟรม: ตัดสิน HUD/เอฟเฟกต์/ข้อความใหญ่/ตัวเลข/แท่ง/เส้นเวลาทั้งเรื่อง แล้วตรวจการชนตำแหน่งด้วยโค้ด — รายละเอียดใน `docs/FRAME-COMPOSER.md`
+ทดสอบ: `npx tsx scripts/test-layout.ts`
+
 ## ขั้นต่อไป (เมื่อพร้อมเชื่อมระบบจริง)
 
 - แทน `data/mock.ts` ด้วยการเรียก API
