@@ -66,6 +66,7 @@ export interface DirectorRequest {
   brief?: string // ข้อเท็จจริง/ข้อห้าม + คำตอบคำถามผู้กำกับจากหน้าสร้างหนัง
   styleId?: string // LEMO visual style selected in Create Movie
   styleLabel?: string // Thai + original style name for the director prompt
+  look?: string // สไตล์ภาพที่ AI เลือก
   source?: (typeof SOURCES)[number] // ไม่ใส่ = 'ai' (โปรเจกต์เก่า)
   script?: string // บทต้นฉบับของผู้ใช้ (เฉพาะ source = 'user') เก็บไว้ตรวจว่าไม่ถูกแก้
 }
@@ -195,6 +196,7 @@ ${creativeDirectionBlock(req)}
 - characters ไม่เกิน 5 ตัว หนึ่งรหัสต่อหนึ่งตัวละคร ใช้ชื่อและบทบาทเดิมตลอดเรื่อง ห้ามสลับรหัสของตัวละครเดิมกลางเรื่อง ใน items ใช้รหัสเดียวกับ characters
 - ความต่อเนื่อง: สถานที่และสิ่งของที่เล่าไปแล้วต้องคงเดิม ช่วงเวลา (กลางวัน/กลางคืน) เปลี่ยนเมื่อบทบอกว่าเวลาผ่านไปเท่านั้น
 - items ไม่เกิน 3 ต่อช็อต สลับ view และ cam
+- look คือสไตล์ภาพที่เข้ากับอารมณ์เรื่อง: none=อบอุ่นทั่วไป, pixel=เกม, ink=ตำนาน/โบราณ, oil=ศิลปะ/ซึ้ง, comic=ตลก, film=ความทรงจำ/ย้อนอดีต, neon=เมืองกลางคืน/เทคโนโลยี, blueprint=อธิบายวิธีการ
 - tone เป็นภาษาไทย hook และ caption ต้องเป็นประโยคใหม่ ห้ามซ้ำกับ title
 - เรื่องประวัติศาสตร์/ตำนาน ห้ามแต่งข้อเท็จจริง ถ้าเป็นความเชื่อให้บอกว่าเป็นความเชื่อ
 - พระสงฆ์ใช้อารมณ์สุภาพเท่านั้น
@@ -212,7 +214,7 @@ const en = (list: readonly string[]) => ({ type: 'string', enum: [...list] })
 export const PLAN_SCHEMA = {
   type: 'object',
   properties: {
-    title: str, hook: str, tone: str, mode: en(MODES), ending: en(ENDINGS), caption: str,
+    title: str, hook: str, tone: str, look: en(['none', 'pixel', 'ink', 'oil', 'comic', 'film', 'neon', 'blueprint']), mode: en(MODES), ending: en(ENDINGS), caption: str,
     hashtags: { type: 'array', items: str, maxItems: 5 },
     characters: {
       type: 'array', maxItems: 5,
@@ -231,7 +233,7 @@ export const PLAN_SCHEMA = {
       },
     },
   },
-  required: ['title', 'hook', 'tone', 'mode', 'ending', 'caption', 'hashtags', 'characters', 'shots'],
+  required: ['title', 'hook', 'tone', 'look', 'mode', 'ending', 'caption', 'hashtags', 'characters', 'shots'],
 }
 
 // ───────── แบ่งงานโหมด AI CREATOR เป็น 2 ขั้น (เร็วขึ้น คุณภาพเท่าเดิม) ─────────
@@ -242,7 +244,7 @@ export const VISUAL_BATCHES = 4
 export const SCRIPT_STAGE_SCHEMA = {
   type: 'object',
   properties: {
-    title: str, hook: str, tone: str, mode: en(MODES), ending: en(ENDINGS), caption: str,
+    title: str, hook: str, tone: str, look: en(['none', 'pixel', 'ink', 'oil', 'comic', 'film', 'neon', 'blueprint']), mode: en(MODES), ending: en(ENDINGS), caption: str,
     hashtags: { type: 'array', items: str, maxItems: 5 },
     characters: PLAN_SCHEMA.properties.characters,
     shots: {
@@ -250,7 +252,7 @@ export const SCRIPT_STAGE_SCHEMA = {
       items: { type: 'object', properties: { sec: { type: 'number' }, scene: str, say: str }, required: ['sec', 'scene', 'say'] },
     },
   },
-  required: ['title', 'hook', 'tone', 'mode', 'ending', 'caption', 'hashtags', 'characters', 'shots'],
+  required: ['title', 'hook', 'tone', 'look', 'mode', 'ending', 'caption', 'hashtags', 'characters', 'shots'],
 }
 
 /** ขั้นบท: ใช้กฎชุดเดิมทั้งหมด เพิ่มแค่ข้อจำกัดว่ารอบนี้เขียนอะไรบ้าง */
@@ -396,11 +398,15 @@ export function mergeStagedPlan(script: unknown, visuals: unknown[]) {
   for (const v of visuals) for (const d of isObj(v) && Array.isArray(v.shots) ? v.shots : []) if (isObj(d)) byN.set(Number(d.n), d)
   let missing = 0
   const bgOf = new Map<string, string>() // ฉากเดียวกันต้องใช้ bg เดียวกันแม้มาจากคนละชุด
+  // ถ้าคนเขียนตั้งชื่อฉากเดียวครอบเกือบทั้งเรื่อง อย่าล็อกฉากหลัง ไม่งั้นทั้งคลิปได้ภาพเดียว
+  const perScene = new Map<string, number>()
+  for (const s of base) perScene.set(text(s.scene, 60), (perScene.get(text(s.scene, 60)) ?? 0) + 1)
+  const lockable = (scene: string) => !!scene && (base.length < 8 || (perScene.get(scene) ?? 0) <= base.length * 0.45)
   const shots = base.map((s, i) => {
     const d = byN.get(i + 1)
     if (!d) missing++
     const scene = text(s.scene, 60)
-    if (d && BGS.includes(d.bg as string) && scene && !bgOf.has(scene)) bgOf.set(scene, d.bg as string)
+    if (d && BGS.includes(d.bg as string) && lockable(scene) && !bgOf.has(scene)) bgOf.set(scene, d.bg as string)
     return {
       sec: s.sec, scene: s.scene, say: s.say, speaker: 'narrator',
       ...(d ?? {}),
@@ -815,6 +821,12 @@ export function normalizePlan(raw: unknown, minShots: number, facts = '', fromAi
   return { plan, warnings }
 }
 
+// สไตล์ภาพที่ AI เลือก (ใช้เมื่อผู้ใช้ไม่ได้เลือกสไตล์เอง)
+function aiLook(raw: unknown): { look?: string } {
+  const v = (raw as { look?: unknown } | null)?.look
+  return typeof v === 'string' && /^(none|pixel|ink|oil|comic|film|neon|blueprint)$/.test(v) ? { look: v } : {}
+}
+
 export function buildProduction(raw: unknown, req: DirectorRequest, minShots = MIN_AI_SHOTS, direction?: unknown, fromAi = false, polish?: (plan: Plan) => Plan) {
   const normalized = normalizePlan(raw, minShots, req.brief, fromAi, req.source)
   const warnings = normalized.warnings
@@ -898,7 +910,7 @@ export function buildProduction(raw: unknown, req: DirectorRequest, minShots = M
 
   const production: Production = {
     schema: SCHEMA_VERSION,
-    meta: { ...req, model: MODEL, ...(applied ? { assistantModel: ASSISTANT_MODEL } : {}), duration: DURATION, width: 1080, height: 1920 },
+    meta: { ...req, ...aiLook(raw), model: MODEL, ...(applied ? { assistantModel: ASSISTANT_MODEL } : {}), duration: DURATION, width: 1080, height: 1920 },
     plan,
     characters: plan.characters,
     scenes: sceneList,
@@ -1066,7 +1078,7 @@ export function scriptSchema(count: number) {
   return {
     type: 'object',
     properties: {
-      title: str, tone: str, caption: str,
+      title: str, tone: str, look: en(['none', 'pixel', 'ink', 'oil', 'comic', 'film', 'neon', 'blueprint']), caption: str,
       hashtags: { type: 'array', items: str, maxItems: 5 },
       characters: {
         type: 'array', maxItems: 8,
@@ -1081,7 +1093,7 @@ export function scriptSchema(count: number) {
         },
       },
     },
-    required: ['title', 'tone', 'caption', 'hashtags', 'characters', 'shots'],
+    required: ['title', 'tone', 'look', 'caption', 'hashtags', 'characters', 'shots'],
   }
 }
 

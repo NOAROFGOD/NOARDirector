@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import type { Production } from '../../shared/director'
 import { toEngine } from '../engine/adapter'
+import { applyLook, LOOKS, lookFor, setLook } from '../render/looks'
 import { Button, cn } from './ui'
 import type { Transport } from '../audio/useAudio'
 
@@ -37,6 +38,7 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
   const [speed, setSpeed] = useState(1)
   const [time, setTime] = useState(s.current.t)
   const duration = production.meta.duration
+  const [look, setPicked] = useState(() => lookFor(production.meta))
 
   const shotAt = (t: number) => {
     let i = 0
@@ -55,6 +57,7 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
     try {
       win.OP.draw(t)
       g.drawImage(win.document.getElementById('cv'), 0, 0, W, H)
+      applyLook(g, lookFor(production.meta))
     } catch (e) {
       console.error(e)
       setNote('วาดบางเฟรมไม่สำเร็จ ข้ามเฟรมนั้น')
@@ -179,6 +182,14 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
             {state === 'loading' ? 'กำลังเตรียมฉาก…' : 'เปิดตัวเล่นไม่ได้ ลองรีเฟรชหน้าเว็บ'}
           </div>
         )}
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="สไตล์ภาพ">
+        {LOOKS.map((l) => (
+          <button key={l.id} aria-pressed={look === l.id} onClick={() => { setLook(l.id, production.meta.topic); setPicked(l.id); render(true) }}
+            className={cn('shrink-0 rounded-lg border p-1 text-xs', look === l.id ? 'border-gold-400 text-gold-300' : 'border-ink-600 text-ink-300')}>
+            <span className="mb-1 block h-8 w-16 rounded-md" style={{ background: l.sw }} />{l.th}
+          </button>
+        ))}
       </div>
       <input type="range" aria-label="ตำแหน่งเวลา" className="w-full accent-indigo-600" min={0} max={duration} step={1 / FPS}
         value={time} onChange={(e) => seek(Number(e.target.value))} />

@@ -174,12 +174,23 @@ export function useAudio(base: Production | null, projectId: string | undefined)
       }
     }
     await Promise.all([worker(), worker()])
+    if (fatal) stop.current = true // กันสร้างอัตโนมัติยิงซ้ำ
     setBusy(false)
     if (fatal) setNotice(`หยุดสร้างเสียง: ${fatal}`)
     else if (failed) setNotice(`สร้างเสียงไม่สำเร็จ ${failed} บรรทัด (กด "สร้างใหม่" ที่บรรทัดนั้นได้) — ภาพยังเล่นได้ตามปกติ`)
     refreshConfig()
   }, [script, clips, load, refreshConfig])
   const cancel = () => { stop.current = true }
+
+  // สร้างเสียงอัตโนมัติ: ชุดบรรทัดที่ขาดชุดเดียวกันลองครั้งเดียว และหยุดเมื่อผู้ใช้กดหยุดหรือเจอข้อผิดพลาดระดับระบบ
+  const tried = useRef(new Set<string>())
+  useEffect(() => {
+    if (!providerReady || busy || stop.current) return
+    const key = script.filter((l) => l.request && clips[l.index]?.state === 'missing').map((l) => clips[l.index].hash).join()
+    if (!key || tried.current.has(key)) return
+    const timer = setTimeout(() => { tried.current.add(key); void generate() }, 1200)
+    return () => clearTimeout(timer)
+  }, [providerReady, busy, script, clips, generate])
 
   // ───── ไทม์ไลน์ที่ใช้เล่น: ต้นฉบับ หรือจัดเวลาใหม่ตามความยาวเสียงจริง (ไม่แก้ Production ที่บันทึก) ─────
   const durations = useMemo(() => {

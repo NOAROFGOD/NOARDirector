@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   Check, CircleUser, Clapperboard, Cpu, Film, FolderOpen, LayoutDashboard, LogOut, Menu, NotebookPen, Plus,
-  Settings as SettingsIcon, X, type LucideIcon, Sparkles,
+  Settings as SettingsIcon, X, type LucideIcon,
 } from 'lucide-react'
 import { cn } from './ui'
 import Logo from './Logo'
@@ -20,7 +20,6 @@ const groups: { title: string; items: Item[] }[] = [
   { title: 'ผลงาน', items: [
     { to: '/render', label: 'เรนเดอร์', icon: Cpu },
     { to: '/movies', label: 'หนังของฉัน', icon: FolderOpen },
-    { to: '/creative-tools', label: 'Creative Engine Lab', icon: Sparkles },
   ] },
   { title: 'บัญชี', items: [{ to: '/account', label: 'บัญชีของฉัน', icon: CircleUser }, { to: '/settings', label: 'ตั้งค่า', icon: SettingsIcon }] },
 ]

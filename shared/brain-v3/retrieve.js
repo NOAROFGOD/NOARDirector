@@ -60,7 +60,7 @@ const variantKey = (e) => e.principle + '|' + e.execution.split(/\s(?:เวอ�
 function index(data) {
   const seen = new Set();
   const expansion = data.expansion.entries.filter((e) => !seen.has(variantKey(e)) && seen.add(variantKey(e)))
-    .map((e) => ({ e, words: tokenize([e.trigger, e.principle, e.execution, ...(e.tags || [])].join(' ')) }));
+    .map((e) => ({ e, words: norm([e.trigger, e.principle, ...(e.tags || []), String(e.execution || '').slice(0, 500)].join(' ')) }));
   return {
     data, expansion,
     principles: data.core.sections.filter((s) => !CONTRACT.has(s.id)).map((s) => ({ s, words: tokenize(s.title + ' ' + s.text.slice(0, 1500)) })),
@@ -82,7 +82,7 @@ export function createBrain(fetchJson) {
 
 const PROFILE = {
   think: { craft: [['psy', 'rel', 'emo'], 8], expansion: [['story_structure', 'relationship_dynamics', 'human_emotion'], 6], perCat: 2, principles: 3, v2: 3, scenarios: 3, banks: 0, doctrine: 2 },
-  create: { craft: [['prop', 'psy', 'emo', 'rel', 'dlg', 'dir'], 18], expansion: [['dialogue_subtext', 'relationship_dynamics', 'human_emotion', 'story_structure'], 12], perCat: 3, principles: 5, v2: 6, scenarios: 5, banks: 2, doctrine: 3 },
+  create: { craft: [['prop', 'psy', 'emo', 'rel', 'dlg', 'dir'], 18], expansion: [['dialogue_subtext', 'relationship_dynamics', 'human_emotion', 'story_structure', 'cinematography', 'environment_life', 'prop_story_mechanics', 'fx_direction', 'hud_direction'], 18], perCat: 3, principles: 5, v2: 6, scenarios: 5, banks: 2, doctrine: 3 },
   critique: { craft: [['dir', 'dlg', 'psy', 'emo'], 10], expansion: [['dialogue_subtext', 'story_structure'], 6], perCat: 3, principles: 4, v2: 3, scenarios: 0, banks: 0, doctrine: 1 },
   visual: { craft: [['cam', 'dir', 'fx'], 8], expansion: [['cinematography', 'environment_life', 'prop_story_mechanics', 'fx_direction', 'hud_direction'], 10], perCat: 2, principles: 1, v2: 2, scenarios: 0, banks: 3, doctrine: 1 },
   // สำรวจคลังแบบกว้าง: ใช้เมื่อ AI เสนอคำถามความรู้ที่ยังขาดเอง
@@ -92,12 +92,13 @@ const PROFILE = {
 function rank(list, qt, filter = () => true) {
   const pool = list.filter(filter);
   // คำที่พบน้อยในคลังบอกความตรงโจทย์ได้ดีกว่าคำทั่วไป (IDF)
-  const weight = new Map([...qt].map((w) => [w, Math.log(1 + pool.length / (1 + pool.reduce((a, x) => a + (x.words.has(w) ? 1 : 0), 0)))]));
+  const hasWord = (words, w) => typeof words === 'string' ? words.includes(w) : words.has(w);
+  const weight = new Map([...qt].map((w) => [w, Math.log(1 + pool.length / (1 + pool.reduce((a, x) => a + (hasWord(x.words, w) ? 1 : 0), 0)))]));
   return pool.map((x) => {
     let score = 0;
-    for (const w of qt) if (x.words.has(w)) score += weight.get(w) * (w.length >= 4 ? 2 : 1);
+    for (const w of qt) if (hasWord(x.words, w)) score += weight.get(w) * (w.length >= 4 ? 2 : 1);
     return { ...x, score };
-  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || Number(a.e?.priority ?? 99) - Number(b.e?.priority ?? 99));
 }
 
 function retrieve(ix, request, options) {

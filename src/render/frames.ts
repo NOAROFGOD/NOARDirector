@@ -1,6 +1,7 @@
 // แหล่งภาพ: ใช้เอนจิน public/engine ตัวเดียวกับพรีวิว วาดเฟรมที่เวลา t แบบกำหนดผลได้ (เฟรมเดิม = ภาพเดิมเสมอ จึงทำต่อจากจุดค้างได้)
 import type { Production } from '../../shared/director'
 import { toEngine } from '../engine/adapter'
+import { applyLook, lookFor, type LookId } from './looks'
 import { OUT } from './types'
 
 const CUT_W = 0.3
@@ -11,8 +12,8 @@ export class FrameSource {
   private win: any = null
   private g: CanvasRenderingContext2D
   private cuts: number[] = []
-  private ease: (k: number) => number = (k) => k
   warn = ''
+  private look: LookId = 'none'
 
   constructor() {
     this.canvas = document.createElement('canvas')
@@ -24,8 +25,6 @@ export class FrameSource {
   }
 
   async init(p: Production) {
-    // GSAP ใช้เฉพาะคำนวณ easing (ผลคงที่ต่อเฟรม จึงทำต่องานค้างได้) โหลดไม่ได้ใช้แบบเส้นตรง
-    try { this.ease = (await import('gsap')).gsap.parseEase('power1.inOut') } catch (e) { console.warn('gsap', e) }
     const f = document.createElement('iframe')
     f.src = '/engine/index.html'
     f.title = 'render-engine'
@@ -50,6 +49,7 @@ export class FrameSource {
       throw new Error(`ข้อมูลภาพไม่ผ่าน Renderer Validation: ${r.errors.slice(0, 8).join(' | ')}`)
     }
     this.win = win
+    this.look = lookFor(p.meta) // ล็อกตอนเริ่ม กันสไตล์เปลี่ยนกลางคลิป
     this.cuts = out.cuts
   }
 
@@ -59,9 +59,10 @@ export class FrameSource {
     const { g } = this
     this.win.OP.draw(t)
     g.drawImage(this.win.document.getElementById('cv'), 0, 0, OUT.width, OUT.height)
+    applyLook(g, this.look)
     const cut = this.cuts.find((c) => Math.abs(t - c) < CUT_W)
     if (cut !== undefined) {
-      const k = this.ease((t - cut + CUT_W) / (CUT_W * 2))
+      const k = (t - cut + CUT_W) / (CUT_W * 2)
       const x = OUT.width * 1.25 - k * OUT.width * 2.5
       g.fillStyle = '#2a1a12'
       g.beginPath()

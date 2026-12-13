@@ -2,7 +2,6 @@ import { authHeaders } from '../api'
 import { useEffect, useState } from 'react'
 import { Download, Pause, Play, Share2, Trash2, X, RotateCcw, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { Badge, Button, Progress } from './ui'
-import Waveform from './Waveform'
 import { renderService } from '../render/service'
 import { canShareFile, downloadBlob, shareBlob } from '../render/save'
 import type { JobMeta, Stats } from '../render/types'
@@ -75,7 +74,6 @@ export default function RenderJobCard({ job, stats, active, onChanged }: { job: 
                 : <>โหมดสำรอง: ภาพวาดตามนาฬิกาเสียงโดยตรง (ไม่ได้วัดจากไฟล์)</>}
             </div>
           )}
-          {blob && <Waveform blob={blob} />}
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" size="sm" icon={Download} disabled={!blob} onClick={() => blob && downloadBlob(blob, job.fileName)}>ดาวน์โหลด</Button>
             {blob && canShareFile(blob, job.fileName) && (

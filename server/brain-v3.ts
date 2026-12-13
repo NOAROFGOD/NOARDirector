@@ -282,12 +282,20 @@ export async function reviewScript(o: {
       let critique: any
       try {
         guide = await knowledge(env, request, req, 'critique', ASSISTANT_MODEL, 5000, report)
-        critique = await ask(
-          ASSISTANT_MODEL,
+        const critic = (model: string) => ask(
+          model,
           'คุณคือ NOAR Lead Story Critic ในการประชุมกับผู้เขียนบท ให้คะแนน 0-5 อย่างเข้มงวด ตรวจทุกเกณฑ์ 18 ด้าน สเกล 0=ไม่มีเลย 1=แย่มาก 2=อ่อน 3=ใช้ได้ 4=ดี 5=ยอดเยี่ยม แยกปัญหาที่แก้ได้จริง ห้ามชมเพื่อเอาใจ และห้ามสร้างข้อเท็จจริงใหม่ ตอบ JSON เท่านั้น',
           `${guide}\n\nรอบตรวจ: ${round}/${maxRounds}\nหัวข้อ: ${facts}\nบท:\n${lines(current)}\n\nเกณฑ์: ${CRITERIA.join(', ')}\nตอบ: {"scores":{},"issues":[{"n":1,"problem":"","fix":""}]} ปัญหาไม่เกิน 8 ข้อ ระบุเลขช็อต`,
           1300, 350,
         )
+        try {
+          critique = await critic(ASSISTANT_MODEL)
+        } catch (e) {
+          // ผู้ตรวจหลักค้าง: ลองผู้ตรวจสำรอง 1 ครั้ง (ยังอยู่ใต้ REVIEW_DEADLINE_MS)
+          if ((e as Error).message !== 'timeout') throw e
+          report.decisions.push(`critique_timeout_round_${round}_fallback_writer_model`)
+          critique = await critic(MODEL)
+        }
       } catch (e) {
         report.decisions.push(`critique_failed_round_${round}:${(e as Error).message}`)
         throw new Error(`Critique รอบ ${round} ไม่สำเร็จ จึงไม่อนุญาตให้ถือว่าบทผ่าน: ${(e as Error).message}`)

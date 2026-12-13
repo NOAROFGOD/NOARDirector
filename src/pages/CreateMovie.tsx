@@ -101,7 +101,7 @@ export default function CreateMovie() {
       const r = await generate(req, (p) => setProgress((o) => ({ ...o, ...p })))
       setDraft(toDraft(r.id, r.production))
       if (r.warnings.length) console.warn(r.warnings)
-      nav('/story')
+      nav('/studio')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'เกิดข้อผิดพลาด')
       setBusy(false)

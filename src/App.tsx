@@ -11,7 +11,6 @@ import Settings from './pages/Settings'
 import Account from './pages/Account'
 import SlipPay from './pages/SlipPay'
 import AdminSlips from './pages/AdminSlips'
-import CreativeTools from './pages/CreativeTools'
 
 export default function App() {
   const empty = !useDraft().draft.shots.length // ยังไม่มีบท ให้ไปสร้างก่อน
@@ -23,7 +22,6 @@ export default function App() {
         <Route path="story" element={empty ? <Navigate to="/create" replace /> : <StorySetup />} />
         <Route path="studio" element={empty ? <Navigate to="/create" replace /> : <MovieStudio />} />
         <Route path="render" element={<RenderCenter />} />
-        <Route path="creative-tools" element={<CreativeTools />} />
         <Route path="movies" element={<MyMovies />} />
         <Route path="settings" element={<Settings />} />
         <Route path="account" element={<Account />} />

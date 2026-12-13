@@ -2,9 +2,7 @@ import { call } from '../api'
 // ตัวจัดการงานเรนเดอร์ (singleton): งานเดินต่อแม้ผู้ใช้เปลี่ยนหน้า, หยุด/ทำต่อ/ยกเลิก, autosave, ทำต่อหลังรีเฟรช
 import { useSyncExternalStore } from 'react'
 import { Cancelled, Control, ResumeMismatch, AAC_PRIMING, detectSupport, ensureSpace, fileNameFor, frameCount, modeOf, runRealtime, runWebCodecs, type RenderInput, type Support } from './renderer'
-import { needsTranscode, transcodeToMp4 } from './ffmpegFallback'
 import { getStore, type RenderStore } from './store'
-import { verifyExport } from './verify'
 import { OUT, DEFAULT_FPS, fpsOf, videoBpsFor, type JobMeta, type Stats } from './types'
 
 export interface ServiceState { job: JobMeta | null; stats: Stats | null; paused: boolean; persistent: boolean }
@@ -134,27 +132,9 @@ class RenderService {
         }
       } else {
         blob = await runRealtime(job, input!, ctrl, hooks, sup.realtimeMime!, gesture)
-        if (await needsTranscode(blob)) {
-          const show = (f: number) => { job.phase = 'mux'; job.progress = 0.97 + 0.02 * f; this.update({ ...job }, { fps: 0, etaSec: null, phaseLabel: `แปลงเป็น MP4 ${Math.round(f * 100)}%` }) }
-          show(0)
-          try {
-            blob = await transcodeToMp4(blob, fpsOf(job), () => ctrl.cancelled, show)
-            job.size = blob.size
-            job.mime = blob.type
-            if (job.report) job.report.warnings = job.report.warnings.filter((w) => !w.startsWith('โหมดสำรองบันทึก'))
-            job.note = 'แปลงเป็น MP4 (H.264 + AAC) ด้วย FFmpeg.wasm'
-          } catch (e) {
-            // แปลงไม่ได้: เก็บไฟล์ต้นฉบับไว้เหมือนเดิม ไม่ทำให้งานล้ม
-            if (ctrl.cancelled) throw new Cancelled()
-            console.warn('ffmpeg fallback failed', e)
-            job.note = 'แปลงเป็น H.264 ไม่สำเร็จ ได้ไฟล์ต้นฉบับจากเบราว์เซอร์ ซึ่งบางแอปหรือ iPhone อาจเปิดไม่ได้'
-          }
-        }
       }
       job.fileName = job.fileName.replace(/\.[^.]+$/, '') + (blob.type.includes('mp4') ? '.mp4' : '.webm')
-      if (!blob.type.includes('mp4') && !job.note) job.note = [job.note, 'เครื่องนี้บันทึกเป็น WebM (ไม่รองรับ MP4 ในโหมดสำรอง) เล่นได้ในเบราว์เซอร์/VLC แต่ iPhone/แอปแต่งคลิปบางตัวอาจเปิดไม่ได้'].filter(Boolean).join(' · ')
-      const issues = await verifyExport(blob, job.totalFrames / fpsOf(job))
-      if (issues.length && job.report) job.report.warnings = [...job.report.warnings, ...issues]
+      if (!blob.type.includes('mp4')) job.note = [job.note, 'เครื่องนี้บันทึกเป็น WebM (ไม่รองรับ MP4 ในโหมดสำรอง) เล่นได้ในเบราว์เซอร์/VLC แต่ iPhone/แอปแต่งคลิปบางตัวอาจเปิดไม่ได้'].filter(Boolean).join(' · ')
       job.status = 'done'
       job.phase = 'done'
       job.progress = 1
