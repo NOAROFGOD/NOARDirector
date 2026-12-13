@@ -3,7 +3,7 @@
 // หลักการ: ก่อนเรียกโมเดลทุกครั้ง ประเมิน input แบบเผื่อสูง (1 ตัวอักษร ≈ 1.1 token) แล้วตั้ง max_tokens
 // ให้ "กรณีแย่ที่สุด" ยังไม่เกินงบที่เหลือ จึงรับประกันเพดานได้โดยไม่ต้องรู้ผลล่วงหน้า
 
-export const GLM_CAP = 600
+export const GLM_CAP = 1000
 export const DEEPSEEK_CAP = 3000 // รวมขั้นถามรายละเอียด
 export const MAX_NEURONS = GLM_CAP + DEEPSEEK_CAP // เพดานแข็งต่อ 1 เรื่อง (บท + ภาพ + ตรวจ/แก้) ทุกขั้นคำนวณ max_tokens จากงบที่เหลือผ่าน allot()
 export const STORY_BUDGET = MAX_NEURONS
