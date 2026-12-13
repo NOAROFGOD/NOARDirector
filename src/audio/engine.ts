@@ -47,7 +47,9 @@ export class AudioEngine {
       bus.voice.connect(bus.master)
       bus.music.connect(bus.duck).connect(bus.master)
       bus.sfx.connect(bus.master)
-      bus.master.connect(ctx.destination)
+      const lim = ctx.createDynamicsCompressor() // limiter กันเสียงแตก (PART 8)
+      lim.threshold.value = -3; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.2
+      bus.master.connect(lim).connect(ctx.destination)
       this.ctx = ctx
       this.bus = bus
       this.applyMix()

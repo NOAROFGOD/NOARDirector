@@ -36,7 +36,7 @@ export function PageHeader({
 }) {
   const c = align === 'center'
   return (
-    <header className={cn('pb-8 pt-10 sm:pb-10 sm:pt-14', c && 'text-center')}>
+    <header className={cn('pb-8 pt-10 sm:pb-10 sm:pt-14', c && 'hero-stage text-center')}>
       <h1 className={cn('font-display font-semibold text-ink-100 [text-wrap:balance]',
         size === 'lg' ? 'text-[34px] leading-[1.18] tracking-[-0.01em] sm:text-[44px] lg:text-hero' : 'text-[30px] leading-[1.2] tracking-[-0.01em] sm:text-[40px]')}>
         {title}

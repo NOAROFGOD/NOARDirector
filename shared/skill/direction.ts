@@ -2,7 +2,7 @@
 // ที่มา: references/动画语法/*.md (8 ไวยากรณ์ภาพ), references/镜头语言.md (ภาษากล้อง), scripts/storyboard_lint.py (กฎตรวจช็อต)
 // ทั้งหมดทำงานด้วยโค้ด 0 Neurons และไม่แตะบทพูด (say) เด็ดขาด
 import type { Plan, PlanShot } from '../director'
-type Change = { n: number; field: string; to: string; card?: string; rule?: string }
+type Change = { shot: number; rule: string; from: string; to: string }
 
 type Cam = PlanShot['cam']
 type Trans = NonNullable<PlanShot['trans']>

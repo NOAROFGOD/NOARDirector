@@ -29,7 +29,9 @@ export async function mixDown(tracks: Tracks, mix: Mix, seconds: number, sr: num
   bus.voice.connect(bus.master)
   bus.music.connect(bus.duck).connect(bus.master)
   bus.sfx.connect(bus.master)
-  bus.master.connect(ctx.destination)
+  const lim = ctx.createDynamicsCompressor() // limiter กันเสียงแตก (PART 8)
+  lim.threshold.value = -3; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.2
+  bus.master.connect(lim).connect(ctx.destination)
   bus.master.gain.value = mix.master
   bus.voice.gain.value = mix.voice
   bus.music.gain.value = mix.music

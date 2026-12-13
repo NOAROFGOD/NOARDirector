@@ -87,6 +87,7 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       {/* แถบนำทางหลัก: ดำโปร่งแสงเหมือน apple.com */}
+      <div aria-hidden className="scroll-progress" />
       <nav aria-label="เมนูหลัก" className="glass-dark sticky top-0 z-40 h-12">
         <div className="mx-auto flex h-full max-w-[1024px] items-center justify-between gap-2 px-5">
           <Link to="/" aria-label="NOAR tool หน้าแรก" className="flex h-full shrink-0 items-center pr-3"><Logo size={22} tone="dark" /></Link>

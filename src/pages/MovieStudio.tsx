@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Download, Film, SlidersHorizontal, Volume2, X } from 'lucide-react'
 import { Button, Container, EmptyState, Field, PageHeader, Panel, Tabs, cn } from '../components/ui'
 import MoviePreview from '../components/MoviePreview'
@@ -20,6 +20,7 @@ const viewLabel: Record<Shot['view'], string> = { wide: 'กว้าง', mid: 
 type Tab = 'shot' | 'audio' | 'export'
 
 export default function MovieStudio() {
+  const warnings: string[] = (useLocation().state as { warnings?: string[] } | null)?.warnings ?? []
   const nav = useNavigate()
   const { draft, updateShot } = useDraft()
   const [idx, setIdx] = useState(0)
@@ -52,6 +53,11 @@ export default function MovieStudio() {
 
   return (
     <Container wide className="pb-20">
+      {warnings.length > 0 && (
+        <div role="alert" className="mb-3 rounded-xl border border-amber-400/50 bg-amber-400/10 p-3 text-sm">
+          {warnings.map((w) => <div key={w}>⚠ {w}</div>)}
+        </div>
+      )}
       <PageHeader
         title="สตูดิโอ"
         subtitle={`${draft.title} · ${total} ช็อต · ประมาณ ${draft.duration} วินาที`}

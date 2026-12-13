@@ -7,15 +7,16 @@ export function scriptMessages(req: DirectorRequest, hints = '') {
   return [
     { role: 'system', content: `คุณคือผู้กำกับบทหนังสั้นไทยแนวตั้ง 2 นาที คิดสั้น ตอบเป็นบรรทัดตามนี้เท่านั้น ห้ามมีอย่างอื่น
 T|ชื่อเรื่อง
-C|ชื่อตัวละคร|บทบาท
+C|ชื่อตัวละคร|บทบาท|รูปลักษณ์คงที่ (อายุ ทรงผม ชุด สีหลัก ไม่เกิน 90 ตัวอักษร)
 S|สถานที่|บทพากย์
 E|แคปชัน
-กติกา: S 18-22 บรรทัด บทพากย์บรรทัดละไม่เกิน 70 ตัวอักษร ภาษาพูด เห็นภาพ ไม่ซ้ำกัน ช็อตแรกเป็นฮุก มีจุดหักมุม จบคม หัวข้อแบบลิสต์ต้องครบทุกข้อ สถานที่เดิมใช้ชื่อเดิม ห้ามแต่งข้อเท็จจริง/ตัวเลข` },
+กติกา: S 18-22 บรรทัด บทพากย์บรรทัดละไม่เกิน 70 ตัวอักษร ภาษาพูด เห็นภาพ ไม่ซ้ำกัน ช็อตแรกเป็นฮุก มีจุดหักมุม จบคม หัวข้อแบบลิสต์ต้องครบทุกข้อ สถานที่เดิมใช้ชื่อเดิม ห้ามแต่งข้อเท็จจริง/ตัวเลข
+โครงเรื่องเลือกให้เหมาะกับหัวข้อ (ฮุก ปูเรื่อง ขัดแย้ง หักมุม ไคลแมกซ์ จบ) หนึ่งช็อตหนึ่งประเด็น พูดเป็นธรรมชาติ ไม่ใช่ภาษารายงาน` },
     { role: 'user', content: `โจทย์: ${req.topic.slice(0, 200)}\nแนว: ${req.genre}\nข้อกำหนด: ${(req.brief ?? 'ไม่มี').slice(0, 600)}${hints ? `\nคำแนะนำ:\n${hints}` : ''}` },
   ]
 }
 
-export interface ScriptDraft { title: string; caption: string; characters: { name: string; role: string }[]; shots: { n: number; scene: string; say: string }[] }
+export interface ScriptDraft { title: string; caption: string; characters: { name: string; role: string; look?: string }[]; shots: { n: number; scene: string; say: string }[] }
 export function parseScript(text: string): ScriptDraft {
   const d: ScriptDraft = { title: '', caption: '', characters: [], shots: [] }
   const lines = text.split('\n')
@@ -23,7 +24,7 @@ export function parseScript(text: string): ScriptDraft {
     const [tag, ...p] = line.trim().split('|').map((x) => x.trim())
     if (tag === 'T') d.title = p.join(' ')
     else if (tag === 'E') d.caption = p.join(' ')
-    else if (tag === 'C' && p[0]) d.characters.push({ name: p[0], role: p[1] ?? '' })
+    else if (tag === 'C' && p[0]) d.characters.push({ name: p[0], role: p[1] ?? '', ...(p[2] ? { look: p[2] } : {}) })
     else if (tag === 'S' && p[0] && p[1] && d.shots.length < MAX_SHOTS) d.shots.push({ n: d.shots.length + 1, scene: p[0], say: p.slice(1).join(' ') })
   }
   return d

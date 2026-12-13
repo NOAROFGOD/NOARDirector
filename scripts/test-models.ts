@@ -42,7 +42,7 @@ ok(sMax >= 700, `GLM-5.3 ได้ max_tokens ${sMax} (input ประมาณ 
 const afterScript = GENERATE_BUDGET - 280
 const aMax = allot(ART_MODEL, GENERATE_BUDGET - afterScript, messagesChars(am), 4000, 600)
 ok(aMax >= 600, `DeepSeek ได้ max_tokens ${aMax} แม้ GLM ใช้เต็ม (input ประมาณ ${messagesChars(am)} ตัวอักษร)`)
-const qMax = allot(ART_MODEL, QUESTION_BUDGET, messagesChars(buildQuestionMessages(req)), QUESTION_MAX_TOKENS, 300)
+const qMax = allot(SCRIPT_MODEL, QUESTION_BUDGET, messagesChars(buildQuestionMessages(req)), QUESTION_MAX_TOKENS, 300)
 ok(qMax >= 300, `ขั้นถามได้ max_tokens ${qMax}`)
 
 const calls: any[] = []

@@ -20,10 +20,11 @@ window.VectorPlayer = {
       left: [1.18, 1.18, 1, 0], right: [1.18, 1.18, -1, 0], up: [1.18, 1.18, 0, 1], down: [1.18, 1.18, 0, -1],
       shake: [1.08, 1.08, 0, 0], tilt: [1.16, 1.2, 0, 0],
     }[shot.cam] || [1, 1.1, 0, 0];
-    const z = z0 + (z1 - z0) * k;
+    const e = k * k * (3 - 2 * k); // easeInOut
+    const z = z0 + (z1 - z0) * e;
     c.clearRect(0, 0, W, H);
     c.save();
-    c.translate(W / 2 + px * (k - 0.5) * W * 0.14, H / 2 + py * (k - 0.5) * H * 0.1);
+    c.translate(W / 2 + px * (e - 0.5) * W * 0.14, H / 2 + py * (e - 0.5) * H * 0.1);
     if (shot.cam === 'shake') c.translate(Math.sin(age * 45) * 12, Math.cos(age * 38) * 9);
     if (shot.cam === 'tilt') c.rotate((k - 0.5) * 0.06);
     c.scale(z, z); c.translate(-W / 2, -H / 2);
@@ -34,8 +35,12 @@ window.VectorPlayer = {
       const n = shot.actors.length, w = W * Math.min(0.42, 0.9 / n), h = w * img.height / img.width;
       const x = (W / n) * (i + 0.5) - w / 2;
       c.save();
-      c.globalAlpha = Math.min(1, age / 0.4);
-      c.drawImage(img, x, H * 0.78 - h + Math.sin(age * 2 + i) * 8, w, h);
+      const u = Math.max(0, Math.min(1, (age - i * 0.1) / 0.45));
+      const back = 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2; // easeOutBack
+      const breath = 1 + Math.sin(age * 2 + i * 1.7) * 0.012;
+      c.globalAlpha = Math.min(1, u * 2);
+      // ยืดหดจากเท้า เหมือนหายใจ
+      c.drawImage(img, x, H * 0.78 - h * breath + (1 - back) * 120, w, h * breath);
       c.restore();
     });
     c.restore();

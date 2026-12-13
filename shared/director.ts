@@ -7,7 +7,7 @@ import { creativeDirectionBlock } from './creative-intelligence'
 import { ENGINE_BGS, ENGINE_MODELS, PACK_PLACES, upgradeBg } from './engine-catalog'
 
 export const SCRIPT_MODEL = '@cf/zai-org/glm-5.3' // คิดบท (ต้องใช้ Workers Paid)
-export const ART_MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1017' // ทำภาพ วาด SVG และถามรายละเอียดบท (ต้องใช้ Workers Paid)
+export const ART_MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1017' // ทำภาพ วาด SVG (ต้องใช้ Workers Paid)
 export const ASSISTANT_MAX_TOKENS = 5000 // เพดาน (ตัวจริงถูกลดตามงบ Neurons ที่เหลือ ดู shared/budget.ts)
 export const SCHEMA_VERSION = 'noar.production/1'
 export const DURATION = 120 // ความยาวเรื่องโหมด AI CREATOR

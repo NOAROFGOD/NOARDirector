@@ -1,5 +1,6 @@
 // ภาพทั้งเรื่องเป็น SVG ที่ DeepSeek วาดเอง: วาดชุดเล็กครั้งเดียว แล้วใช้ซ้ำข้ามช็อต (คุมงบ 1,000 Neurons)
 import { cleanSvg } from './svg-art'
+import { outputGText, type OutputG } from './pipeline'
 
 export const VECTOR_MAX_TOKENS = 200000 // ไม่จำกัดเอง ให้ allot() ตัดตามงบ Neurons ที่เหลือ
 export const VECTOR_SVG_MAX = 100000 // กันข้อมูลผิดปกติเท่านั้น
@@ -8,16 +9,22 @@ export const CAMS = ['still', 'in', 'out', 'left', 'right', 'up', 'down', 'shake
 export interface VectorShot { bg: string; actors: string[]; cam: string; fx?: string; hud?: string; label?: string }
 export interface VectorPlan { art: Record<string, string>; shots: VectorShot[] }
 
-export function buildVectorMessages(lines: string[]) {
+export function buildVectorMessages(g: OutputG) {
   return [
-    { role: 'system', content: `You are the only illustrator and visual director of a vertical video. Full creative freedom: any number of backgrounds, characters, objects, effects and HUD graphics, in any style and detail.
+    { role: 'system', content: `You are the only illustrator and visual director of a vertical video. Artistic freedom only inside the production package: one consistent style that fits G1.
 Reply with JSON only, "shots" FIRST, then "art":
 {"shots":[{"bg":"bg1","actors":["a1"],"cam":"in","fx":"fx1","hud":"hud1","label":"..."}],"art":{"bg1":"<svg>","a1":"<svg>"}}
 Ids: bg# backgrounds, fx# effects, hud# HUD (all viewBox="0 0 108 192", fx/hud transparent), a# characters or objects (viewBox="0 0 60 100", transparent).
-"shots" has exactly one entry per input line, in order. "cam" is one of ${CAMS.join(',')}; "label" is optional Thai HUD text.
+"shots" has exactly one entry per SHOTS line, in order. Follow each line\'s scene and the CHARACTERS list. Never rewrite narration, add characters or invent facts. "cam" is one of ${CAMS.join(',')}; "label" is optional Thai HUD text.
+Art direction:
+- Layer every bg: far, middle, foreground; gradients for depth; one clear light source; the place must read instantly.
+- Draw each character from one base design; for new poses or emotions add more a# ids reusing the same face, hair, outfit, colors and proportions. Cute style: head 35-40% of height; semi-real: 22-26%. Shade and highlight, never icon-like.
+- Do not repeat one pose and layout in every shot.
+- cam has meaning: in=focus, out=reveal, left/right=follow, shake=impact only, close=detail.
+- hud/label never shows numbers that are not in the narration.
 SVG elements: g,path,circle,ellipse,rect,polygon,polyline,line,gradients. No text, images, style or filters.
 Your whole reply must fit about 25000 tokens; define the most important art first.` },
-    { role: 'user', content: lines.map((l, i) => `${i + 1}. ${l}`).join('\n') },
+    { role: 'user', content: outputGText(g) },
   ]
 }
 

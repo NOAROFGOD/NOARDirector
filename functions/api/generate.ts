@@ -3,6 +3,7 @@ import {
   mergeStagedPlan, parseRequest, splitScript,
 } from '../../shared/director'
 import { VECTOR_MAX_TOKENS, buildVectorMessages, parseVectorPlan } from '../../shared/vector-scenes'
+import { buildOutputG, validateOutputG, checkVector, fallbackVector } from '../../shared/pipeline'
 import { parseArt, parseScript, scriptMessages } from '../../shared/directors'
 import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, allot, capAi, messagesChars, GLM_CAP } from '../../shared/budget'
 import { consume, readBoost, today } from '../../server/auth'
@@ -12,8 +13,8 @@ import { logAi } from '../../server/usage'
 // POST /api/generate — GLM-5.3 คิดบท → DeepSeek ทำภาพ (+วาด SVG) → ประกอบเรื่อง
 //   USER SCRIPT: บทเป็นของผู้ใช้ จึงเรียกแค่ DeepSeek
 const ART_RESERVE = 280 // Neurons ที่กันไว้ให้ขั้นภาพ ก่อนให้ GLM-5.3 เขียนบท
-const SCRIPT_MAX_TOKENS = 2400 // รวม token ที่ GLM-5.3 ใช้คิด
-const MIN_SCRIPT_SHOTS = 14
+const SCRIPT_MAX_TOKENS = 1600 // รวม token ที่ GLM-5.3 ใช้คิด
+const MIN_SCRIPT_SHOTS = 8 // บทที่สั้นกว่าเป้ายังสร้างต่อได้ พร้อมคำเตือน
 
 export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db) => {
   const req = parseRequest(await readJson(request, 16_000))
@@ -53,24 +54,39 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
     try {
       // ── 1) GLM-5.3 คิดบท (บทของผู้ใช้: ล็อกตามต้นฉบับ ไม่เรียก) ──
       let title = req.topic, caption = ''
-      let characters: { name: string; role: string }[] = []
-      let script: { n: number; scene: string; say: string }[]
+      let characters: { name: string; role: string; look?: string }[] = []
+      let script: { n: number; scene: string; say: string; who?: string }[]
       if (userMode) {
-        script = segs.map((s) => ({ n: s.n, scene: s.sceneHint ?? '', say: s.say }))
+        script = segs.map((s) => ({ n: s.n, scene: s.sceneHint ?? '', say: s.say, who: s.who }))
         characters = [...new Set(segs.map((s) => s.who).filter((x): x is string => !!x))].map((name) => ({ name, role: '' }))
       } else {
         send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'GLM-5.3 กำลังคิดบท' })
         const text = await ask(SCRIPT_MODEL, scriptMessages(req, ''), SCRIPT_MAX_TOKENS, 700, Math.min(GLM_CAP, budget.left - ART_RESERVE), 0.8, /^S\|/gm, (shots) => send({ shots }))
         const draft = parseScript(text)
         if (draft.shots.length < MIN_SCRIPT_SHOTS) throw new DirectorError('invalid_plan', `GLM-5.3 เขียนได้ ${draft.shots.length} ช็อต (ต้องอย่างน้อย ${MIN_SCRIPT_SHOTS}) อาจเพราะงบหมดกลางบท`)
+        if (draft.shots.length < 14) warnings.push(`บทได้ ${draft.shots.length} ช็อต สั้นกว่าปกติ`)
         script = draft.shots; characters = draft.characters; title = draft.title || req.topic; caption = draft.caption
         send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'เขียนบทเสร็จ', neurons: budget.spent, budget: budget.total })
       }
 
+      const outputG = buildOutputG({ title, genre: req.genre }, characters, script)
+      const check = validateOutputG(outputG, script)
+      if (check.status === 'BLOCKED') throw new DirectorError('invalid_plan', `OUTPUT G ไม่ผ่าน: ${check.errors.join(', ')}`)
+      warnings.push(...check.warnings)
+
       // ── 2) DeepSeek ทำภาพและวาด SVG ──
       send({ stage: 'visual', model: ART_MODEL, detail: 'DeepSeek กำลังจัดภาพและวาดของประกอบ', visuals: 0 })
-      const artText = await ask(ART_MODEL, buildVectorMessages(script.map((x) => x.say)), VECTOR_MAX_TOKENS, 1500, budget.left, 0.4, /"bg":/g, (visuals) => send({ visuals }))
-      const vector = parseVectorPlan(artText, script.length)
+      let vector: ReturnType<typeof parseVectorPlan>
+      try {
+        const artText = await ask(ART_MODEL, buildVectorMessages(outputG), VECTOR_MAX_TOKENS, 1500, budget.left, 0.4, /"bg":/g, (visuals) => send({ visuals }))
+        const checked = checkVector(parseVectorPlan(artText, script.length), script.map((x) => x.say))
+        vector = checked.vector
+        warnings.push(...checked.warnings)
+      } catch (e) {
+        console.error('art', e)
+        vector = fallbackVector(script.length)
+        warnings.push('สร้างภาพไม่สำเร็จ ใช้พื้นหลังสำรองทุกช็อต บทยังอยู่ครบ')
+      }
       // ภาพมาจาก SVG ของ DeepSeek ส่วนแผนช็อตเดิมให้โค้ดเติมค่าเริ่มต้น
       const directed: ReturnType<typeof parseArt> = { ...parseArt(''), shots: new Map(), art: {}, cast: [] }
 
