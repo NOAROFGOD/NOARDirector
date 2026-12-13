@@ -1,32 +1,34 @@
 // ภาพทั้งเรื่องเป็น SVG ที่ DeepSeek วาดเอง: วาดชุดเล็กครั้งเดียว แล้วใช้ซ้ำข้ามช็อต (คุมงบ 1,000 Neurons)
 import { cleanSvg } from './svg-art'
 
-export const MAX_BG = 5
-export const MAX_ACTOR = 3
-export const VECTOR_MAX_TOKENS = 5000 // ≈ 545 Neurons ฝั่ง output
-export const VECTOR_SVG_MAX = 2400
+export const VECTOR_MAX_TOKENS = 200000 // ไม่จำกัดเอง ให้ allot() ตัดตามงบ Neurons ที่เหลือ
+export const VECTOR_SVG_MAX = 100000 // กันข้อมูลผิดปกติเท่านั้น
 
-export interface VectorShot { bg: string; actors: string[] }
+export const CAMS = ['still', 'in', 'out', 'left', 'right', 'up', 'down', 'shake', 'tilt', 'close'] as const
+export interface VectorShot { bg: string; actors: string[]; cam: string; fx?: string; hud?: string; label?: string }
 export interface VectorPlan { art: Record<string, string>; shots: VectorShot[] }
 
 export function buildVectorMessages(lines: string[]) {
   return [
-    { role: 'system', content: `You are the only illustrator of a vertical video. Reply with JSON only:
-{"art":{"bg1":"<svg>","a1":"<svg>"},"shots":[{"bg":"bg1","actors":["a1"]}]}
-Rules: up to ${MAX_BG} backgrounds (viewBox="0 0 108 192") and ${MAX_ACTOR} characters or key objects (viewBox="0 0 60 100", transparent).
-Flat vector, one consistent palette, each SVG under 1200 characters. Allowed: g,path,circle,ellipse,rect,polygon,polyline,line,gradients. No text, images, style, filters.
-"shots" has exactly one entry per input line, in order, at most 2 actors each.` },
+    { role: 'system', content: `You are the only illustrator and visual director of a vertical video. Full creative freedom: any number of backgrounds, characters, objects, effects and HUD graphics, in any style and detail.
+Reply with JSON only, "shots" FIRST, then "art":
+{"shots":[{"bg":"bg1","actors":["a1"],"cam":"in","fx":"fx1","hud":"hud1","label":"..."}],"art":{"bg1":"<svg>","a1":"<svg>"}}
+Ids: bg# backgrounds, fx# effects, hud# HUD (all viewBox="0 0 108 192", fx/hud transparent), a# characters or objects (viewBox="0 0 60 100", transparent).
+"shots" has exactly one entry per input line, in order. "cam" is one of ${CAMS.join(',')}; "label" is optional Thai HUD text.
+SVG elements: g,path,circle,ellipse,rect,polygon,polyline,line,gradients. No text, images, style or filters.
+Your whole reply must fit about 25000 tokens; define the most important art first.` },
     { role: 'user', content: lines.map((l, i) => `${i + 1}. ${l}`).join('\n') },
   ]
 }
 
 /** ตรวจคำตอบ: SVG ที่ไม่ผ่านถูกทิ้ง ช็อตที่อ้างของหายจะใช้พื้นหลังก่อนหน้า */
 export function parseVectorPlan(text: string, count: number): VectorPlan {
-  const raw = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
+  // อ่านทีละชิ้น: ถ้าคำตอบถูกตัดเพราะงบหมด ชิ้นที่ครบแล้วยังใช้ได้
+  const str = (x: string) => { try { return JSON.parse(x) } catch { return null } }
+  const raw = { shots: [...text.matchAll(/\{[^{}<]*"bg"\s*:\s*"bg\d+"[^{}<]*\}/g)].map((m) => str(m[0])) }
   const art: Record<string, string> = {}
-  for (const [id, svg] of Object.entries(raw.art ?? {})) {
-    if (!/^(bg|a)\d$/.test(id)) continue
-    const clean = cleanSvg(svg, VECTOR_SVG_MAX)
+  for (const [, id, body] of text.matchAll(/"((?:bg|a|fx|hud)\d+)"\s*:\s*("<svg(?:[^"\\]|\\.)*")/g)) {
+    const clean = cleanSvg(str(body), VECTOR_SVG_MAX)
     if (clean) art[id] = clean
   }
   let last = Object.keys(art).find((k) => k.startsWith('bg'))
@@ -34,8 +36,14 @@ export function parseVectorPlan(text: string, count: number): VectorPlan {
   const shots = Array.from({ length: count }, (_, i) => {
     const s = raw.shots?.[i] ?? {}
     if (typeof s.bg === 'string' && s.bg.startsWith('bg') && art[s.bg]) last = s.bg
-    const actors = (Array.isArray(s.actors) ? s.actors : []).filter((a: string) => a?.startsWith?.('a') && art[a]).slice(0, 2)
-    return { bg: last!, actors }
+    const actors: string[] = (Array.isArray(s.actors) ? s.actors : []).filter((a: string) => a?.startsWith?.('a') && art[a])
+    const pick = (id: unknown, kind: string) => (typeof id === 'string' && id.startsWith(kind) && art[id] ? id : undefined)
+    return {
+      bg: last!, actors,
+      cam: CAMS.includes(s.cam) ? s.cam : 'in',
+      fx: pick(s.fx, 'fx'), hud: pick(s.hud, 'hud'),
+      label: typeof s.label === 'string' ? s.label.trim() : undefined,
+    }
   })
   return { art, shots }
 }

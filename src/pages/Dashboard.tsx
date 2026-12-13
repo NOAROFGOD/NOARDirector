@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { daysLeft, thaiDate } from '../components/dates'
 import { NOTICE_ICON, RANK, useSession, type Usage } from '../components/LoginGate'
 import MyCloudClips from '../components/MyCloudClips'
-import { Carousel } from '../components/Covers'
+import BannerCarousel from '../components/BannerCarousel'
 import { Button, Container, Group, Panel, Progress, Row, Section, TextLink } from '../components/ui'
 import { useNavigate } from 'react-router-dom'
 
@@ -37,13 +37,13 @@ export default function Dashboard() {
       <section className="bg-white pb-6 pt-12 text-center sm:pt-20">
         <Container>
           <h1 className="text-[36px] font-semibold leading-[1.18] tracking-[-0.01em] [text-wrap:balance] sm:text-[52px] lg:text-hero">สวัสดี, {me.name}</h1>
-          <p className="mt-3 text-[19px] text-ink-400 sm:text-lead">ผลงานล่าสุดของคุณ พร้อมทำต่อได้ทุกเมื่อ</p>
+          <p className="mt-3 text-[19px] text-ink-400 sm:text-lead">พร้อมสร้างผลงานใหม่ได้ทุกเมื่อ</p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
             <Button variant="primary" onClick={() => nav('/create')}>สร้างหนังใหม่</Button>
             <TextLink to="/movies">ดูหนังทั้งหมด</TextLink>
           </div>
         </Container>
-        <div className="mt-10 sm:mt-14"><Carousel /></div>
+        <div className="mt-10 sm:mt-14"><BannerCarousel /></div>
       </section>
 
       <Section tone="gray">

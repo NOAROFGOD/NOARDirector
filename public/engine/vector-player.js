@@ -13,43 +13,47 @@ window.VectorPlayer = {
   },
   // age = วินาทีตั้งแต่เริ่มช็อต, dur = ความยาวช็อต
   draw(c, images, shot, age, dur, W = 1080, H = 1920) {
-    const k = Math.min(1, age / dur), z = 1 + 0.08 * k;
+    const k = Math.min(1, age / dur);
+    // มุมกล้อง: [ซูมเริ่ม, ซูมจบ, เลื่อนX, เลื่อนY]
+    const [z0, z1, px, py] = {
+      still: [1, 1, 0, 0], in: [1, 1.18, 0, 0], out: [1.18, 1, 0, 0], close: [1.35, 1.42, 0, 0],
+      left: [1.18, 1.18, 1, 0], right: [1.18, 1.18, -1, 0], up: [1.18, 1.18, 0, 1], down: [1.18, 1.18, 0, -1],
+      shake: [1.08, 1.08, 0, 0], tilt: [1.16, 1.2, 0, 0],
+    }[shot.cam] || [1, 1.1, 0, 0];
+    const z = z0 + (z1 - z0) * k;
     c.clearRect(0, 0, W, H);
-    const bg = images[shot.bg];
-    if (bg) c.drawImage(bg, (W - W * z) / 2, (H - H * z) / 2, W * z, H * z);
+    c.save();
+    c.translate(W / 2 + px * (k - 0.5) * W * 0.14, H / 2 + py * (k - 0.5) * H * 0.1);
+    if (shot.cam === 'shake') c.translate(Math.sin(age * 45) * 12, Math.cos(age * 38) * 9);
+    if (shot.cam === 'tilt') c.rotate((k - 0.5) * 0.06);
+    c.scale(z, z); c.translate(-W / 2, -H / 2);
+    if (images[shot.bg]) c.drawImage(images[shot.bg], 0, 0, W, H);
     shot.actors.forEach((id, i) => {
       const img = images[id];
       if (!img) return;
-      const w = W * 0.42, h = w * img.height / img.width;
-      const x = shot.actors.length === 1 ? (W - w) / 2 : W * (0.06 + 0.46 * i);
+      const n = shot.actors.length, w = W * Math.min(0.42, 0.9 / n), h = w * img.height / img.width;
+      const x = (W / n) * (i + 0.5) - w / 2;
       c.save();
       c.globalAlpha = Math.min(1, age / 0.4);
       c.drawImage(img, x, H * 0.78 - h + Math.sin(age * 2 + i) * 8, w, h);
       c.restore();
     });
+    c.restore();
+    // เอฟเฟกต์: ไหลลงวนต่อเนื่อง
+    const fx = images[shot.fx];
+    if (fx) { const y = (age * 160) % H; c.drawImage(fx, 0, y, W, H); c.drawImage(fx, 0, y - H, W, H); }
+    // HUD: เด้งเข้าตอนต้นช็อต
+    const pop = Math.min(1, age / 0.25);
+    c.save();
+    c.globalAlpha = pop;
+    if (images[shot.hud]) c.drawImage(images[shot.hud], 0, (1 - pop) * -60, W, H);
+    if (shot.label) {
+      c.font = '800 54px Kanit, Prompt, sans-serif';
+      const w = c.measureText(shot.label).width + 64;
+      c.fillStyle = 'rgba(10,16,32,.78)'; c.fillRect((W - w) / 2, 180 - (1 - pop) * 40, w, 92);
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(shot.label, W / 2, 228 - (1 - pop) * 40);
+    }
+    c.restore();
   },
 };
-
-// ต่อเข้ากับ window.OP: ถ้าเรื่องมีภาพเวกเตอร์ ให้วาดแทนภาพจากคลัง (ยังใช้คำบรรยายและแบรนด์เดิม)
-(() => {
-  const load = window.OP.load, draw = window.OP.draw;
-  let vector = null, images = {};
-  window.OP.load = async (story, timeline) => {
-    vector = null;
-    const r = await load(story, timeline);
-    if (!r.errors.length && story.vector) {
-      images = await VectorPlayer.load(story.vector.art);
-      vector = story.vector;
-    }
-    return r;
-  };
-  window.OP.draw = (t) => {
-    if (!vector) return draw(t);
-    t = clamp(t, 0, DUR - 0.001);
-    let i = 0; while (i + 1 < SHOTS.length && t >= SHOTS[i + 1].start) i++;
-    const s = SHOTS[i], c = document.getElementById('cv').getContext('2d');
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
-    VectorPlayer.draw(c, images, vector.shots[Math.min(i, vector.shots.length - 1)], t - s.start, s.end - s.start);
-    captions(c, t); brand(c);
-  };
-})();

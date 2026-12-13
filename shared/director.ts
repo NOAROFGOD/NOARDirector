@@ -1,4 +1,4 @@
-import { listMinShots, promisedCount } from './brain-v3/quality'
+import { listMinShots, promisedCount } from './quality'
 // ตรรกะของ AI Director: prompt, schema, ตรวจสอบ/ซ่อมผลจาก AI และสร้าง Production JSON
 // ใช้ร่วมกันทั้ง Backend (functions/) และหน้าเว็บ (src/)
 import { characters as library, scenes } from '../src/data/mock'

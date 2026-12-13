@@ -21,7 +21,9 @@ export const onRequestPut = guard(async ({ params, request }, db) => {
   // ค่าใช้จ่าย AI ของเรื่องมาจากเซิร์ฟเวอร์เท่านั้น (ไม่เชื่อค่าจาก client) — คงของเดิมไว้
   const old = await db.prepare('SELECT data FROM projects WHERE id=?').bind(id).first<{ data: string }>()
   try {
-    const neurons = old && JSON.parse(old.data)?.meta?.neurons
+    const prev = old && JSON.parse(old.data)
+    if (prev?.vector) production.vector = prev.vector
+    const neurons = prev?.meta?.neurons
     if (neurons) production.meta.neurons = neurons
   } catch { /* ข้อมูลเก่าอ่านไม่ได้ ข้ามไป */ }
   await saveProject(db, id, production)

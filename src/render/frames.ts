@@ -41,8 +41,7 @@ export class FrameSource {
     const win = f.contentWindow as any
     if (!win?.ready) throw new Error('ไม่พบเอนจินที่ /engine')
     await win.ready
-    const catalog = win.CATALOG.data()
-    const out = toEngine(p, catalog)
+    const out = toEngine(p)
     const r = await win.OP.load(out.story, out.timing)
     if (r.errors.length) {
       console.error('NOAR renderer validation failed', r.errors)

@@ -149,7 +149,7 @@ export function draftToPlan(d: Draft): Plan {
 /** Production ของสิ่งที่กำลังแก้อยู่ ใช้เล่นพรีวิว (คำนวณในเครื่อง ไม่เรียก AI) */
 export function previewProduction(d: Draft) {
   const meta = { topic: d.topic, genre: d.genre, voice: d.voice, music: d.music, brand: d.brand }
-  return buildProduction(draftToPlan(d), d.production?.meta ?? meta, 1).production
+  return { ...buildProduction(draftToPlan(d), d.production?.meta ?? meta, 1).production, vector: d.production?.vector }
 }
 
 export function saveDraft(d: Draft) {

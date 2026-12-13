@@ -99,17 +99,10 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
         const win = frameRef.current!.contentWindow as any
         if (!win?.ready) throw new Error('ไม่พบเอนจินที่ /engine')
         await win.ready
-        const catalog = win.CATALOG.data()
-        let out = toEngine(production, catalog)
-        let r = await win.OP.load(out.story, out.timing)
-        let warn = ''
-        if (r.errors.length) {
-          console.warn(r.errors)
-          out = toEngine(production, catalog, true)
-          r = await win.OP.load(out.story, out.timing)
-          warn = 'ข้อมูลบางส่วนใช้ไม่ได้ แสดงแบบฉากและคำบรรยายเท่านั้น'
-          if (r.errors.length) throw new Error(r.errors[0])
-        }
+        const out = toEngine(production)
+        const r = await win.OP.load(out.story, out.timing)
+        const warn = production.vector ? '' : 'โปรเจกต์นี้ยังไม่มีภาพจาก AI แสดงเฉพาะคำบรรยาย'
+        if (r.errors.length) throw new Error(r.errors[0])
         if (!alive) return
         s.current.cuts = out.cuts
         s.current.ready = true

@@ -1,24 +1,18 @@
 import {
   ART_MODEL, SCRIPT_MODEL, DirectorError, PEOPLE, assertNarrationIntact, assertScriptIntact, buildProduction, mergeScriptPlan,
-  mergeStagedPlan, parseRequest, reviewPlan, splitScript, validateRendererCompatibility, type Plan,
+  mergeStagedPlan, parseRequest, splitScript,
 } from '../../shared/director'
 import { VECTOR_MAX_TOKENS, buildVectorMessages, parseVectorPlan } from '../../shared/vector-scenes'
-import { artMessages, parseArt, parseScript, scriptMessages } from '../../shared/directors'
+import { parseArt, parseScript, scriptMessages } from '../../shared/directors'
 import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, allot, capAi, messagesChars, GLM_CAP } from '../../shared/budget'
 import { consume, readBoost, today } from '../../server/auth'
 import { HttpError, guard, readJson, saveProject } from '../../server/lib'
 import { logAi } from '../../server/usage'
-import { pickGrammar, skillLint, skillRepair } from '../../shared/skill/direction'
-import { brainSweep, getBrain, newReport, saveReport } from '../../server/brain-v3'
-import { applyCraft, capFx, polishPlan, repairPlan, shotHints } from '../../shared/brain-v3/direct'
-import { resolveLayout, checkLayout } from '../../shared/brain-v3/layout'
-import { loadAutonomyContext, persistAutonomyOutcome } from '../../server/autonomy'
 
-// POST /api/generate — GLM-5.3 คิดบท → DeepSeek ทำภาพ (+วาด SVG) → ด่านตรวจ/ซ่อมด้วยโค้ด (0 Neurons)
+// POST /api/generate — GLM-5.3 คิดบท → DeepSeek ทำภาพ (+วาด SVG) → ประกอบเรื่อง
 //   USER SCRIPT: บทเป็นของผู้ใช้ จึงเรียกแค่ DeepSeek
 const ART_RESERVE = 280 // Neurons ที่กันไว้ให้ขั้นภาพ ก่อนให้ GLM-5.3 เขียนบท
 const SCRIPT_MAX_TOKENS = 1600 // รวม token ที่ GLM-5.3 ใช้คิด
-const ART_MAX_TOKENS = 4000
 const MIN_SCRIPT_SHOTS = 14
 
 export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db) => {
@@ -28,24 +22,6 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
   const segs = userMode ? splitScript(req.script!) : []
   const budget = new Budget((await readBoost(db, user!)) ? BOOST_STORY_BUDGET : GENERATE_BUDGET)
   const capped = capAi(env.AI, budget.total) // เพดานแข็ง: ทุกการเรียกโมเดลของเรื่องนี้ผ่านตัวนี้
-  const report = newReport()
-
-  let memory = ''
-  try { memory = await loadAutonomyContext(db, user!.id, req) }
-  catch (e) { console.warn('NOAR autonomy memory unavailable', e) }
-  let hints = ''
-  let cards: Awaited<ReturnType<ReturnType<typeof getBrain>['cards']>>
-  try {
-    // ความรู้จาก Brain ส่งให้ GLM-5.3 แค่นิดเดียวเพราะ input แพง ส่วนใหญ่ใช้ผ่านการ์ดในด่านโค้ด
-    hints = (await brainSweep({ env, request, req, report, maxChars: 400 }) || '').slice(0, 400)
-    if (memory) hints += `\n${memory.slice(0, 200)}`
-    cards = await getBrain(env, request).cards()
-  } catch (e) {
-    console.error('NOAR Brain retrieval failed', e)
-    throw new HttpError(503, 'brain_unavailable', 'โหลด NOAR Brain ไม่สำเร็จ ตรวจว่ามีไฟล์ public/brain/base.json และ deploy แล้ว')
-  }
-  const grammar = pickGrammar(`${req.topic} ${req.brief ?? ''} ${(req.script ?? '').slice(0, 1500)}`, req.genre)
-  report.decisions.push(`skill_grammar:${grammar.id}`)
 
   const refund = await consume(db, user!, request, 'ai')
   await db.prepare('INSERT INTO usage (day,count) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET count=count+1').bind(today()).run()
@@ -84,11 +60,10 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         characters = [...new Set(segs.map((s) => s.who).filter((x): x is string => !!x))].map((name) => ({ name, role: '' }))
       } else {
         send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'GLM-5.3 กำลังคิดบท' })
-        const text = await ask(SCRIPT_MODEL, scriptMessages(req, hints), SCRIPT_MAX_TOKENS, 700, Math.min(GLM_CAP, budget.left - ART_RESERVE), 0.8, /^S\|/gm, (shots) => send({ shots }))
+        const text = await ask(SCRIPT_MODEL, scriptMessages(req, ''), SCRIPT_MAX_TOKENS, 700, Math.min(GLM_CAP, budget.left - ART_RESERVE), 0.8, /^S\|/gm, (shots) => send({ shots }))
         const draft = parseScript(text)
         if (draft.shots.length < MIN_SCRIPT_SHOTS) throw new DirectorError('invalid_plan', `GLM-5.3 เขียนได้ ${draft.shots.length} ช็อต (ต้องอย่างน้อย ${MIN_SCRIPT_SHOTS}) อาจเพราะงบหมดกลางบท`)
         script = draft.shots; characters = draft.characters; title = draft.title || req.topic; caption = draft.caption
-        report.stages.push({ stage: 'script', model: SCRIPT_MODEL, valid: true })
         send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'เขียนบทเสร็จ', neurons: budget.spent, budget: budget.total })
       }
 
@@ -98,8 +73,6 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       const vector = parseVectorPlan(artText, script.length)
       // ภาพมาจาก SVG ของ DeepSeek ส่วนแผนช็อตเดิมให้โค้ดเติมค่าเริ่มต้น
       const directed: ReturnType<typeof parseArt> = { ...parseArt(''), shots: new Map(), art: {}, cast: [] }
-      report.stages.push({ stage: 'visual', model: ART_MODEL, valid: true })
-      report.decisions.push(`vector_art:${Object.keys(vector.art).length}`)
 
       const cast = directed.cast.filter((c, i, a) => a.findIndex((x) => x.model === c.model) === i)
       let raw: unknown
@@ -118,32 +91,11 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         raw = { ...merged.raw, art: directed.art }
       }
 
-      // ── 3) ด่านโค้ด 0 Neurons: การ์ดความรู้ กล้อง/แสง/HUD ซ่อมข้อผิดพลาด กฎ skill และเลย์เอาต์ ──
-      send({ stage: 'review', model: 'NOAR Quality Gate', detail: 'ตรวจและซ่อมภาพด้วยโค้ด', neurons: budget.spent, budget: budget.total })
-      const built = buildProduction(raw, req, userMode ? 1 : MIN_SCRIPT_SHOTS, undefined, !userMode, (p: Plan) => {
-        const applied = applyCraft(p, shotHints(p.shots, cards))
-        const polished = polishPlan(applied.plan)
-        const repaired = repairPlan(polished.plan)
-        const before = skillLint(repaired.plan, grammar)
-        const skilled = skillRepair(repaired.plan, grammar)
-        report.decisions.push(`skill_rules:${grammar.id}:issues_${before.issues.length}_to_${skillLint(skilled.plan, grammar).issues.length}`)
-        const laid = resolveLayout(skilled.plan, userMode)
-        report.applied.push(...applied.changes, ...polished.changes, ...repaired.changes, ...skilled.changes, ...laid.changes.map((c) => ({ ...c, rule: `layout: ${c.rule}` })))
-        return capFx(laid.plan)
-      })
-      const production = built.production
+      const production = buildProduction(raw, req, userMode ? 1 : MIN_SCRIPT_SHOTS, undefined, !userMode).production
       production.vector = vector
-      warnings.push(...built.warnings)
       if (userMode) assertScriptIntact(req.script!, production)
       else assertNarrationIntact(production.plan, production)
-      const finalReview = reviewPlan(production.plan)
-      const rendererCheck = validateRendererCompatibility(production.plan)
-      report.stages.push({ stage: 'renderer_reality_check', valid: rendererCheck.errors.length === 0, issues: rendererCheck.errors, notes: rendererCheck.notes })
-      const lay = checkLayout(production.plan)
-      warnings.push(...finalReview.notes, ...rendererCheck.notes, ...lay.notes)
       production.meta.neurons = budget.summary()
-      const issues = [...finalReview.visual, ...rendererCheck.errors]
-      production.meta.quality = { reviewed: !issues.length, issues, notes: ['ตรวจด้วยโค้ดเท่านั้น ไม่มี AI ตรวจบท', ...finalReview.notes, ...rendererCheck.notes] }
 
       const id = crypto.randomUUID()
       let saved = true
@@ -155,9 +107,6 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         saved = false
         warnings.push('บันทึกโปรเจกต์ไม่สำเร็จ ให้กดบันทึกอีกครั้งที่หน้า Story Setup')
       }
-      await saveReport(db, id, req.topic, report)
-      try { await persistAutonomyOutcome(db, user!.id, production, { score: report.final?.total, issues, notes: production.meta.quality.notes }) }
-      catch (e) { console.warn('NOAR self-learning persistence failed; production remains saved', e) }
       await logAi(db, { user: user!.id, kind: 'story', project: id, source: req.source ?? 'ai', neurons: budget.spent, steps: budget.steps, day: today() })
       send({ done: { id, saved, production, warnings } })
     } catch (e) {
