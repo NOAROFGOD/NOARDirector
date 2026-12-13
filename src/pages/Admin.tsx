@@ -27,7 +27,6 @@ export default function Admin() {
           { value: 'users', label: 'ผู้ใช้และคีย์', icon: KeyRound },
           { value: 'notices', label: 'แจ้งเตือน', icon: Bell },
           { value: 'usage', label: 'การใช้งาน AI', icon: Activity },
-          { value: label: 'NOAR Brain', icon: Brain },
           { value: 'slips', label: 'ตรวจสลิป', icon: ReceiptText },
         ]} />
       </div>
