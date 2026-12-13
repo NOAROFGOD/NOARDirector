@@ -12,7 +12,7 @@ import { logAi } from '../../server/usage'
 // POST /api/generate — GLM-5.3 คิดบท → DeepSeek ทำภาพ (+วาด SVG) → ประกอบเรื่อง
 //   USER SCRIPT: บทเป็นของผู้ใช้ จึงเรียกแค่ DeepSeek
 const ART_RESERVE = 280 // Neurons ที่กันไว้ให้ขั้นภาพ ก่อนให้ GLM-5.3 เขียนบท
-const SCRIPT_MAX_TOKENS = 1600 // รวม token ที่ GLM-5.3 ใช้คิด
+const SCRIPT_MAX_TOKENS = 2400 // รวม token ที่ GLM-5.3 ใช้คิด
 const MIN_SCRIPT_SHOTS = 14
 
 export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db) => {
