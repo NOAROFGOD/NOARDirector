@@ -12,12 +12,13 @@ export interface VectorShot {
   bg: string; actors: string[]; cam: string; fx?: string; hud?: string; label?: string
   at?: number[] // ตำแหน่งแกน X ของตัวละครแต่ละตัว 0-1 (โค้ดเติมจาก shared/vector-direct.ts) ไม่ใส่ = เรียงเท่ากัน
   sub?: (typeof SUBS)[number] // สไตล์คำบรรยาย ไม่ใส่ = plain
+  hl?: string // คำในบทที่ไฮไลต์ในซับ (ใช้คู่กับ sub)
   card?: VectorCard // การ์ดข้อมูล (แสดงแทนป้าย/HUD ของช็อตนั้น)
   trans?: (typeof VTRANS)[number] // ทรานซิชันเข้าช็อตนี้ ไม่ใส่ = ตัดตรง
   size?: 'wide' | 'mid' | 'close' // ระยะภาพ (โค้ดเติมจาก shared/vector-direct.ts) ไม่ใส่ = wide
 }
 export const SUBS = ['plain', 'red_pill', 'yellow_text'] as const
-export const CARDS = ['text', 'bignumber', 'list', 'end_card'] as const
+export const CARDS = ['text', 'bignumber', 'list', 'checklist', 'chip', 'stamp', 'bubble', 'bar', 'end_card'] as const
 export interface VectorCard { type: (typeof CARDS)[number]; title: string; items?: string[] }
 export interface VectorPlan { art: Record<string, string>; shots: VectorShot[] }
 
@@ -28,10 +29,12 @@ Reply with JSON only, "shots" FIRST, then "art":
 {"shots":[{"bg":"bg1","actors":["a1"],"cam":"in","fx":"fx1","hud":"hud1","label":"..."}],"art":{"bg1":"<svg>","a1":"<svg>"}}
 Ids: bg# backgrounds, fx# effects, hud# HUD (all viewBox="0 0 108 192", fx/hud transparent), a# characters (viewBox="0 0 60 100", transparent), p# handheld or close-up objects such as a newspaper or book (same viewBox, object fills the box). Map G2 Character IDs in order to stable a# IDs (C1=a1, C2=a2, etc.); never swap identity. List p# in "actors" after the characters.
 "shots" has exactly one entry per G4 shot, in order; use each G4 scene, action, composition, lighting and camera intent. Follow G1-G6 as the binding production brief. Use G2 Character IDs consistently; G3 narration is immutable and G4 is the shot-by-shot visual plan. Follow each shot scene and character list. Never rewrite narration, add characters or invent facts. "cam" is one of ${CAMS.join(',')}; "label" is optional Thai HUD text.
+The director's draft is binding: draw every id in G4.assets exactly as described (same character identity across a1, a11, a12), follow each shot's assets, action and pose.
 Art direction:
 - Layer every bg: far, middle, foreground; gradients for depth; one clear light source; the place must read instantly. At least 30 shapes per bg. Keep the bottom 30% calm and dark: captions sit there.
 - Every a# is a FULL BODY, head to feet, with two arms, hands, two legs and shoes, at least 25 shapes. Never a bust or a trapezoid torso. Pose and arms must act out the line.
-- Draw one canonical full-body base asset per G2 character and reuse it across shots. If a different pose is essential, add a pose asset with the same base face, hair, outfit, colors, body proportions and silhouette; keep the stable character-to-a# mapping. Cute style: head 35-40% of height; semi-real: 22-26%. Shade and highlight, never icon-like.
+- Poses: for the main character draw at least 3 assets with identical face, hair, outfit and colors: a1 (standing) plus a11, a12 (ids for C1 poses; C2 poses are a21, a22) that act out the story, e.g. riding, handing over, looking at a phone, side view. Never use the same pose more than 3 shots in a row. Cute style: head 35-40% of height; semi-real: 22-26%.
+- If the story revolves around a vehicle or tool (a delivery rider's motorbike, a fisher's boat), it MUST be visible: draw the character riding or using it as one a# pose.
 - Do not repeat one pose and layout in every shot.
 - Scenes: draw one bg# per distinct place in SHOTS (2-4 total). Never reuse one bg for different places.
 Scene technique:
@@ -39,7 +42,7 @@ Scene technique:
 - Light: pick one direction per place; put shadow shapes on the far side, a thin rim highlight on the lit side, soft glow with radialGradient, haze between far and middle layers.
 - Screen is 108x192: keep the key scenery between y=30 and y=135. The camera crops up to 1.65x, so add readable detail in several areas (each crop must still look composed).
 - Choose ONE style from G1 and keep it: night room (deep violet-blue, warm lamp) | Thai rural night (stars, moon, sugar palms, rice field, wooden sala) | bright shop (saturated flat colors, big props, hard shadows) | dark cinematic (high contrast, spot light, few colors) | infographic (simple, clean shapes) | otherwise your own from G1.
-Effects (fx#), match the line:
+Effects (fx#), match the line. Falling dots read as rain: use them only when the line is about rain, snow or embers:
 - particles (rain of dots, dust, embers, snow, fireflies): ONLY filled <circle>, 20-40 of varied size and opacity. The player makes these drift downward.
 - light or impact (rays, speed lines, flash, fog, vignette): paths/polygons with gradients. The player holds these still and pulses them.
 - Never stray lines or empty rings. Keep the face area clear.
@@ -50,11 +53,13 @@ HUD (hud#), a drawn graphic around the subject, at least 4 shapes, never a plain
 - "label": only for the 4-6 key moments, 2-5 Thai words, never two shots in a row.
 - cam has meaning: in=focus, out=reveal, left/right=follow, shake=impact only, close=detail.
 - Creative freedom: you may propose special moments yourself (insert close-up, flashback in another palette, reveal) using bg/p#/cam, as long as the story and facts stay unchanged.
-- "sub": caption style, "red_pill" for the punchline or peak, "yellow_text" for a key reply; omit otherwise. Use on at most a third of shots.
-- "card" (optional, at most 1 per 4 shots): {"type":"text|bignumber|list|end_card","title":"Thai","items":["..."]}. Only words and numbers found in the narration, never a source or "verified" claim. end_card only on the last shot.
+- "sub": caption style, "red_pill" for the punchline or peak, "yellow_text" for a key reply; omit otherwise. Use it on 3 to 6 shots.
+- "hl": one short phrase copied exactly from that shot narration; with "sub" only that phrase is highlighted. Use it often for key words.
+- "card" is the main HUD, use on 5 to 9 shots, vary the types: {"type":T,"title":"Thai","items":[...]}. chip = small time/place/count tag; stamp = verdict word; bubble = a line a character says; checklist = items with ticks; bar = items "name:number"; list, text, bignumber; end_card only on the last shot. Only words and numbers found in the narration, never a source or "verified" claim.
+- Look: rich illustrated sets with many recognisable objects, muted low-contrast far layer and crisp foreground, warm light. Anonymous passers-by or a crowd may be drawn into a bg when the line implies them. Add insert shots (a p# alone: phone screen, hand, document, vehicle detail) between character shots.
 - hud/label never shows numbers that are not in the narration.
 SVG elements: g,path,circle,ellipse,rect,polygon,polyline,line,gradients. No text, images, style or filters.
-Your whole reply must fit about 25000 tokens; define the most important art first.${guide ? `\n${guide}` : ''}` },
+Your whole reply must fit about 22000 tokens; define the most important art first.${guide ? `\n${guide}` : ''}` },
     { role: 'user', content: outputGText(g) },
   ]
 }
@@ -105,6 +110,25 @@ function validViewBox(id: string, svg: string): boolean {
   return x === 0 && y === 0 && w > 0 && h > 0 && Math.abs(w / h - ratio) < 0.01
 }
 
+const str = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
+function toCard(c: any, isLast: boolean): VectorCard | undefined {
+  const title = str(c?.title, 60)
+  const items: string[] = Array.isArray(c?.items) ? c.items.map((x: unknown) => str(x, 40)).filter(Boolean).slice(0, 4) : []
+  return title && CARDS.includes(c.type) && (c.type !== 'end_card' || isLast) ? { type: c.type, title, ...(items.length ? { items } : {}) } : undefined
+}
+
+/** บังคับใช้ใบสั่งของ GLM: ภาพในช็อต การ์ด และซับ (ท่าที่ DeepSeek ไม่ได้วาด ถอยไปใช้ท่าหลักของตัวละครนั้น) */
+export function applyDraft(plan: VectorPlan, draft: { assets?: string[]; card?: unknown; sub?: string; hl?: string }[]): VectorPlan {
+  const shots = plan.shots.map((s, i) => {
+    const d = draft[i] ?? {}
+    const actors = [...new Set((d.assets ?? []).map((id) => (plan.art[id] ? id : id.replace(/^a(\d)\d$/, 'a$1'))).filter((id) => plan.art[id]))]
+    const card = toCard(d.card, i === plan.shots.length - 1)
+    const sub = SUBS.find((x) => x === d.sub && x !== 'plain')
+    return { ...s, ...(actors.length ? { actors } : {}), ...(card ? { card } : {}), ...(sub ? { sub } : {}), ...(d.hl ? { hl: d.hl.slice(0, 24) } : {}) }
+  })
+  return { art: plan.art, shots }
+}
+
 /** Validate and recover a VectorPlan. Complete assets survive a truncated response. */
 export function parseVectorPlan(text: string, count: number): VectorPlan {
   const parsed = completeJsonObject(text)
@@ -143,16 +167,13 @@ export function parseVectorPlan(text: string, count: number): VectorPlan {
     const pick = (id: unknown, kind: string) => typeof id === 'string' && new RegExp(`^${kind}\\d+$`).test(id) && art[id] ? id : undefined
     const cam = CAMS.includes(s.cam) ? s.cam : 'still'
     const label = typeof s.label === 'string' ? s.label.trim().slice(0, 80) : undefined
-    const str = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
-    const title = str(s.card?.title, 60)
-    const items: string[] = Array.isArray(s.card?.items) ? s.card.items.map((x: unknown) => str(x, 40)).filter(Boolean).slice(0, 3) : []
-    const card: VectorCard | undefined = title && CARDS.includes(s.card.type) && (s.card.type !== 'end_card' || i === count - 1)
-      ? { type: s.card.type, title, ...(items.length ? { items } : {}) }
-      : undefined
+    const card = toCard(s.card, i === count - 1)
+    const hl = str(s.hl, 24)
     return {
       bg: last, actors, cam,
       ...(SUBS.includes(s.sub) && s.sub !== 'plain' ? { sub: s.sub as VectorShot['sub'] } : {}),
       ...(card ? { card } : {}),
+      ...(hl ? { hl } : {}),
       ...(pick(s.fx, 'fx') ? { fx: pick(s.fx, 'fx') } : {}),
       ...(pick(s.hud, 'hud') ? { hud: pick(s.hud, 'hud') } : {}),
       ...(label ? { label } : {}),

@@ -1,17 +1,16 @@
-import { SCRIPT_MODEL, QUESTION_MAX_TOKENS, QUESTION_SCHEMA, buildQuestionMessages, needsInterview, normalizeQuestions, parseRequest, readAiResponse } from '../../shared/director'
+import { SCRIPT_MODEL, QUESTION_MAX_TOKENS, buildQuestionMessages, normalizeQuestions, parseRequest } from '../../shared/director'
 import { Budget, QUESTION_BUDGET, allot, messagesChars } from '../../shared/budget'
 import { today } from '../../server/auth'
 import { guard, json, readJson } from '../../server/lib'
 import { logAi } from '../../server/usage'
 
 // POST /api/questions — ขั้น "AI ถามรายละเอียดบท" ก่อนสร้าง (โหมด AI CREATOR)
-// GLM-5.3 อ่านข้อมูลก่อน แล้วถามเฉพาะที่จำเป็นและยังขาด (0-4 ข้อ) งบตาม QUESTION_BUDGET (กันไว้จากงบเรื่อง 1,000) ไม่หักโควตาคลิป
+// GLM-5.3 (ผู้เขียนบท+ผู้กำกับภาพ) อ่านข้อมูลก่อน แล้วถามทุกอย่างที่อยากรู้ จำนวนข้อไม่จำกัด (ตัวจำกัดจริงคืองบ QUESTION_BUDGET) ไม่หักโควตาคลิป
 // AI ล้ม/งบไม่พอ/ครบเพดานวันนี้ → ใช้คำถามสำรอง (ไม่เสีย Neurons) หน้าเว็บทำงานต่อได้เสมอ
 export const onRequestPost = guard(async ({ request, env, user }, db) => {
   const req = parseRequest(await readJson(request, 4_000))
   // ไม่มีคำถามสำรองแบบตายตัวอีกแล้ว: AI ถามไม่ได้ = เริ่มเขียนบทเลย (ไม่ถามเพื่อให้ครบข้อ)
   const fallback = (reason: string) => json({ questions: [], fallback: true, reason })
-  if (!needsInterview(req)) return json({ questions: [], fallback: false, reason: 'enough_info' }) // ข้อมูลพอ ไม่เสีย Neurons
   if (!env.AI) return fallback('not_configured')
 
   const msgs = buildQuestionMessages(req)
@@ -33,7 +32,7 @@ export const onRequestPost = guard(async ({ request, env, user }, db) => {
     const out = (r as any)?.response ?? (r as any)?.choices?.[0]?.message?.content ?? ''
     budget.record(SCRIPT_MODEL, inChars, r, typeof out === 'string' ? out : JSON.stringify(out), max)
     await logAi(db, { user: user!.id, kind: 'questions', neurons: budget.spent, steps: budget.steps, day: today() })
-    return json({ questions: normalizeQuestions(readAiResponse(r)), fallback: false, neurons: budget.summary() })
+    return json({ questions: normalizeQuestions(typeof out === 'string' ? out : JSON.stringify(out)), fallback: false, neurons: budget.summary() })
   } catch (e) {
     console.error('questions', e)
     return fallback('ai_failed')

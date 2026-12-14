@@ -28,23 +28,68 @@ function fitLabel(c, text, maxW) {
   return { size, lines: out };
 }
 
-// การ์ดครีม: เด้งลงจากบน จางออกท้ายช็อต, end_card เต็มจอและค้างจนจบ
+// HUD การ์ดครีม: แถบสีซ้าย เด้งเข้า จางออก วาดจากเวลาอย่างเดียว
+const INK = '#2a1c14', CREAM = '#f6eedc', RED = '#d6392f', GOLD = '#e0a526', GREEN = '#2e9d5b', BLUE = '#3f7fbf';
+function box(c, x, y, w, h, r, fill) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fillStyle = fill; c.fill(); }
+function txt(c, t, x, y, size, color, max, align = 'left', weight = 700) { c.font = `${weight} ${size}px Kanit, Prompt, sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = color; c.fillText(t, x, y, max); }
 function drawCard(c, card, age, alpha, W, H) {
-  const end = card.type === 'end_card', big = card.type === 'bignumber';
-  const items = card.items || [], u = clamp(age / 0.35, 0, 1), e = 1 - (1 - u) ** 3;
-  const boxH = 70 + (big ? 140 : 80) + items.length * 58;
-  const y = end ? H * 0.3 : ZONE.label - (1 - e) * 60;
-  c.globalAlpha = end ? u : alpha;
-  c.fillStyle = '#f4ead8';
-  if (end) c.fillRect(0, 0, W, H); else c.fillRect(70, y, W - 140, boxH);
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2a1c14';
-  c.font = `800 ${big ? 120 : end ? 76 : 52}px Kanit, Prompt, sans-serif`;
-  c.fillText(card.title, W / 2, y + (big ? 105 : 75), W - 200);
-  c.font = '600 40px Prompt, sans-serif';
-  items.forEach((t, i) => {
-    c.globalAlpha = (end ? u : alpha) * clamp((age - 0.3 - i * 0.25) / 0.2, 0, 1);
-    c.fillText(t, W / 2, y + (big ? 220 : 165) + i * 58, W - 220);
-  });
+  const { type, title } = card, items = card.items || [];
+  const u = clamp(age / 0.35, 0, 1), back = 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2;
+  const step = (i) => clamp((age - 0.3 - i * 0.25) / 0.2, 0, 1);
+  c.save();
+  c.globalAlpha = alpha * u;
+  if (type === 'end_card') {
+    c.globalAlpha = u; c.fillStyle = '#0d1020'; c.fillRect(0, 0, W, H);
+    txt(c, title, W / 2, H * 0.36, 96, '#fff', W - 120, 'center', 800);
+    c.fillStyle = RED; c.fillRect(W / 2 - 180 * u, H * 0.36 + 90, 360 * u, 8);
+    items.forEach((t, i) => { c.globalAlpha = step(i); txt(c, t, W / 2, H * 0.36 + 170 + i * 66, 46, '#cfd3e6', W - 160, 'center', 500); });
+  } else if (type === 'stamp') {
+    const k = 1 + (1 - u) * 1.2;
+    c.translate(W * 0.7, 420); c.rotate(-0.17); c.scale(k, k);
+    c.strokeStyle = RED; c.lineWidth = 12; c.strokeRect(-240, -85, 480, 170);
+    txt(c, title, 0, 0, 84, RED, 430, 'center', 800);
+  } else if (type === 'bubble') {
+    c.font = '700 52px Kanit, Prompt, sans-serif';
+    const w = Math.min(W - 160, c.measureText(title).width + 90);
+    c.translate(W / 2, 430); c.scale(back, back);
+    box(c, -w / 2, -65, w, 130, 62, '#fff');
+    c.beginPath(); c.moveTo(-20, 60); c.lineTo(10, 118); c.lineTo(40, 60); c.fill();
+    txt(c, title, 0, 2, 52, INK, w - 60, 'center');
+  } else if (type === 'chip') {
+    c.font = '800 66px Kanit, Prompt, sans-serif';
+    const w = clamp(c.measureText(title).width + 100, 300, 700), x = W - 60 - w + (1 - back) * 300;
+    box(c, x, 170, w, items[0] ? 160 : 120, 22, CREAM); c.fillStyle = GOLD; c.fillRect(x, 188, 12, items[0] ? 124 : 84);
+    if (items[0]) txt(c, items[0], x + 40, 208, 32, '#7a6a58', w - 60, 'left', 500);
+    txt(c, title, x + 40, items[0] ? 275 : 232, 66, INK, w - 60, 'left', 800);
+  } else {
+    const bar = type === 'bar', check = type === 'checklist', big = type === 'bignumber';
+    const h = 130 + (big ? 80 : 0) + (bar ? 80 + items.length * 46 : items.length * 72);
+    const x = 70, y = 170 - (1 - back) * 120, w = W - 140;
+    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowOffsetY = 14; box(c, x, y, w, h, 28, CREAM); c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
+    c.fillStyle = check ? GREEN : bar ? GOLD : big ? RED : BLUE; c.fillRect(x, y + 28, 14, h - 56);
+    txt(c, title, x + 52, y + (big ? 110 : 68), big ? 116 : 50, INK, w - 90, 'left', 800);
+    const colors = [GOLD, RED, BLUE, GREEN];
+    const vals = items.map((t) => parseFloat((t.split(':')[1] || '').replace(/,/g, '')) || 0);
+    const total = vals.reduce((a, b) => a + b, 0) || 1;
+    let bx = x + 52;
+    items.forEach((t, i) => {
+      const yy = y + (big ? 225 : 150) + i * 72, a = alpha * step(i);
+      c.globalAlpha = a;
+      if (bar) {
+        const bw = (w - 100) * vals[i] / total;
+        c.fillStyle = colors[i]; c.fillRect(bx, y + 115, bw * step(i), 46); bx += bw;
+        c.fillRect(x + 52, y + 190 + i * 46, 24, 24);
+        txt(c, t.replace(':', '  '), x + 92, y + 202 + i * 46, 34, INK, w - 130, 'left', 500);
+        return;
+      }
+      if (check) {
+        box(c, x + 52, yy - 24, 48, 48, 10, GREEN);
+        c.strokeStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.moveTo(x + 63, yy); c.lineTo(x + 73, yy + 11); c.lineTo(x + 90, yy - 11); c.stroke();
+      }
+      txt(c, t, x + (check ? 124 : 52), yy, 42, INK, w - 170, 'left', 500);
+    });
+  }
+  c.restore();
 }
 
 window.VectorPlayer = {
@@ -126,6 +171,7 @@ window.VectorPlayer = {
     }
     const z = z0 + (z1 - z0) * e;
     if (opt.clear !== false) c.clearRect(0, 0, W, H);
+    const screen = c.getTransform();
     c.save();
     c.globalAlpha = base;
     c.translate(px * (e - 0.5) * W * 0.07, py * (e - 0.5) * H * 0.05);
@@ -134,6 +180,17 @@ window.VectorPlayer = {
     if (shot.cam === 'tilt') c.rotate((k - 0.5) * 0.06);
     c.scale(z, z); c.translate(-pivX, -pivY);
     if (images[shot.bg]) c.drawImage(images[shot.bg], 0, 0, W, H);
+    // HUD และแสง/วง (ที่ไม่ใช่อนุภาค) วาดหลังตัวละคร จะได้ไม่บังหน้า
+    const fx = images[shot.fx];
+    c.save(); c.setTransform(screen);
+    if (fx && !fx.isParticles) { c.globalAlpha = base * (0.8 + 0.2 * Math.sin(age * 1.8)); c.drawImage(fx, 0, 0, W, H); }
+    const hud = images[shot.hud];
+    if (!shot.card && hud && !hud.isBlank) {
+      const inT = Math.min(1, age / 0.25);
+      c.globalAlpha = base * inT * clamp((dur - age) / 0.25, 0, 1);
+      c.drawImage(hud, 0, (1 - inT) * -60, W, H);
+    }
+    c.restore();
     // ตัวละคร: เลื่อนช้ากว่าพื้นหลังเล็กน้อยตอนแพน (ให้เกิดมิติ) + เงาใต้เท้า + โยก + หายใจ
     const par = -px * (e - 0.5) * W * 0.02;
     cast.forEach((a, i) => {
@@ -158,15 +215,15 @@ window.VectorPlayer = {
       c.restore();
     });
     c.restore();
+    // ขอบมืดแบบภาพยนตร์ (สร้าง gradient ครั้งเดียวต่อ context)
+    if (!c.vignette) { c.vignette = c.createRadialGradient(W / 2, H * 0.45, W * 0.45, W / 2, H / 2, H * 0.68); c.vignette.addColorStop(0, 'rgba(8,6,18,0)'); c.vignette.addColorStop(1, 'rgba(8,6,18,.5)'); }
+    c.save(); c.globalAlpha = base; c.fillStyle = c.vignette; c.fillRect(0, 0, W, H); c.restore();
     // เอฟเฟกต์: เฉพาะอนุภาค (วงกลมทึบ) ไหลลง นอกนั้นอยู่นิ่งแล้วหายใจด้วยความโปร่ง
     c.save(); c.globalAlpha = base;
-    const fx = images[shot.fx];
     if (fx && fx.isParticles) { const y = (age * 160) % H; c.drawImage(fx, 0, y, W, H); c.drawImage(fx, 0, y - H, W, H); }
-    else if (fx) { c.globalAlpha = base * (0.8 + 0.2 * Math.sin(age * 1.8)); c.drawImage(fx, 0, 0, W, H); }
     // HUD + ป้ายหัวข้อ: เด้งเข้าตอนต้นช็อต จางออกท้ายช็อต
     const pop = Math.min(1, age / 0.25), tail = clamp((dur - age) / 0.25, 0, 1);
     c.globalAlpha = base * pop * tail;
-    if (!shot.card && images[shot.hud] && !images[shot.hud].isBlank) c.drawImage(images[shot.hud], 0, (1 - pop) * -60, W, H);
     if (shot.card) drawCard(c, shot.card, age, base * pop * tail, W, H);
     else if (shot.label) {
       const f = fitLabel(c, shot.label, W - 160), lh = f.size * 1.25, boxH = lh * f.lines.length + 36;

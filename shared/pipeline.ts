@@ -12,11 +12,12 @@ export interface GShot {
   sceneId?: string; narrationRef?: string; background?: string; props?: string[];
   action?: string; pose?: string; emotion?: string; camera?: string; cameraMovement?: string;
   composition?: string; lighting?: string; atmosphere?: string; visualEffects?: string[];
-  hud?: string; cards?: string[]; transition?: string; importantVisualEvents?: string[];
+  hud?: string; cards?: string[]; assets?: string[]; transition?: string; importantVisualEvents?: string[];
   atText?: string[]; appearAtText?: string[]; holdAfter?: number;
 }
 export interface OutputG {
   version: 1 | 2;
+  assets?: { id: string; draw: string }[]
   g1: {
     title: string; genre: string; aspectRatio: '9:16'; resolution: '1080x1920'; estimatedSec: number; timing: 'estimate';
     projectId?: string; mode?: 'STORY' | 'EXPLAINER' | 'MIX'; targetAudience?: string;
@@ -63,7 +64,8 @@ export function buildOutputG(
       cameraMovement: 'ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น',
       composition: s.composition ?? 'จัด foreground, midground, background และ focal point ให้ชัด',
       lighting: s.lighting ?? 'ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก',
-      atmosphere: 'สอดคล้องกับอารมณ์ของบท', visualEffects: [], cards: [],
+      atmosphere: 'สอดคล้องกับอารมณ์ของบท', visualEffects: [], cards: (s as { card?: { type: string; title: string } }).card ? [`${(s as any).card.type}: ${(s as any).card.title}`] : [],
+      assets: (s as { assets?: string[] }).assets ?? [],
       transition: 'เลือกตามจังหวะเรื่อง', importantVisualEvents: [], atText: s.atText ?? [], appearAtText: s.appearAtText ?? [], holdAfter: s.holdAfter ?? 0,
     }
   })
@@ -76,7 +78,7 @@ export function buildOutputG(
     cameraLanguage: meta.cameraLanguage ?? 'เน้นภาพกว้างเพื่อวางบริบท สลับภาพใกล้เพื่อเน้นรายละเอียด',
     narrativeStructure: meta.narrativeStructure ?? ['Hook', 'Context', 'Development', 'Climax', 'Ending'],
     pacingStrategy: meta.pacingStrategy ?? 'หนึ่งช็อตต่อหนึ่งประเด็น ปรับจังหวะตามน้ำหนักของบท',
-    endingType: meta.endingType ?? 'สรุปตามสาระของบท', artDirection: meta.brief ?? 'ไม่มีข้อกำหนดภาพเพิ่มเติม',
+    endingType: meta.endingType ?? 'สรุปตามสาระของบท', artDirection: (meta.brief ?? 'ไม่มีข้อกำหนดภาพเพิ่มเติม').slice(0, 600),
     globalConstraints: ['ห้ามเปลี่ยนบทพากย์', 'ห้ามเพิ่มข้อเท็จจริง ตัวเลข หรือแหล่งอ้างอิง', 'รักษา Character ID และ Visual Identity'],
   }
   return {
@@ -108,7 +110,7 @@ export function outputGText(g: OutputG): string {
     G2: g.g2,
     G3: g.g3 ?? { narration: g.g3g4.map((s) => ({ shotId: s.id, text: s.narration })) },
     // Narration is referenced, not repeated in G4, to save context and prevent producer-side rewrites.
-    G4: { scenes: g4.scenes.map((scene) => ({ sceneId: scene.sceneId, shots: scene.shots.map(({ narration: _immutableText, ...shot }) => shot) })) },
+    G4: { assets: g.assets ?? [], scenes: g4.scenes.map((scene) => ({ sceneId: scene.sceneId, shots: scene.shots.map(({ narration: _immutableText, ...shot }) => shot) })) },
     G5: g.g5 ?? { status: 'NOT_PROVIDED', instruction: 'Do not invent music or audio facts.' },
     G6: g.g6,
   }, null, 2)

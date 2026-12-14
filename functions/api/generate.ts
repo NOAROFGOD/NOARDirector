@@ -2,7 +2,7 @@ import {
   ART_MODEL, SCRIPT_MODEL, DirectorError, PEOPLE, assertNarrationIntact, assertScriptIntact, buildProduction, mergeScriptPlan,
   mergeStagedPlan, parseRequest, readSeconds, splitScript,
 } from '../../shared/director'
-import { VECTOR_MAX_TOKENS, buildVectorMessages, parseVectorPlan } from '../../shared/vector-scenes'
+import { VECTOR_MAX_TOKENS, buildVectorMessages, parseVectorPlan, applyDraft } from '../../shared/vector-scenes'
 import { buildOutputG, validateOutputG, checkVector, fallbackVector, topicCoverage } from '../../shared/pipeline'
 import { pickGrammar } from '../../shared/skill/direction'
 import { directVector, vectorGrammarGuide } from '../../shared/vector-direct'
@@ -15,7 +15,7 @@ import { logAi } from '../../server/usage'
 // POST /api/generate — GLM-5.3 คิดบท → DeepSeek ทำภาพ (+วาด SVG) → ประกอบเรื่อง
 //   USER SCRIPT: บทเป็นของผู้ใช้ จึงเรียกแค่ DeepSeek
 const ART_RESERVE = 280 // Neurons ที่กันไว้ให้ขั้นภาพ ก่อนให้ GLM-5.3 เขียนบท
-const SCRIPT_MAX_TOKENS = 2600 // รวม token ที่ GLM-5.3 ใช้คิด
+const SCRIPT_MAX_TOKENS = 4500 // รวม token ที่ GLM-5.3 ใช้คิด
 const MIN_SCRIPT_SHOTS = 8 // บทที่สั้นกว่าเป้ายังสร้างต่อได้ พร้อมคำเตือน
 
 export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db) => {
@@ -57,6 +57,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       // ── 1) GLM-5.3 คิดบท (บทของผู้ใช้: ล็อกตามต้นฉบับ ไม่เรียก) ──
       let title = req.topic, caption = ''
       let directorDirection: ReturnType<typeof parseScript>['direction']
+      let assets: { id: string; draw: string }[] | undefined
       let soundDesign: ReturnType<typeof parseScript>['soundDesign']
       let characters: ReturnType<typeof parseScript>['characters'] = []
       let script: ReturnType<typeof parseScript>['shots']
@@ -69,11 +70,12 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
         const draft = parseScript(text)
         if (draft.shots.length < MIN_SCRIPT_SHOTS) throw new DirectorError('invalid_plan', `GLM-5.3 เขียนได้ ${draft.shots.length} ช็อต (ต้องอย่างน้อย ${MIN_SCRIPT_SHOTS}) อาจเพราะงบหมดกลางบท`)
         if (draft.shots.length < 14) warnings.push(`บทได้ ${draft.shots.length} ช็อต สั้นกว่าปกติ`)
-        script = draft.shots; characters = draft.characters; title = draft.title || req.topic; caption = draft.caption; directorDirection = draft.direction; soundDesign = draft.soundDesign
+        script = draft.shots; characters = draft.characters; assets = draft.assets; title = draft.title || req.topic; caption = draft.caption; directorDirection = draft.direction; soundDesign = draft.soundDesign
         send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'เขียนบทเสร็จ', neurons: budget.spent, budget: budget.total })
       }
 
       const outputG = buildOutputG({ title, genre: req.genre, brief: req.brief, mode: directorDirection?.mode ?? (req.genre === 'history' || req.genre === 'whatif' || req.genre === 'legend' ? 'STORY' : 'MIX'), targetAudience: directorDirection?.targetAudience, emotionalDirection: directorDirection?.emotionalDirection, visualStyle: directorDirection?.visualStyle, stylePreset: directorDirection?.stylePreset, colorPalette: directorDirection?.colorPalette, lightingDirection: directorDirection?.lightingDirection, cameraLanguage: directorDirection?.cameraLanguage, narrativeStructure: directorDirection?.narrativeStructure, pacingStrategy: directorDirection?.pacingStrategy, endingType: directorDirection?.endingType, soundDesign: soundDesign }, characters, script)
+      if (assets) outputG.assets = assets
       const check = validateOutputG(outputG, script)
       if (check.status === 'BLOCKED') throw new DirectorError('invalid_plan', `OUTPUT G ไม่ผ่าน: ${check.errors.join(', ')}`)
       warnings.push(...check.warnings)
@@ -85,7 +87,7 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       let vector: ReturnType<typeof parseVectorPlan>
       try {
         const artText = await ask(ART_MODEL, buildVectorMessages(outputG, vectorGrammarGuide(grammar, script.length)), VECTOR_MAX_TOKENS, 1500, budget.left, 0.4, /"bg":/g, (visuals) => send({ visuals }))
-        const checked = checkVector(parseVectorPlan(artText, script.length), script.map((x) => x.say))
+        const checked = checkVector(applyDraft(parseVectorPlan(artText, script.length), script), script.map((x) => x.say))
         vector = checked.vector
         warnings.push(...checked.warnings)
       } catch (e) {

@@ -2,7 +2,8 @@
 import assert from 'node:assert'
 import { cleanSvg } from '../shared/svg-art'
 import { checkVector } from '../shared/pipeline'
-import { parseVectorPlan } from '../shared/vector-scenes'
+import { parseScript } from '../shared/directors'
+import { applyDraft, parseVectorPlan } from '../shared/vector-scenes'
 const s = (box: string, extra = '') => `<svg viewBox="${box}">${extra}<circle cx="5" cy="5" r="4" fill="#fff"/></svg>`
 assert(cleanSvg('<?xml version="1.0"?>' + s('0 0 60 100', '<!-- face --><title>a</title>')))
 assert.equal(cleanSvg(s('0 0 60 100', '<script>1</script>')), null)
@@ -16,4 +17,9 @@ const c = parseVectorPlan(JSON.stringify({ shots: [{ bg: 'bg1', sub: 'red_pill',
 assert.equal(c.shots[0].sub, 'red_pill'); assert.equal(c.shots[0].card?.title, '9 กิโล')
 assert.equal((checkVector(c, ['กว้าง 5 กิโล']).vector.shots[0] as any).card, undefined)
 assert((checkVector(c, ['ยาว 9 กิโล']).vector.shots[0] as any).card)
+const dr = parseScript('T|x\nS|ถนน|หักคะแนนแล้ว\nA|a11|ขี่มอเตอร์ไซค์\nV|1|ขี่|ขี่|ดีใจ|wide|กลาง|เช้า|||0|a11+p1|stamp~หักคะแนน|red_pill|หักคะแนน')
+assert.equal(dr.assets?.[0].id, 'a11')
+const base = parseVectorPlan(JSON.stringify({ shots: [{ bg: 'bg1', actors: [] }], art: { bg1: s('0 0 108 192'), a1: s('0 0 60 100') } }), 1)
+const out = applyDraft(base, dr.shots).shots[0]
+assert.deepEqual(out.actors, ['a1']); assert.equal(out.card?.type, 'stamp'); assert.equal(out.sub, 'red_pill')
 console.log('PASS art recovery')

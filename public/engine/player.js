@@ -18,12 +18,22 @@
     for (let i = 0; i < lines.length; i += 2) out.push(lines.slice(i, i + 2));
     return out;
   }
-  function caption(lines, style) {
+  function caption(lines, style, hl) {
     c.font = '800 64px Kanit, Prompt, sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    c.lineWidth = 11; c.strokeStyle = '#2a140c'; c.fillStyle = '#fff';
+    c.lineWidth = 8; c.strokeStyle = '#2a140c'; c.fillStyle = '#fff';
     lines.forEach((l, i) => {
       const y = 1500 + (i - (lines.length - 1) / 2) * 92;
+      const line = l.trim(), at = hl ? line.indexOf(hl) : -1, full = c.measureText(line).width;
+      if (at >= 0 && full <= 960) {
+        const x = 540 - full / 2, pre = c.measureText(line.slice(0, at)).width, hw = c.measureText(hl).width;
+        c.textAlign = 'left'; c.fillStyle = '#fff'; c.strokeText(line, x, y); c.fillText(line, x, y);
+        if (style === 'red_pill') { c.fillStyle = '#d32f36'; c.fillRect(x + pre - 12, y - 45, hw + 24, 90); }
+        c.fillStyle = style === 'red_pill' ? '#fff' : '#ffd84a'; c.fillText(hl, x + pre, y);
+        c.textAlign = 'center';
+        return;
+      }
+      if (hl) style = '';
       if (style === 'red_pill') {
         const w = Math.min(960, c.measureText(l.trim()).width) + 48;
         c.fillStyle = '#d32f36'; c.fillRect(540 - w / 2, y - 45, w, 90);
@@ -62,7 +72,7 @@
     c.globalAlpha = 1; c.fillStyle = '#1b2233'; c.fillRect(0, 0, 1080, 1920);
     if (v && v.shots.length) drawVector(i, t, v);
     const parts = s.say.split('|').map((x) => x.trim()).filter(Boolean).flatMap(pages);
-    if (parts.length) caption(parts[Math.min(parts.length - 1, Math.floor((t - s.start) / dur * parts.length))], v && v.shots[i] && v.shots[i].sub);
+    if (parts.length) caption(parts[Math.min(parts.length - 1, Math.floor((t - s.start) / dur * parts.length))], v && v.shots[i] && v.shots[i].sub, v && v.shots[i] && v.shots[i].hl);
     if (story.brand) { c.font = '700 34px Prompt, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(story.brand, 540, 92); }
   }
   window.OP = {

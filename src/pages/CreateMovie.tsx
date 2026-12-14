@@ -138,7 +138,7 @@ export default function CreateMovie() {
   return (
     <Container className="!max-w-[680px] pb-20">
       {busy && <AiWaiting label={label} model={modelLabel} pct={pct} stages={stages} stage={stageNo} />}
-      {asking && <AiWaiting label="ผู้กำกับกำลังคิดคำถามเกี่ยวกับเรื่องของคุณ" />}
+      {asking && <AiWaiting label="GLM-5.3 กำลังคิดว่าอยากรู้อะไรก่อนเขียนบท" model="GLM-5.3" />}
 
       <header className="pb-8 pt-10 text-center sm:pb-10 sm:pt-16">
         <h1 className="text-[34px] font-semibold leading-[1.18] tracking-[-0.01em] [text-wrap:balance] sm:text-[48px]">วันนี้อยากเล่าเรื่องอะไร</h1>
@@ -202,7 +202,7 @@ export default function CreateMovie() {
 
         {mode === 'ai' && questions && (
           <section className="space-y-6 rounded-card bg-ink-800 p-6 sm:p-8">
-            <h2 className="text-[21px] font-semibold leading-snug">ผู้กำกับอยากรู้เพิ่ม <span className="font-normal text-ink-400">ตอบเฉพาะข้อที่อยากกำหนด</span></h2>
+            <h2 className="text-[21px] font-semibold leading-snug">ผู้กำกับอยากรู้ {questions.length} ข้อ <span className="font-normal text-ink-400">ตอบเฉพาะข้อที่อยากกำหนด ข้อที่ข้ามให้ผู้กำกับตัดสินใจเอง</span></h2>
             {questions.map((q, i) => (
               <div key={q.q} className="space-y-3">
                 <p className="text-[15px] text-ink-100">{q.q}</p>
@@ -230,8 +230,8 @@ export default function CreateMovie() {
             </div>
           ) : (
             <div className="space-y-2">
-              <Button variant="primary" icon={Wand2} className={go} disabled={!aiReady} onClick={submitAi}>สร้างหนัง</Button>
-              <Button variant="ghost" icon={MessageCircleQuestion} className="w-full" disabled={!aiReady} onClick={ask}>ให้ AI ถามรายละเอียดก่อน</Button>
+              <Button variant="primary" icon={MessageCircleQuestion} className={go} disabled={!aiReady} onClick={ask}>ให้ผู้กำกับถามก่อนสร้างบท</Button>
+              <Button variant="ghost" icon={Wand2} className="w-full" disabled={!aiReady} onClick={submitAi}>ข้ามคำถาม สร้างเลย</Button>
             </div>
           )}
         </div>
