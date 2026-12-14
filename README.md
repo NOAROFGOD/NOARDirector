@@ -71,3 +71,10 @@
 - ฉากเดิมติดกันสลับระยะภาพ (`shot.size`) / ตัดกล่อง HUD เปล่าและป้ายที่ซ้ำคำบรรยาย / ตัวละครที่อยู่ต่อไม่เด้งเข้าใหม่ / เฉพาะเอฟเฟกต์อนุภาคที่ไหลลง
 - prompt DeepSeek บังคับตัวละครเต็มตัว เทคนิคฉาก (องค์ประกอบ แสง สไตล์) เงื่อนไขเอฟเฟกต์และ HUD ตามคู่มือ (**ยังไม่ได้ทดสอบกับ Workers AI จริง**)
 - โปรเจกต์ที่บันทึกแล้ว: ได้เฉพาะการแก้ในตัวเล่น ส่วนระยะภาพและการตัดป้ายมีผลกับเรื่องที่สร้างใหม่
+
+## v6.1: พรีเซ็ตสไตล์ภาพ (แปลงจากพรอมต์ GLM/DeepSeek)
+- `shared/style-presets.ts` (ใหม่): REF-NIGHT/RURAL/BRIGHT/CINEMA/SHRINE/STREET, CLAY-3D, CINEMA-REAL, CUTE-TOON, DARK-CINE, INFOGRAPHIC, STICKMAN-REAL, CUSTOM
+- GLM: เพิ่มกฎ 8 ให้ช่อง Style Preset ในบรรทัด `D|` ต้องเป็น id ที่รู้จัก (`directors.ts`) และ `parseScript` แปลงชื่อให้ตรง id (ไม่รู้จัก = CUSTOM)
+- DeepSeek: `buildVectorMessages` ใส่ข้อกำหนดภาพของพรีเซ็ตใน G1 ก่อนหัวข้อ BACKGROUND CRAFT (สียังมาจาก G1.colorPalette)
+- ข้อจำกัด: ตัวเล่นเป็น SVG นิ่ง ได้เฉพาะหน้าตาภาพ ไม่มีสต็อปโมชัน 12fps หรือ Cinematic Grade
+- ทดสอบ: `npx tsx scripts/test-presets.ts` (0 Neurons) · test-v6 ยังผ่าน · **ยังไม่ได้ทดสอบกับ GLM/DeepSeek จริง และไม่ได้รัน tsc**
