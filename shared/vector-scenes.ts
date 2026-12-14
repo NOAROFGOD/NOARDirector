@@ -5,14 +5,20 @@ import { outputGText, type OutputG } from './pipeline'
 export const VECTOR_MAX_TOKENS = 200000 // ไม่จำกัดเอง ให้ allot() ตัดตามงบ Neurons ที่เหลือ
 export const VECTOR_SVG_MAX = 100000 // กันข้อมูลผิดปกติเท่านั้น
 
+const FALLBACK_BG = '<svg xmlns="http://www.w3.org/2000/svg" width="108" height="192" viewBox="0 0 108 192"><rect width="108" height="192" fill="#1b2140"/><ellipse cx="54" cy="140" rx="80" ry="24" fill="#2a3158"/></svg>'
 export const CAMS = ['still', 'in', 'out', 'left', 'right', 'up', 'down', 'shake', 'tilt', 'close'] as const
 export const VTRANS = ['cut', 'fade', 'wipe', 'dip'] as const
 export interface VectorShot {
   bg: string; actors: string[]; cam: string; fx?: string; hud?: string; label?: string
   at?: number[] // ตำแหน่งแกน X ของตัวละครแต่ละตัว 0-1 (โค้ดเติมจาก shared/vector-direct.ts) ไม่ใส่ = เรียงเท่ากัน
+  sub?: (typeof SUBS)[number] // สไตล์คำบรรยาย ไม่ใส่ = plain
+  card?: VectorCard // การ์ดข้อมูล (แสดงแทนป้าย/HUD ของช็อตนั้น)
   trans?: (typeof VTRANS)[number] // ทรานซิชันเข้าช็อตนี้ ไม่ใส่ = ตัดตรง
   size?: 'wide' | 'mid' | 'close' // ระยะภาพ (โค้ดเติมจาก shared/vector-direct.ts) ไม่ใส่ = wide
 }
+export const SUBS = ['plain', 'red_pill', 'yellow_text'] as const
+export const CARDS = ['text', 'bignumber', 'list', 'end_card'] as const
+export interface VectorCard { type: (typeof CARDS)[number]; title: string; items?: string[] }
 export interface VectorPlan { art: Record<string, string>; shots: VectorShot[] }
 
 export function buildVectorMessages(g: OutputG, guide = '') {
@@ -43,6 +49,9 @@ HUD (hud#), a drawn graphic around the subject, at least 4 shapes, never a plain
 - fx#/hud#: only when the line truly needs them. Draw at most 4 distinct fx and 3 distinct hud for the whole video and REUSE the same id across shots. Leave "fx"/"hud" out of shots that do not need them. A hud that is only a blank bar is useless: do not draw it.
 - "label": only for the 4-6 key moments, 2-5 Thai words, never two shots in a row.
 - cam has meaning: in=focus, out=reveal, left/right=follow, shake=impact only, close=detail.
+- Creative freedom: you may propose special moments yourself (insert close-up, flashback in another palette, reveal) using bg/p#/cam, as long as the story and facts stay unchanged.
+- "sub": caption style, "red_pill" for the punchline or peak, "yellow_text" for a key reply; omit otherwise. Use on at most a third of shots.
+- "card" (optional, at most 1 per 4 shots): {"type":"text|bignumber|list|end_card","title":"Thai","items":["..."]}. Only words and numbers found in the narration, never a source or "verified" claim. end_card only on the last shot.
 - hud/label never shows numbers that are not in the narration.
 SVG elements: g,path,circle,ellipse,rect,polygon,polyline,line,gradients. No text, images, style or filters.
 Your whole reply must fit about 25000 tokens; define the most important art first.${guide ? `\n${guide}` : ''}` },
@@ -90,8 +99,10 @@ function recoverArt(source: string): Record<string, string> {
 function validViewBox(id: string, svg: string): boolean {
   const m = svg.match(/viewBox="([^"]+)"/)
   if (!m) return false
-  const expected = /^(?:bg|fx|hud)/.test(id) ? '0 0 108 192' : '0 0 60 100'
-  return m[1].trim().replace(/,/g, ' ').replace(/\s+/g, ' ') === expected
+  const [x, y, w, h] = m[1].trim().split(/[\s,]+/).map(Number)
+  const ratio = /^(?:bg|fx|hud)/.test(id) ? 108 / 192 : 60 / 100
+  // ยอมรับสเกลอื่นที่สัดส่วนเดียวกัน (เช่น 1080x1920) เพราะตัวเล่นยืดตามกรอบอยู่แล้ว
+  return x === 0 && y === 0 && w > 0 && h > 0 && Math.abs(w / h - ratio) < 0.01
 }
 
 /** Validate and recover a VectorPlan. Complete assets survive a truncated response. */
@@ -116,6 +127,11 @@ export function parseVectorPlan(text: string, count: number): VectorPlan {
     })
   }
   const bgIds = Object.keys(art).filter((k) => /^bg\d+$/.test(k))
+  // ตัวละครผ่านแต่พื้นหลังเสียหมด: เก็บตัวละครไว้ ใช้พื้นหลังสำรอง แทนการทิ้งทั้งเรื่อง
+  if (!bgIds.length && Object.keys(art).some((k) => /^a\d+$/.test(k))) {
+    art.bg0 = FALLBACK_BG
+    bgIds.push('bg0')
+  }
   if (!bgIds.length) throw new Error('DeepSeek ไม่ได้ส่งพื้นหลัง SVG ที่ผ่านการตรวจสอบ')
   let last = bgIds[0]
   const shots = Array.from({ length: count }, (_, i) => {
@@ -127,8 +143,16 @@ export function parseVectorPlan(text: string, count: number): VectorPlan {
     const pick = (id: unknown, kind: string) => typeof id === 'string' && new RegExp(`^${kind}\\d+$`).test(id) && art[id] ? id : undefined
     const cam = CAMS.includes(s.cam) ? s.cam : 'still'
     const label = typeof s.label === 'string' ? s.label.trim().slice(0, 80) : undefined
+    const str = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
+    const title = str(s.card?.title, 60)
+    const items: string[] = Array.isArray(s.card?.items) ? s.card.items.map((x: unknown) => str(x, 40)).filter(Boolean).slice(0, 3) : []
+    const card: VectorCard | undefined = title && CARDS.includes(s.card.type) && (s.card.type !== 'end_card' || i === count - 1)
+      ? { type: s.card.type, title, ...(items.length ? { items } : {}) }
+      : undefined
     return {
       bg: last, actors, cam,
+      ...(SUBS.includes(s.sub) && s.sub !== 'plain' ? { sub: s.sub as VectorShot['sub'] } : {}),
+      ...(card ? { card } : {}),
       ...(pick(s.fx, 'fx') ? { fx: pick(s.fx, 'fx') } : {}),
       ...(pick(s.hud, 'hud') ? { hud: pick(s.hud, 'hud') } : {}),
       ...(label ? { label } : {}),

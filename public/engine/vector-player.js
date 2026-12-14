@@ -28,6 +28,25 @@ function fitLabel(c, text, maxW) {
   return { size, lines: out };
 }
 
+// การ์ดครีม: เด้งลงจากบน จางออกท้ายช็อต, end_card เต็มจอและค้างจนจบ
+function drawCard(c, card, age, alpha, W, H) {
+  const end = card.type === 'end_card', big = card.type === 'bignumber';
+  const items = card.items || [], u = clamp(age / 0.35, 0, 1), e = 1 - (1 - u) ** 3;
+  const boxH = 70 + (big ? 140 : 80) + items.length * 58;
+  const y = end ? H * 0.3 : ZONE.label - (1 - e) * 60;
+  c.globalAlpha = end ? u : alpha;
+  c.fillStyle = '#f4ead8';
+  if (end) c.fillRect(0, 0, W, H); else c.fillRect(70, y, W - 140, boxH);
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2a1c14';
+  c.font = `800 ${big ? 120 : end ? 76 : 52}px Kanit, Prompt, sans-serif`;
+  c.fillText(card.title, W / 2, y + (big ? 105 : 75), W - 200);
+  c.font = '600 40px Prompt, sans-serif';
+  items.forEach((t, i) => {
+    c.globalAlpha = (end ? u : alpha) * clamp((age - 0.3 - i * 0.25) / 0.2, 0, 1);
+    c.fillText(t, W / 2, y + (big ? 220 : 165) + i * 58, W - 220);
+  });
+}
+
 window.VectorPlayer = {
   async load(art) {
     const out = {};
@@ -147,8 +166,9 @@ window.VectorPlayer = {
     // HUD + ป้ายหัวข้อ: เด้งเข้าตอนต้นช็อต จางออกท้ายช็อต
     const pop = Math.min(1, age / 0.25), tail = clamp((dur - age) / 0.25, 0, 1);
     c.globalAlpha = base * pop * tail;
-    if (images[shot.hud] && !images[shot.hud].isBlank) c.drawImage(images[shot.hud], 0, (1 - pop) * -60, W, H);
-    if (shot.label) {
+    if (!shot.card && images[shot.hud] && !images[shot.hud].isBlank) c.drawImage(images[shot.hud], 0, (1 - pop) * -60, W, H);
+    if (shot.card) drawCard(c, shot.card, age, base * pop * tail, W, H);
+    else if (shot.label) {
       const f = fitLabel(c, shot.label, W - 160), lh = f.size * 1.25, boxH = lh * f.lines.length + 36;
       const w = Math.max(...f.lines.map((l) => c.measureText(l).width)) + 64, y0 = ZONE.label - (1 - pop) * 40;
       c.fillStyle = 'rgba(10,16,32,.78)'; c.fillRect((W - w) / 2, y0, w, boxH);

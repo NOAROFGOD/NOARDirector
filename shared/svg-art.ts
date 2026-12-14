@@ -9,7 +9,8 @@ export interface ShotArt { id: string; at: (typeof ART_SPOTS)[number] }
 /** คืน SVG ที่สะอาด หรือ null ถ้าใช้ไม่ได้ (ตัดกลาง/แท็กไม่ปิด/ไม่มี viewBox) */
 export function cleanSvg(input: unknown, max = SVG_MAX): string | null {
   if (typeof input !== 'string' || input.length > max) return null
-  const src = input.trim()
+  // โมเดลมักใส่คอมเมนต์ / XML prolog / title ซึ่งไม่มีผลกับภาพ ตัดออกก่อนตรวจ (ผลลัพธ์ยังประกอบใหม่จากแท็กที่อนุญาตเท่านั้น)
+  const src = input.replace(/<!--[\s\S]*?-->|<\?xml[^>]*\?>|<(title|desc)\b[^<>]*>[^<>]*<\/\1>/g, '').trim()
   const re = /<(\/?)([A-Za-z]+)((?:\s+[A-Za-z_:][\w:.-]*\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))*)\s*(\/?)>/g
   const stack: string[] = []
   const ids = new Set<string>()

@@ -7,6 +7,8 @@ const db = { prepare: (sql: string) => { const s: any = { bind: () => s, run: as
 const ref = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('k'))).toString('hex')
 const assets = { fetch: async (u: string) => new Response(readFileSync(`public${new URL(u).pathname}`)) }
 const svg = '<svg viewBox="0 0 100 100"><rect x="5" y="20" width="90" height="70" rx="8" fill="#e8b04a" stroke="#3a2010" stroke-width="4"/><circle cx="50" cy="20" r="14" fill="#d9402f"/></svg>'
+const bg = svg.replace('0 0 100 100', '0 0 108 192')
+const actor = svg.replace('0 0 100 100', '0 0 60 100')
 const calls: string[] = []
 const AI = { async run(model: string, input: any) {
   calls.push(model)
@@ -14,7 +16,7 @@ const AI = { async run(model: string, input: any) {
   if (model === SCRIPT_MODEL) text = ['T|7 วิธีหนีแฟน', 'C|ต้น|จอมแผน', 'C|ฟ้า|จับผิด', ...Array.from({ length: 20 }, (_, i) => `S|ห้องที่ ${Math.floor(i / 4)}|ต้นลองแผนใหม่หมายเลข ${i + 1} แต่ฟ้ารู้ทันอีก`), 'E|รอดไหม'].join('\n')
   else {
     const n = input.messages[1].content.split('\n').filter((l: string) => /^S\d+ \|/.test(l)).length
-    text = JSON.stringify({ shots: Array.from({ length: n }, (_, i) => ({ bg: i % 8 < 4 ? 'bg1' : 'bg2', actors: ['a1', 'p1'], cam: 'in' })), art: { bg1: svg, bg2: svg.replace('e8b04a', '224466'), a1: svg, p1: svg } })
+    text = JSON.stringify({ shots: Array.from({ length: n }, (_, i) => ({ bg: i % 8 < 4 ? 'bg1' : 'bg2', actors: ['a1', 'p1'], cam: 'in' })), art: { bg1: bg, bg2: bg.replace('e8b04a', '224466'), a1: actor, p1: actor } })
   }
   const sse = `data: ${JSON.stringify({ response: text })}\n\ndata: ${JSON.stringify({ response: '', usage: { prompt_tokens: 900, completion_tokens: 700 } })}\n\ndata: [DONE]\n\n`
   return new Response(sse).body

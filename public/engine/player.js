@@ -18,12 +18,17 @@
     for (let i = 0; i < lines.length; i += 2) out.push(lines.slice(i, i + 2));
     return out;
   }
-  function caption(lines) {
+  function caption(lines, style) {
     c.font = '800 64px Kanit, Prompt, sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     c.lineWidth = 11; c.strokeStyle = '#2a140c'; c.fillStyle = '#fff';
     lines.forEach((l, i) => {
       const y = 1500 + (i - (lines.length - 1) / 2) * 92;
+      if (style === 'red_pill') {
+        const w = Math.min(960, c.measureText(l.trim()).width) + 48;
+        c.fillStyle = '#d32f36'; c.fillRect(540 - w / 2, y - 45, w, 90);
+      }
+      c.fillStyle = style === 'yellow_text' ? '#ffd84a' : '#fff';
       c.strokeText(l.trim(), 540, y, 960); c.fillText(l.trim(), 540, y, 960);
     });
   }
@@ -57,7 +62,7 @@
     c.globalAlpha = 1; c.fillStyle = '#1b2233'; c.fillRect(0, 0, 1080, 1920);
     if (v && v.shots.length) drawVector(i, t, v);
     const parts = s.say.split('|').map((x) => x.trim()).filter(Boolean).flatMap(pages);
-    if (parts.length) caption(parts[Math.min(parts.length - 1, Math.floor((t - s.start) / dur * parts.length))]);
+    if (parts.length) caption(parts[Math.min(parts.length - 1, Math.floor((t - s.start) / dur * parts.length))], v && v.shots[i] && v.shots[i].sub);
     if (story.brand) { c.font = '700 34px Prompt, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(story.brand, 540, 92); }
   }
   window.OP = {

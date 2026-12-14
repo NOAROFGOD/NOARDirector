@@ -134,10 +134,21 @@ export function checkVector<S extends { actors: string[]; label?: string }, V ex
     removed++
     return { ...s, label: undefined }
   })
+  if (shots.some((s) => (s as { bg?: string }).bg === 'bg0')) warnings.push('พื้นหลังที่ DeepSeek วาดไม่ผ่านการตรวจ ใช้พื้นหลังสำรอง (ตัวละครยังอยู่)')
+  let cards = 0
+  const safe = shots.map((s, i) => {
+    const card = (s as { card?: { title: string; items?: string[] } }).card
+    if (!card) return s
+    const said = new Set(digits(lines.join(' ')))
+    if (digits([card.title, ...(card.items ?? [])].join(' ')).every((n) => said.has(n))) return s
+    cards++
+    return { ...shots[i], card: undefined }
+  })
+  if (cards) warnings.push(`ตัดการ์ด ${cards} ใบ เพราะมีตัวเลขที่ไม่อยู่ในบท`)
   if (removed) warnings.push(`ตัดข้อความบนจอ ${removed} จุด เพราะมีตัวเลขที่ไม่อยู่ในบท`)
   const empty = shots.filter((s) => !s.actors.length).length // นับช็อตที่ไม่มีทั้งตัวละครและของ
   if (empty > shots.length / 2) warnings.push(`${empty}/${shots.length} ช็อตไม่มีตัวละครหรือวัตถุ ภาพอาจเรียบ`)
-  return { vector: { ...vector, shots } as V, warnings }
+  return { vector: { ...vector, shots: safe } as V, warnings }
 }
 
 // ── บทต้องพูดถึงหัวข้อที่ผู้ใช้สั่งจริง (GLM มักเล่าอ้อมจนไม่เอ่ยชื่อเรื่องเลย) ตรวจด้วยโค้ด 0 Neurons ──
