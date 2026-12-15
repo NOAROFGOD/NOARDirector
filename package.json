@@ -1,7 +1,7 @@
 {
   "name": "paper-story-studio",
   "private": true,
-  "version": "10.3.0",
+  "version": "10.1.0",
   "type": "module",
   "engines": {
     "node": ">=18.18"
@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/build-skill-pack.mjs && tsx scripts/test-art-recovery.ts && tsx scripts/test-models.ts && tsx scripts/test-presets.ts && tsx scripts/test-production-v2.ts && tsx scripts/test-skill.ts && tsx scripts/test-vector.ts && tsx scripts/test-e2e.ts && tsx scripts/test-v6.ts && tsx scripts/test-production-audit.ts && tsx scripts/test-advanced-audit.ts && tsx scripts/test-audio-quality.ts && tsx scripts/test-project-versions.ts && tsx scripts/test-server-fixes.ts && tsx scripts/test-features.ts",
+    "test": "node scripts/build-skill-pack.mjs && tsx scripts/test-art-recovery.ts && tsx scripts/test-models.ts && tsx scripts/test-presets.ts && tsx scripts/test-production-v2.ts && tsx scripts/test-skill.ts && tsx scripts/test-vector.ts && tsx scripts/test-e2e.ts && tsx scripts/test-v6.ts && tsx scripts/test-production-audit.ts && tsx scripts/test-advanced-audit.ts && tsx scripts/test-audio-quality.ts && tsx scripts/test-project-versions.ts && tsx scripts/test-server-fixes.ts",
     "build:skills": "node scripts/build-skill-pack.mjs",
     "prebuild": "node scripts/build-skill-pack.mjs"
   },

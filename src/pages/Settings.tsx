@@ -2,20 +2,10 @@ import { useEffect, useState } from 'react'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { getVoiceConfig, type VoiceConfig } from '../audio/api'
 import { VOICES } from '../../shared/audio'
-import { Button, Container, Field, PageHeader, Panel, Toggle } from '../components/ui'
-import { useDraft } from '../store'
-import { initialDraft } from '../data/mock'
-import { useToast } from '../lib/toast'
-import { clearCoverCache, coverCacheInfo, fmtBytes, localStorageBytes, readReduceMotion, setReduceMotion } from '../lib/prefs'
+import { Container, Field, PageHeader, Panel } from '../components/ui'
 
 // เหลือเฉพาะค่าที่ใช้งานจริง: เสียงบรรยาย (บันทึกในเครื่อง) และสถานะบริการเสียง
 export default function Settings() {
-  const toast = useToast()
-  const { setDraft, draft } = useDraft()
-  const [motion, setMotion] = useState(readReduceMotion)
-  const [cache, setCache] = useState(coverCacheInfo)
-  const [total, setTotal] = useState(localStorageBytes)
-  const refreshUsage = () => { setCache(coverCacheInfo()); setTotal(localStorageBytes()) }
   const [cfg, setCfg] = useState<VoiceConfig | null>(null)
   const [cfgError, setCfgError] = useState('')
   const [narrator, setNarrator] = useState(() => { try { return localStorage.getItem('noar.narratorVoice') ?? '' } catch { return '' } })
@@ -42,23 +32,6 @@ export default function Settings() {
               {options.map((o) => <option key={o.id} value={o.id}>{o.label} · {o.provider}</option>)}
             </select>
           </Field>
-        </Panel>
-
-        <Panel title="การแสดงผล" hint="เก็บในเครื่องนี้">
-          <Toggle checked={motion} onChange={(v) => { setMotion(v); setReduceMotion(v) }} label="ลดการเคลื่อนไหว" hint="ปิดแอนิเมชันของหน้าเว็บ (ไม่กระทบวิดีโอที่สร้าง)" />
-        </Panel>
-
-        <Panel title="พื้นที่ในเครื่อง" hint={`ใช้ไปประมาณ ${fmtBytes(total)} · ภาพปกที่แคชไว้ ${cache.count} รูป (${fmtBytes(cache.bytes)})`}>
-          <div className="flex flex-wrap gap-3">
-            <Button size="sm" disabled={!cache.count} onClick={() => { toast(`ล้างภาพปก ${clearCoverCache()} รูปแล้ว`); refreshUsage() }}>ล้างแคชภาพปก</Button>
-            <Button size="sm" variant="danger" disabled={!draft.shots.length} onClick={() => {
-              if (!window.confirm('ล้างร่างที่ค้างในเครื่องนี้? โปรเจกต์ที่บันทึกบนเซิร์ฟเวอร์ไม่ถูกลบ')) return
-              setDraft(initialDraft)
-              toast('ล้างร่างในเครื่องแล้ว', 'info')
-              refreshUsage()
-            }}>ล้างร่างในเครื่อง</Button>
-          </div>
-          <p className="mt-3 text-[13px] text-ink-400">ภาพปกจะถูกวาดใหม่อัตโนมัติเมื่อเปิดหน้า “หนังของฉัน”</p>
         </Panel>
 
         <Panel title="การเชื่อมต่อ" hint="สถานะบริการเสียง">

@@ -1,11 +1,9 @@
 import { useNavigate } from 'react-router-dom'
-import { Check, ClipboardCopy, Plus, Trash2 } from 'lucide-react'
+import { Check, Plus, Trash2 } from 'lucide-react'
 import { Badge, Button, Container, EmptyState, Field, PageHeader, Panel, Progress, cn } from '../components/ui'
 import { genres, scenes } from '../data/mock'
 import { SaveBar } from '../components/ProjectTools'
 import { useDraft } from '../store'
-import { useToast } from '../lib/toast'
-import { copyText } from '../lib/prefs'
 import type { Genre } from '../types'
 
 type Check = { ok: boolean; label: string }
@@ -46,7 +44,6 @@ function Readiness({ checks, compact }: { checks: Check[]; compact?: boolean }) 
 export default function StorySetup() {
   const nav = useNavigate()
   const { draft, patch, updateShot, addShot, removeShot } = useDraft()
-  const toast = useToast()
 
   const checks: Check[] = [
     { ok: draft.title.trim().length > 0, label: 'มีชื่อเรื่อง' },
@@ -148,8 +145,6 @@ export default function StorySetup() {
                   {draft.hashtags.map((h) => <Badge key={h} tone="iris">{h}</Badge>)}
                 </div>
               )}
-              <button type="button" onClick={async () => toast((await copyText([draft.caption.trim(), draft.hashtags.join(' ')].filter(Boolean).join('\n\n'))) ? 'คัดลอกแคปชันและแฮชแท็กแล้ว' : 'คัดลอกไม่สำเร็จ', 'ok')}
-                className="inline-flex items-center gap-1.5 text-[14px] text-gold-300 hover:underline"><ClipboardCopy size={14} />คัดลอกแคปชัน + แฮชแท็ก</button>
             </div>
           </Panel>
         </aside>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Download, Film, SlidersHorizontal, Volume2, Wrench, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Film, SlidersHorizontal, Volume2, X } from 'lucide-react'
 import { Button, Container, EmptyState, Field, PageHeader, Panel, Tabs, cn } from '../components/ui'
 import MoviePreview from '../components/MoviePreview'
 import { previewProduction } from '../api'
@@ -9,7 +9,6 @@ import { SaveBar } from '../components/ProjectTools'
 import ProjectVersions from '../components/ProjectVersions'
 import AudioPanel, { AudioBoundary } from '../components/AudioPanel'
 import ExportPanel from '../components/ExportPanel'
-import { ShotCounter, StudioBatchPanel, StudioStats, StudioToolbar } from '../components/StudioTools'
 import { useAudio } from '../audio/useAudio'
 import { useDraft } from '../store'
 import type { Shot } from '../types'
@@ -19,7 +18,7 @@ const cams: Shot['cam'][] = ['still', 'push', 'pull', 'left', 'right', 'up', 'do
 const camLabel: Record<Shot['cam'], string> = { still: 'นิ่ง', push: 'ดันกล้องเข้า', pull: 'ดึงกล้องออก', left: 'แพนซ้าย', right: 'แพนขวา', up: 'แพนขึ้น', down: 'แพนลง', shake: 'สั่นกระแทก', drift: 'ลอยช้าๆ' }
 const viewLabel: Record<Shot['view'], string> = { wide: 'กว้าง', mid: 'กลาง', close: 'ใกล้', face: 'ใบหน้า' }
 
-type Tab = 'shot' | 'audio' | 'export' | 'tools'
+type Tab = 'shot' | 'audio' | 'export'
 
 export default function MovieStudio() {
   const warnings: string[] = (useLocation().state as { warnings?: string[] } | null)?.warnings ?? []
@@ -68,8 +67,6 @@ export default function MovieStudio() {
 
       <SaveBar />
       {draft.projectId && <ProjectVersions projectId={draft.projectId} />}
-      <StudioStats />
-      <StudioToolbar idx={cur} setIdx={setIdx} />
 
       {/* ฟิล์มสตริป: เลือกช็อตที่จะแก้ */}
       <Panel title="ไทม์ไลน์" hint={`ช็อต ${cur + 1} จาก ${total}`} className="mb-6" bodyClassName="px-4 pb-4 pt-4 sm:px-6 sm:pb-6">
@@ -123,7 +120,6 @@ export default function MovieStudio() {
           <Tabs<Tab> value={tab} onChange={setTab} options={[
             { value: 'shot', label: `ช็อต ${cur + 1}`, icon: SlidersHorizontal },
             { value: 'audio', label: 'เสียง', icon: Volume2 },
-            { value: 'tools', label: 'เครื่องมือ', icon: Wrench },
             { value: 'export', label: 'ส่งออก', icon: Download },
           ]} />
 
@@ -132,7 +128,6 @@ export default function MovieStudio() {
               <div className="space-y-4">
                 <Field label="คำบรรยาย (ใช้ | แบ่งท่อน)">
                   <textarea className="field min-h-[84px] resize-y" value={shot.say} onChange={(e) => updateShot(shot.id, { say: e.target.value })} />
-                  <div className="mt-1.5"><ShotCounter say={shot.say} sec={secPerShot} /></div>
                 </Field>
                 <Field label="ฉาก">
                   <select className="field" value={shot.bg} onChange={(e) => updateShot(shot.id, { bg: e.target.value })}>
@@ -183,10 +178,6 @@ export default function MovieStudio() {
             <AudioBoundary>
               <AudioPanel a={audio} base={base!} />
             </AudioBoundary>
-          </div>
-
-          <div className={tab === 'tools' ? '' : 'hidden'}>
-            <StudioBatchPanel />
           </div>
 
           <div className={tab === 'export' ? '' : 'hidden'}>

@@ -97,11 +97,3 @@ button:not(:disabled):active { transform: scale(.97); }
   .scroll-progress { display: block; position: fixed; z-index: 50; left: 0; right: 0; top: 0; height: 3px; transform-origin: left; background: linear-gradient(90deg, #0071e3, #bf5af2); animation: grow linear both; animation-timeline: scroll(); }
   @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 }
-
-/* โหมดลดการเคลื่อนไหว (ผู้ใช้เปิดเองในตั้งค่า) */
-[data-reduce-motion] *, [data-reduce-motion] *::before, [data-reduce-motion] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  scroll-behavior: auto !important;
-  transition-duration: 0.01ms !important;
-}

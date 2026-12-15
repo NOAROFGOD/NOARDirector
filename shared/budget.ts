@@ -118,7 +118,9 @@ export function capAi(ai: Ai, cap: number) {
       } else {
         payload.max_tokens = max
         payload.max_completion_tokens = max
-        if (EFFORT[model]) payload.reasoning_effort = EFFORT[model]
+        // ผู้เรียกกำหนดระดับ reasoning เองได้ (เช่น บทใช้ low เพื่อไม่ให้ reasoning กินโทเคนจนไม่เหลือให้เขียนบท)
+        const effort = input.reasoning_effort ?? EFFORT[model]
+        if (effort) payload.reasoning_effort = effort
       }
       const settle = (result: unknown) => {
         const u = readUsage(result)
