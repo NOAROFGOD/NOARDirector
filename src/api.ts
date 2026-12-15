@@ -81,6 +81,7 @@ export async function generate(r: DirectorRequest, onProgress: (p: GenerateProgr
     const lines = buf.split('\n')
     buf = lines.pop()!
     for (const line of lines) {
+      if (!line.trim()) continue // บรรทัดว่างจาก proxy/keep-alive ทำให้ JSON.parse ล้มทั้งงาน
       const m = JSON.parse(line)
       if (m.error) throw new ApiError(m.error, 'ai_failed')
       if (m.done) return m.done
@@ -156,3 +157,12 @@ export function saveDraft(d: Draft) {
   const meta = { ...d.production!.meta, genre: d.genre }
   return call<{ id: string; production: Production; warnings: string[] }>(`/api/projects/${d.projectId}`, 'PUT', { meta, plan: draftToPlan(d) })
 }
+
+
+export interface ProjectVersion { id: string; created_at: string; reason: string; title: string }
+export const listProjectVersions = (id: string) => call<{ versions: ProjectVersion[] }>(`/api/projects/${id}/versions`)
+export const restoreProjectVersion = (id: string, snapshotId: string) =>
+  call<{ ok: boolean; id: string; production: Production }>(`/api/projects/${id}/versions`, 'POST', { snapshotId })
+
+export const createProjectVersionSnapshot = (id: string) =>
+  call<{ ok: boolean; snapshotId: string }>(`/api/projects/${id}/versions`, 'POST', { action: 'snapshot' })

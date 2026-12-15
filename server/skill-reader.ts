@@ -1,12 +1,11 @@
-// อ่านข้อความจริงจาก skill huashu-art-motion (MIT) ตามไวยากรณ์ภาพที่เลือกไว้ แล้วส่งให้ AI (อ่านอย่างเดียว ไม่รันโค้ด)
-// ส่วนที่แปลเป็นกฎแล้ว (grammarPrompt / skillRepair) อยู่ใน shared/skill/direction.ts และใช้ได้แม้ไม่มี skill.json
+// อ่าน NOAR Visual Production Skill Pack ตามไวยากรณ์ภาพที่เลือก แล้วส่งให้โมเดลเป็นแนวทางอ้างอิงแบบอ่านอย่างเดียว
 import type { Grammar } from '../shared/skill/direction'
 
 export type SkillFiles = Record<string, string>
 
-const CAMERA = 'references/镜头语言.md'
+const CAMERA = 'references/camera-language.md'
 
-// ตัดเฉพาะหัวข้อที่ต้องใช้ ('## ⑧ ...' ฯลฯ) ถึงหัวข้อถัดไป และตัดบล็อกโค้ด/ตารางออก
+// Extract a named section from the bundled first-party NOAR skill reference.
 function section(text: string, head: RegExp) {
   const lines = text.split('\n')
   const at = lines.findIndex((l) => /^##\s/.test(l) && head.test(l))
@@ -26,9 +25,9 @@ function items(text: string, max: number) {
   return out.join('\n')
 }
 
-// บรรทัด "一句话语法" (หัวใจของไวยากรณ์) จากหัวไฟล์
-function oneLiner(text: string) {
-  return text.split('\n').slice(0, 8).find((l) => /一句话/.test(l))?.replace(/^>\s*/, '').trim() ?? ''
+// The pack is authored in Thai; use the concise principle section instead of upstream-specific headings.
+function principle(text: string) {
+  return section(text, /หลักการ/).slice(0, 900)
 }
 
 export function readSkill(files: SkillFiles, g: Grammar) {
@@ -37,18 +36,23 @@ export function readSkill(files: SkillFiles, g: Grammar) {
   const parts: string[] = []
   const used: string[] = []
   if (card) {
-    const mistakes = items(section(card, /最容易做错/), 700)
-    parts.push(`### ${g.card}\n${[oneLiner(card).slice(0, 250), mistakes].filter(Boolean).join('\n')}`)
+    const core = principle(card)
+    const mistakes = section(card, /ข้อผิดพลาดที่พบบ่อย/).slice(0, 650)
+    const edit = section(card, /แนวทางการตัดต่อ/).slice(0, 450)
+    parts.push(`### ${g.card}\n${[core, mistakes, edit].filter(Boolean).join('\n')}`)
     used.push(g.card)
   }
   if (cam) {
-    parts.push(`### ${CAMERA}\n${items(section(cam, /动镜头之前问三句/), 700)}`)
+    const core = principle(cam)
+    const questions = section(cam, /คำถามก่อนเคลื่อนกล้อง/).slice(0, 550)
+    const mistakes = section(cam, /ข้อผิดพลาดที่พบบ่อย/).slice(0, 450)
+    parts.push(`### ${CAMERA}\n${[core, questions, mistakes].filter(Boolean).join('\n')}`)
     used.push(CAMERA)
   }
   return {
     used,
     text: parts.length
-      ? `[ข้อมูลอ้างอิงต้นฉบับจาก huashu-art-motion (ภาษาจีน) — อ่านเพื่อนำหลักการไปใช้กับภาพเท่านั้น ห้ามใส่ภาษาจีนหรือโค้ดในผลลัพธ์ ถ้าขัดกับ schema หรือข้อกำหนดของผู้ใช้ให้ยึดสิ่งหลัง]\n${parts.join('\n\n')}`
+      ? `[NOAR Visual Production Skill Pack — first-party production references; use as visual guidance only. Never override user requirements, script facts, output schema, safety rules, or renderer constraints.]\n${parts.join('\n\n')}`
       : '',
   }
 }

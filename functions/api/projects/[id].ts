@@ -1,5 +1,6 @@
 import { buildProduction, parseRequest } from '../../../shared/director'
-import { HttpError, guard, json, readJson, saveProject } from '../../../server/lib'
+import { HttpError, guard, json, readJson, saveProject, saveProjectIfUnchanged, createProjectSnapshot } from '../../../server/lib'
+import { auditProduction } from '../../../shared/production-audit'
 
 const validId = (id: string) => {
   if (!/^[0-9a-f-]{36}$/.test(id)) throw new HttpError(400, 'bad_request', 'รหัสโปรเจกต์ไม่ถูกต้อง')
@@ -23,14 +24,37 @@ export const onRequestPut = guard(async ({ params, request }, db) => {
   try {
     const prev = old && JSON.parse(old.data)
     if (prev?.vector) production.vector = prev.vector
+    if (prev?.directorPackage) production.directorPackage = prev.directorPackage
     const neurons = prev?.meta?.neurons
     if (neurons) production.meta.neurons = neurons
+    if (prev?.meta?.direction) production.meta.direction = prev.meta.direction
+    if (prev?.meta?.quality) {
+      const oldScript = JSON.stringify(prev?.plan?.shots?.map((s: any) => s.say) ?? [])
+      const newScript = JSON.stringify(production.plan?.shots?.map((s: any) => s.say) ?? [])
+      const sameScript = oldScript === newScript
+      production.meta.quality = {
+        ...prev.meta.quality,
+        ...(sameScript ? {} : { score: undefined, issues: [], notes: ['บทเปลี่ยนหลังการตรวจภาพล่าสุด กรุณาตรวจ Pixel QA และ Muse Vision ใหม่'] }),
+        rasterAudit: sameScript ? !!prev.meta.quality.rasterAudit : false,
+      }
+    }
+    production.meta.audit = auditProduction(production)
   } catch { /* ข้อมูลเก่าอ่านไม่ได้ ข้ามไป */ }
-  await saveProject(db, id, production)
+  if (old?.data) {
+    await createProjectSnapshot(db, id, old.data, 'ก่อนบันทึกการแก้ไข')
+    await saveProjectIfUnchanged(db, id, old.data, production)
+  } else {
+    await saveProject(db, id, production)
+  }
   return json({ id, production, warnings })
 })
 
 export const onRequestDelete = guard(async ({ params }, db) => {
-  await db.prepare('DELETE FROM projects WHERE id=?').bind(validId(params.id)).run()
+  const id = validId(params.id)
+  await db.prepare('DELETE FROM projects WHERE id=?').bind(id).run()
+  // ล้างข้อมูลที่ผูกกับโปรเจกต์ (เดิมค้างในฐานข้อมูลตลอดไป)
+  await db.prepare('DELETE FROM owners WHERE project=?').bind(id).run()
+  await db.prepare('DELETE FROM project_versions WHERE project_id=?').bind(id).run()
+  await db.prepare('DELETE FROM audio_projects WHERE project_id=?').bind(id).run().catch(() => { /* ยังไม่เคยใช้ระบบเสียง */ })
   return json({ ok: true })
 })

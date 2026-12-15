@@ -3,6 +3,7 @@
 import { PROVIDER_IDS, PROVIDER_LABEL, VOICES, AudioInputError, lineHash, prepareLine, sanitizeSettings, type AudioSettings, type ProviderId } from '../shared/audio'
 import { HttpError, type Env, type R2Bucket } from './lib'
 import { TtsError, defaultProvider, isReady, providers, requireProvider } from './tts'
+import { memoAsync } from './once'
 
 type DB = NonNullable<Env['DB']>
 
@@ -14,15 +15,13 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS audio_projects (project_id TEXT PRIMARY KEY, settings TEXT NOT NULL, updated TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS tts_usage (day TEXT PRIMARY KEY, chars INTEGER NOT NULL)',
 ]
-let ready: WeakSet<object> | undefined
-export async function ensureAudioSchema(db: DB) {
-  ready ??= new WeakSet()
-  if (ready.has(db)) return
+// binding ของ D1 ถูกสร้างใหม่ทุกคำขอ จึงใช้ WeakSet ผูกกับ db ไม่ได้ผล: ใช้ memo ระดับ isolate แทน
+export const ensureAudioSchema = memoAsync(async (db: DB) => {
   for (const sql of SCHEMA) await db.prepare(sql).run()
-  ready.add(db)
-}
+})
 
-const day = () => new Date().toISOString().slice(0, 10)
+// เวลาไทย (UTC+7) ให้ตรงกับ today() ของระบบโควตา/หน้า Admin
+const day = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10)
 const TIMEOUT_MS = 25_000
 const HASH = /^[0-9a-f]{64}$/
 

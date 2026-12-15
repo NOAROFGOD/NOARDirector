@@ -30,7 +30,9 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
       user = u
       ref = u.id
     }
-    await db.prepare('UPDATE quota SET count=count-1 WHERE k=?').bind(slot).run() // สำเร็จ ไม่นับ
+    await db.prepare('UPDATE quota SET count=MAX(0,count-1) WHERE k=?').bind(slot).run() // สำเร็จ ไม่นับ
+    // ล้างแถวโควตาเก่า (คีย์ขึ้นต้นด้วยวันที่ YYYY-MM-DD) กันตารางโตไม่หยุด
+    await db.prepare('DELETE FROM quota WHERE substr(k,1,10) < ?').bind(new Date(Date.now() + 7 * 3600_000 - 3 * 864e5).toISOString().slice(0, 10)).run().catch(() => {})
     await db.prepare('DELETE FROM sessions WHERE expires<=?').bind(Date.now()).run()
     const sid = crypto.randomUUID()
     await db.prepare('INSERT INTO sessions (id,user,ref,expires) VALUES (?,?,?,?)').bind(await sha(sid), user.id, ref, Date.now() + SESSION_SECONDS * 1000).run()

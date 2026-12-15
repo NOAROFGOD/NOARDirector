@@ -1,5 +1,5 @@
-// พรีเซ็ตสไตล์ภาพ (แปลงจากพรอมต์ผู้กำกับ GLM / ตัวสร้าง DeepSeek) ใช้ร่วมกัน 2 ที่:
-//   directors.ts      → GLM เลือก id ในช่อง Style Preset ของบรรทัด D|
+// พรีเซ็ตสไตล์ภาพสำหรับ GPT-OSS Master Director และ DeepSeek Vector Artist:
+//   directors.ts      → GPT-OSS เลือก id ในช่อง Style Preset ของบรรทัด D|
 //   vector-scenes.ts  → DeepSeek ได้ข้อกำหนดภาพของพรีเซ็ตนั้นตอนวาด SVG
 // หมายเหตุ: ตัวเล่นของโปรเจกต์นี้เป็น SVG นิ่ง จึงใช้ได้เฉพาะ "หน้าตาภาพ" (สี สัดส่วน แสง ฉาก)
 //   ไม่รวมสต็อปโมชัน 12fps หรือ Cinematic Grade แบบ post-process ซึ่งเป็นของตัวสร้าง HTML ในพรอมต์ต้นฉบับ
@@ -42,7 +42,7 @@ export function normalizePreset(raw?: string | null): string {
   return PRESET_IDS.find((id) => id === key) ?? 'CUSTOM'
 }
 
-/** ข้อความสำหรับ prompt GLM: รายการพรีเซ็ตและความหมายสั้น ๆ */
+/** ข้อความสำหรับ prompt Master Director: รายการพรีเซ็ตและความหมายสั้น ๆ */
 export function presetRuleForScript(): string {
   return `กฎ 8 สไตล์ภาพ: ช่อง Style Preset ใน D ต้องเป็นหนึ่งใน ${PRESET_IDS.join(' ')} (ถ้าผู้ใช้ระบุสไตล์ในข้อกำหนด ให้เลือกตัวที่ใกล้ที่สุด) เลือกตามเรื่อง:\n${STYLE_PRESETS.filter((p) => p.id !== 'CUSTOM').map((p) => `- ${p.id}: ${p.th}`).join('\n')}\nช่องสีหลักใน D ให้เข้ากับพรีเซ็ตที่เลือก ห้ามใช้ชุดสีเดิมทุกเรื่อง\n`
 }

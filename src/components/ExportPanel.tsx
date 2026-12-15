@@ -5,6 +5,7 @@ import type { useAudio } from '../audio/useAudio'
 import { renderService, useRenderState } from '../render/service'
 import { OUT, DEFAULT_FPS, FPS_OPTIONS, type Fps, type JobMeta } from '../render/types'
 import type { Support } from '../render/renderer'
+import { auditAudioTracks } from '../audio/quality'
 import RenderJobCard, { clockText } from './RenderJobCard'
 import { Badge, Button, Card } from './ui'
 
@@ -30,6 +31,7 @@ export default function ExportPanel({ audio, title, projectId, base }: { audio: 
   const silent = useMemo(() => audio.script.filter((l) => l.request && ['missing', 'error', 'generating'].includes(audio.clips[l.index]?.state ?? 'missing')).length, [audio.script, audio.clips])
   const production = audio.production ?? base
   const duration = production?.meta.duration ?? 0
+  const audioQuality = useMemo(() => production ? auditAudioTracks(audio.snapshot().tracks, production) : null, [production, audio.clips, audio.busy])
   const busy = renderService.busy
   const mine = rs.job && (rs.job.projectId === projectId) ? rs.job : null
 
@@ -59,6 +61,13 @@ export default function ExportPanel({ audio, title, projectId, base }: { audio: 
       </div>
 
       {how && <p className="text-[14px] leading-relaxed text-ink-400">{how}</p>}
+
+      {audioQuality && <div className="space-y-1 rounded-xl border border-ink-700/10 bg-white/60 p-3 text-xs text-ink-500">
+        <div className="flex items-center justify-between"><strong className="text-ink-200">Audio Quality Check</strong><span>{audioQuality.score}/100 · {audioQuality.voiceTracks} voice tracks</span></div>
+        <div>Peak {audioQuality.peak} · RMS {audioQuality.rms} · Clipping {(audioQuality.clippedRatio * 100).toFixed(2)}%</div>
+        {audioQuality.issues.slice(0, 4).map((issue) => <p key={issue.code} className={issue.severity === 'warning' ? 'text-amber-700' : 'text-ink-400'}>{issue.message} — {issue.recommendation}</p>)}
+        <p className="text-[10px] text-ink-400">ตรวจจาก AudioBuffer ที่โหลดในเบราว์เซอร์ ไม่ใช่การตรวจคำพูดหรือ Lip Sync</p>
+      </div>}
 
       {mine ? (
         <RenderJobCard job={mine} stats={rs.stats} active={renderService.busy} onChanged={refresh} />

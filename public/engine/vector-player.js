@@ -3,10 +3,10 @@
 //  - โซนปลอดภัย: ป้ายหัวข้ออยู่บน, คำบรรยาย (player.js) อยู่ล่าง, ตัวละครยืนเหนือโซนคำบรรยาย ไม่โดนบัง
 //  - กล้อง in/out/close ซูมเข้าหาตัวละคร (ไม่ใช่กลางภาพ) และไม่ซูมจนตัวละครหลุดขอบ
 //  - เงาใต้เท้า, โยกตัวเบาๆ, ป้ายหัวข้อย่อ/ตัดบรรทัดอัตโนมัติ, ทรานซิชัน fade/wipe/dip
-const ZONE = { label: 170, feet: 0.72, maxActorH: 0.44 }; // สัดส่วนของความสูงเฟรม
+const ZONE = { label: 170, feet: 0.68, maxActorH: 0.44 }; // feet 0.68 = เท้าอยู่เหนือแถบคำบรรยาย (เริ่มราว 0.70) ตัวละครไม่ถูกตัวหนังสือทับ // สัดส่วนของความสูงเฟรม
 const CAMERA = {
   // [ซูมเริ่ม, ซูมจบ, เลื่อนX, เลื่อนY, ซูมเข้าหาตัวละคร?]
-  still: [1, 1, 0, 0, 0], in: [1, 1.18, 0, 0, 1], out: [1.18, 1, 0, 0, 1], close: [1.3, 1.42, 0, 0, 1],
+  still: [1, 1.035, 0, 0, 0], in: [1, 1.18, 0, 0, 1], out: [1.18, 1, 0, 0, 1], close: [1.3, 1.42, 0, 0, 1],
   left: [1.18, 1.18, 1, 0, 0], right: [1.18, 1.18, -1, 0, 0], up: [1.18, 1.18, 0, 1, 0], down: [1.18, 1.18, 0, -1, 0],
   shake: [1.08, 1.08, 0, 0, 0], tilt: [1.16, 1.2, 0, 0, 0],
 };
@@ -141,8 +141,9 @@ window.VectorPlayer = {
     return shot.actors.filter((id) => images[id] && images[id].isProp).map((id, i) => {
       const img = images[id];
       const host = cast[i % (cast.length || 1)];
-      const w = host ? host.w * 0.55 : W * 0.55, h = w * img.height / img.width;
-      if (!host) return { img, w, h, x: W / 2 + i * w * 0.3, y: H * 0.42 };
+      let w = host ? host.w * 0.55 : W * 0.7, h = w * img.height / img.width;
+      if (!host && h > H * 0.46) { h = H * 0.46; w = h * img.width / img.height; } // ภาพแทรกของล้วน: ใหญ่เต็มตาแต่ไม่ล้นโซนคำบรรยาย
+      if (!host) return { img, w, h, x: W / 2 + i * w * 0.3, y: H * 0.4 };
       const side = host.x > W / 2 ? -1 : 1;
       return { img, w, h, x: host.x + side * host.w * 0.42, y: feet - host.h * 0.34 };
     });
@@ -204,12 +205,14 @@ window.VectorPlayer = {
       c.fillStyle = 'rgba(0,0,0,.26)';
       c.beginPath(); c.ellipse(a.x + par, feet + 8, a.w * 0.3 * (0.7 + 0.3 * u), a.h * 0.028, 0, 0, Math.PI * 2); c.fill();
       c.translate(a.x + par, feet); c.rotate(sway); c.translate(-a.x - par, -feet);
+      c.shadowColor = 'rgba(6,4,16,.45)'; c.shadowBlur = 26; c.shadowOffsetY = 10; // เงานุ่มแยกตัวละครออกจากพื้นหลัง
       c.drawImage(a.img, a.x - a.w / 2 + par, feet - a.h * breath + (1 - back) * 120, a.w, a.h * breath);
       c.restore();
     });
     this.props(images, shot, cast, W, H).forEach((a, i) => {
       c.save();
       c.globalAlpha = base * clamp(age / 0.3, 0, 1);
+      c.shadowColor = 'rgba(6,4,16,.4)'; c.shadowBlur = 22; c.shadowOffsetY = 12;
       c.translate(a.x + par, a.y + Math.sin(age * 1.6 + i) * 6); c.rotate(Math.sin(age * 0.9 + i) * 0.025);
       c.drawImage(a.img, -a.w / 2, -a.h / 2, a.w, a.h);
       c.restore();

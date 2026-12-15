@@ -1,5 +1,6 @@
 import { limitOf } from '../shared/plans'
 import { HttpError, type Env } from './lib'
+import { memoAsync } from './once'
 
 type DB = NonNullable<Env['DB']>
 export type User = { id: string; name: string; plan: 'admin' | 'free' | 'plus' | 'pro'; quota: number; expires: string | null }
@@ -17,7 +18,7 @@ export const cookie = (value: string, maxAge: number) =>
   `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`
 
 /** สร้างตารางที่ระบบสมาชิกใช้ (ฐานข้อมูลเดิมจะถูกเติมคอลัมน์ใหม่ให้เอง) */
-export async function ensureAuthSchema(db: DB) {
+export const ensureAuthSchema = memoAsync(async (db: DB) => {
   for (const q of [
     'CREATE TABLE IF NOT EXISTS keys (id TEXT PRIMARY KEY, name TEXT NOT NULL, plan TEXT NOT NULL, quota INTEGER NOT NULL, expires TEXT, banned INTEGER NOT NULL DEFAULT 0)',
     'CREATE TABLE IF NOT EXISTS quota (k TEXT PRIMARY KEY, count INTEGER NOT NULL)',
@@ -28,7 +29,7 @@ export async function ensureAuthSchema(db: DB) {
   ]) await db.prepare(q).run()
   for (const col of ['hint', 'note', 'created', 'activated', 'enc', 'plan_until'])
     try { await db.prepare(`ALTER TABLE keys ADD COLUMN ${col} TEXT`).run() } catch { /* มีคอลัมน์แล้ว */ }
-}
+})
 
 /** โหมดงบไม่อั้น: สวิตช์ที่ Admin ตั้ง ใช้กับการสร้างของ Admin เท่านั้น */
 export const readBoost = async (db: DB, u: User) =>
@@ -67,5 +68,5 @@ export async function consume(db: DB, u: User, _request: Request, kind: 'ai' | '
   const row = await db.prepare('INSERT INTO quota (k,count) VALUES (?,1) ON CONFLICT(k) DO UPDATE SET count=count+1 WHERE count<? RETURNING count')
     .bind(k, limitOf(u.plan, kind) ?? 1_000_000_000).first()
   if (!row) throw new HttpError(429, 'quota', `วันนี้ใช้สิทธิ์${kind === 'ai' ? 'เจนบท' : 'สร้างคลิป'}ครบแล้ว อัปเกรดได้ที่เมนู "บัญชีของฉัน"`)
-  return async () => { await db.prepare('UPDATE quota SET count=count-1 WHERE k=?').bind(k).run() }
+  return async () => { await db.prepare('UPDATE quota SET count=MAX(0,count-1) WHERE k=?').bind(k).run() }
 }

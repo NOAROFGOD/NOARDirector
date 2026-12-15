@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import type { Production } from '../../shared/director'
 import { toEngine } from '../engine/adapter'
 import { applyLook, LOOKS, lookFor, setLook } from '../render/looks'
 import { Button, cn } from './ui'
 import type { Transport } from '../audio/useAudio'
+import { auditContactSheet, type PixelAudit } from '../render/visual-feedback'
+import { ScanEye, Download, ShieldCheck, FileJson } from 'lucide-react'
+import { auditProduction, visualReviewSignature } from '../../shared/production-audit'
+import { buildCharacterDna } from '../../shared/advanced-audit'
+import { call } from '../api'
 
 const FPS = 24
 const W = 720
@@ -17,12 +22,13 @@ const write = (k: string, v: number) => {
   try { localStorage.setItem(k, String(v)) } catch { /* ที่เก็บเต็มหรือถูกปิด */ }
 }
 
-export default function MoviePreview({ production, id, index, onIndex, audio }: {
+export default function MoviePreview({ production, id, index, onIndex, audio, onProductionUpdated }: {
   production: Production
   id: string
   index: number
   onIndex: (i: number) => void
   audio?: Transport // ตัวเล่นเสียง (ถ้าพัง/ไม่มี ภาพเล่นต่อด้วยนาฬิกาของตัวเอง)
+  onProductionUpdated?: (production: Production) => void
 }) {
   // เรียกเสียงแบบกันพัง: ข้อผิดพลาดของเสียงต้องไม่ทำให้ลูปภาพหยุด
   const snd = (fn: (a: Transport) => void) => {
@@ -30,7 +36,7 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
   }
   const frameRef = useRef<HTMLIFrameElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const s = useRef({ t: read(`noar-pos:${id}`), drawn: -1, index: -1, cuts: [] as number[], ready: false })
+  const s = useRef({ t: read(`noar-pos:${id}`), drawn: -1, index: -1, cuts: [] as number[], ready: false, uiAt: 0 })
   const [engine, setEngine] = useState(0)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [note, setNote] = useState('')
@@ -39,6 +45,12 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
   const [time, setTime] = useState(s.current.t)
   const duration = production.meta.duration
   const [look, setPicked] = useState(() => lookFor(production.meta))
+  const [pixelAudit, setPixelAudit] = useState<PixelAudit | null>(null)
+  const [auditing, setAuditing] = useState(false)
+  const [museReview, setMuseReview] = useState<any>(null)
+  const [museReviewing, setMuseReviewing] = useState(false)
+  const productionAudit = useMemo(() => auditProduction(production), [production])
+  const characterDna = useMemo(() => buildCharacterDna(production.vector?.art), [production.vector?.art])
 
   const shotAt = (t: number) => {
     let i = 0
@@ -46,7 +58,7 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
     return i
   }
 
-  const render = (force = false) => {
+  const render = (force = false, activeLook = look) => {
     const win = frameRef.current?.contentWindow as any
     const g = canvasRef.current?.getContext('2d')
     if (!s.current.ready || !win || !g) return
@@ -57,9 +69,10 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
     try {
       win.OP.draw(t)
       g.drawImage(win.document.getElementById('cv'), 0, 0, W, H)
-      applyLook(g, lookFor(production.meta))
+      applyLook(g, activeLook)
     } catch (e) {
       console.error(e)
+      s.current.drawn = -1
       setNote('วาดบางเฟรมไม่สำเร็จ ข้ามเฟรมนั้น')
       return
     }
@@ -73,7 +86,8 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
       g.moveTo(x + 90, 0); g.lineTo(x + W * 1.25 + 90, 0); g.lineTo(x + W * 1.25 - 90, H); g.lineTo(x - 90, H)
       g.fill()
     }
-    setTime(t)
+    const uiNow = performance.now()
+    if (uiNow - s.current.uiAt >= 200) { setTime(t); s.current.uiAt = uiNow }
     const i = shotAt(t)
     if (i !== s.current.index) {
       s.current.index = i
@@ -155,6 +169,52 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
     return () => document.removeEventListener('visibilitychange', hide)
   }, [id])
 
+  const runPixelAudit = async () => {
+    const win = frameRef.current?.contentWindow as any
+    if (!s.current.ready || !win?.OP || !canvasRef.current) return
+    setAuditing(true); setPixelAudit(null)
+    const previous = s.current.t
+    try {
+      const count = Math.min(production.timeline.length, 36)
+      const frames: HTMLCanvasElement[] = []
+      const shotNumbers: number[] = []
+      const selected = Array.from({ length: count }, (_, i) => count === 1 ? 0 : Math.round(i * (production.timeline.length - 1) / (count - 1)))
+      for (const shotIndex of selected) {
+        const shot = production.timeline[shotIndex]
+        const t = Math.min(duration - 1 / FPS, shot.start + Math.min(0.8, Math.max(0.2, (shot.end - shot.start) / 2)))
+        win.OP.draw(t)
+        const frame = document.createElement('canvas'); frame.width = W; frame.height = H
+        const ctx = frame.getContext('2d')!
+        ctx.drawImage(win.document.getElementById('cv'), 0, 0, W, H)
+        applyLook(ctx, look)
+        frames.push(frame)
+        shotNumbers.push(shotIndex + 1)
+        await new Promise(resolve => requestAnimationFrame(() => resolve(null)))
+      }
+      setPixelAudit(auditContactSheet(frames, shotNumbers))
+    } catch (e) { setNote(`ตรวจภาพไม่สำเร็จ: ${e instanceof Error ? e.message : String(e)}`) }
+    finally { s.current.t = previous; render(true); setAuditing(false) }
+  }
+
+  const runMuseVisionReview = async () => {
+    if (!pixelAudit || id === 'draft') return
+    setMuseReviewing(true); setMuseReview(null)
+    try {
+      const result = await call<{ ok: boolean; review: { score: number; issues: string[]; notes: string[]; fixes: { assetId: string; problem: string; instruction: string; priority: string }[] }; patchedAssets: string[]; repairRejected: string[]; repairSkipped: boolean; saved: boolean; production: Production; privacy: string }>('/api/visual-review', 'POST', { projectId: id, image: pixelAudit.contactSheet, signature: visualReviewSignature(production) })
+      setMuseReview(result)
+      if (result.saved && result.production) onProductionUpdated?.(result.production)
+    } catch (e) { setNote(`Muse Vision Review ไม่สำเร็จ: ${e instanceof Error ? e.message : String(e)}`) }
+    finally { setMuseReviewing(false) }
+  }
+
+  const downloadIntegrityReport = () => {
+    const payload = { ...productionAudit, visualPixelAudit: pixelAudit ? { ...pixelAudit, contactSheet: '[contact sheet omitted from JSON; download image separately]' } : null }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a'); a.href = url; a.download = `noar-integrity-${id}.json`; a.click()
+    URL.revokeObjectURL(url)
+  }
+
   // เลือกช็อตจากภายนอก -> ข้ามไปช็อตนั้น
   useEffect(() => {
     if (s.current.ready && index !== s.current.index && production.timeline[index]) {
@@ -176,9 +236,48 @@ export default function MoviePreview({ production, id, index, onIndex, audio }: 
           </div>
         )}
       </div>
+      <section className="space-y-2 rounded-xl border border-ink-700/10 bg-white/70 p-3 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2"><ShieldCheck size={15}/><strong>Production Integrity</strong><span className={cn('rounded-full px-2 py-0.5 font-semibold', productionAudit.status === 'PASS' ? 'bg-emerald-100 text-emerald-800' : productionAudit.status === 'BLOCKED' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800')}>{productionAudit.status} · {productionAudit.score}/100</span></div>
+          <Button size="sm" variant="ghost" icon={FileJson} onClick={downloadIntegrityReport}>JSON</Button>
+        </div>
+        <div className="grid grid-cols-4 gap-2 text-center">
+          <div><strong className="block text-sm">{productionAudit.metrics.shots}</strong><span className="text-ink-400">Shots</span></div>
+          <div><strong className="block text-sm">{productionAudit.metrics.assets}</strong><span className="text-ink-400">SVG assets</span></div>
+          <div><strong className="block text-sm">{productionAudit.metrics.vectorCoverage}%</strong><span className="text-ink-400">Coverage</span></div>
+          <div><strong className="block text-sm">{characterDna.length}</strong><span className="text-ink-400">DNA Groups</span></div>
+        </div>
+        <div className="flex items-center justify-between text-[11px] text-ink-500"><span>Issues: {productionAudit.counts.critical} critical · {productionAudit.counts.warning} warning · {productionAudit.counts.info} info</span><span>Character DNA: source fingerprint</span></div>
+        {productionAudit.issues.length > 0 && <ul className="max-h-36 list-disc space-y-1 overflow-y-auto pl-5 text-amber-800">{productionAudit.issues.slice(0, 12).map((x, i) => <li key={`${x.code}-${i}`}>{x.message} — {x.recommendation}</li>)}</ul>}
+        <p className="text-ink-400">การตรวจโครงสร้างและความสมบูรณ์ของโปรเจกต์แบบ deterministic ไม่ใช่การรับรองคุณภาพเชิงศิลปะ</p>
+      </section>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="secondary" icon={ScanEye}  disabled={state !== 'ready' || auditing} onClick={runPixelAudit}>
+          {auditing ? 'กำลังตรวจภาพจริง…' : 'ตรวจภาพจริงทุกฉาก'}
+        </Button>
+        {pixelAudit && <span className="text-xs text-ink-400">Pixel QA: {pixelAudit.score}/100 · {pixelAudit.issues.length} ข้อสังเกต</span>}
+        <Button size="sm" variant="primary" icon={ScanEye} disabled={!pixelAudit || id === 'draft' || museReviewing} onClick={runMuseVisionReview}>
+          {museReviewing ? 'Muse กำลังดูภาพจริง…' : 'Muse AI ตรวจภาพ + ซ่อม SVG'}
+        </Button>
+      </div>
+      <p className="text-[11px] text-ink-400">Muse Vision ต้องมีโปรเจกต์ที่บันทึกบนเซิร์ฟเวอร์ และตั้ง Secret MUSE_API_KEY ใน Cloudflare ก่อนใช้งาน</p>
+      {museReview && <section className="space-y-2 rounded-xl border border-ink-700/10 bg-white/70 p-3 text-xs">
+        <strong>Muse Ember 1.1 · Raster Review · {museReview.review.score}/100</strong>
+        {museReview.review.issues.length > 0 && <ul className="list-disc space-y-1 pl-5 text-amber-800">{museReview.review.issues.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>}
+        {museReview.patchedAssets.length > 0 ? <p className="text-emerald-700">ซ่อม SVG แล้ว {museReview.patchedAssets.join(', ')} · บันทึกลงโปรเจกต์แล้ว</p> : <p className="text-ink-400">ไม่มี SVG ที่ผ่านเงื่อนไขการซ่อม หรือ Muse ให้ข้อเสนอแนะโดยไม่ต้องแก้ asset</p>}
+        {museReview.repairSkipped && <p className="text-amber-700">Muse พบจุดที่ควรแก้ แต่ไม่มี AI binding หรือ asset ไม่อยู่ในขอบเขตที่ปลอดภัยสำหรับซ่อมอัตโนมัติ</p>}
+        {museReview.repairRejected.length > 0 && <p className="text-amber-700">Patch ที่ไม่ผ่าน: {museReview.repairRejected.join(' · ')}</p>}
+        <p className="text-ink-400">{museReview.privacy}</p>
+      </section>}
+      {pixelAudit && <section className="space-y-2 rounded-xl border border-ink-700/10 bg-white/70 p-3 text-xs">
+        <div className="flex items-center justify-between"><strong>Visual Contact Sheet</strong><a className="inline-flex items-center gap-1 underline" href={pixelAudit.contactSheet} download={`noar-visual-audit-${id}.jpg`}><Download size={13}/> บันทึกภาพ</a></div>
+        <img src={pixelAudit.contactSheet} alt="Contact sheet of rendered scenes" className="w-full rounded-lg" />
+        {pixelAudit.issues.length ? <ul className="list-disc space-y-1 pl-5 text-amber-800">{pixelAudit.issues.slice(0, 12).map((x, i) => <li key={i}>{x}</li>)}</ul> : <p className="text-emerald-700">ไม่พบความผิดปกติพื้นฐานจากการวิเคราะห์พิกเซล</p>}
+        <p className="text-ink-400">การตรวจนี้เป็น Pixel QA แบบ deterministic ไม่ใช่การตัดสินความสวยเชิงศิลปะโดย AI</p>
+      </section>}
       <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 pt-1" role="group" aria-label="สไตล์ภาพ">
         {LOOKS.map((l) => (
-          <button key={l.id} aria-pressed={look === l.id} onClick={() => { setLook(l.id, production.meta.topic); setPicked(l.id); render(true) }}
+          <button key={l.id} aria-pressed={look === l.id} onClick={() => { setLook(l.id, production.meta.topic); setPicked(l.id); render(true, l.id) }}
             className={cn('shrink-0 rounded-[14px] p-1.5 text-[12px] transition', look === l.id ? 'bg-white text-ink-100 shadow-[0_0_0_2px_#0071e3]' : 'bg-white/60 text-ink-400 hover:bg-white')}>
             <span className="mb-1 block h-8 w-16 rounded-[10px]" style={{ background: l.sw }} />{l.th}
           </button>

@@ -14,18 +14,28 @@ export function cleanSvg(input: unknown, max = SVG_MAX): string | null {
   const re = /<(\/?)([A-Za-z]+)((?:\s+[A-Za-z_:][\w:.-]*\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))*)\s*(\/?)>/g
   const stack: string[] = []
   const ids = new Set<string>()
-  let out = '', last = 0, size = '', m: RegExpExecArray | null
+  let out = '', last = 0, size = '', m: RegExpExecArray | null, nodes = 0
   while ((m = re.exec(src))) {
     const [all, close, tag, attrs, self] = m
     if (src.slice(last, m.index).trim()) return null // มีข้อความหรือเศษที่อ่านไม่ได้
     last = m.index + all.length
     if (!TAGS.has(tag) || (!stack.length && (size || tag !== 'svg'))) return null
+    if (++nodes > 12000 || stack.length > 64) return null
     if (close) { if (stack.pop() !== tag) return null; out += `</${tag}>`; continue }
     let a = ''
     const seen = new Set<string>()
     for (const [, name, dq, sq] of attrs.matchAll(/([A-Za-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
       const value = dq ?? sq ?? ''
-      if (!ATTRS.has(name) || seen.has(name) || /[&\\]|javascript:|data:|url\(\s*(?!#[\w-]+\s*\))/i.test(value)) continue
+      if (!ATTRS.has(name) || seen.has(name) || /[&\\]|javascript:|data:|expression\s*\(|url\(\s*(?!#[\w-]+\s*\))/i.test(value)) continue
+      if (/^(?:x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|width|height|stroke-width|opacity|fill-opacity|stroke-opacity|offset|stop-opacity)$/.test(name)) {
+        const number = Number(value.replace(/%$/, ''))
+        if (!Number.isFinite(number) || Math.abs(number) > 1000000) continue
+        if (/opacity$/.test(name) && (number < 0 || number > 1)) continue
+      }
+      if (name === 'd' && value.length > 30000) continue
+      if (name === 'points' && value.length > 12000) continue
+      if (name === 'transform' && !/^(?:(?:translate|scale|rotate|skewX|skewY|matrix)\([\d.,+\-\s]+\)\s*)+$/.test(value)) continue
+      if ((name === 'fill' || name === 'stroke' || name === 'stop-color') && !/^(?:none|currentColor|#[\da-f]{3,8}|[a-z]{3,20}|url\(#[\w.-]+\))$/i.test(value)) continue
       if (name === 'id') { if (!/^[A-Za-z_][\w.-]{0,63}$/.test(value) || ids.has(value)) return null; ids.add(value) }
       if (!stack.length && (name === 'width' || name === 'height')) continue
       seen.add(name)

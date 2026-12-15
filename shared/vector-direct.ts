@@ -22,13 +22,14 @@ export const isBlankHud = (svg = '') => {
 const squash = (s: string) => s.replace(/[\s.…!?|“”"']/g, '')
 
 /** คำแนะนำภาษากล้องในคำของตัวเล่นเวกเตอร์ ใส่ท้าย prompt ของ DeepSeek (สั้น ประหยัด token) */
-export function vectorGrammarGuide(g: Grammar, total: number) {
+export function vectorGrammarGuide(g: Grammar, total: number, skillText = '') {
   const pct = Math.round(g.pushMax * 100)
   return [
     `CAMERA GRAMMAR · ${g.name}`,
     `cam: in/close = push (together at most ~${pct}% of shots, never back-to-back, follow with out). out = pull back. ${g.lateralFree ? 'left/right may chain to follow evidence/steps.' : 'left/right sparingly.'} shake = one impact moment only (max ${Math.max(1, Math.ceil(total / 8))}). still = hold while text must be read.`,
     `Arc (Thai): hook=${g.arc.hook} | build=${g.arc.build} | peak=${g.arc.peak} | close=${g.arc.close}`,
-  ].join('\n')
+    skillText ? `\nPRODUCTION SKILL REFERENCES\n${skillText}` : '',
+  ].filter(Boolean).join('\n')
 }
 
 /** รวม SVG ที่เนื้อหาเหมือนกันเป็น id เดียว (DeepSeek มักวาด hud/fx ซ้ำทุกช็อต) */
@@ -120,6 +121,32 @@ export function directVector(input: VectorPlan, g: Grammar, lines: string[]) {
     }
     withLabel.forEach((i) => { if (!keep.has(i)) { delete shots[i].label; log(i, 'label', '', 'label เฉพาะจุดเน้น') } })
   }
+
+  // ⑦ข ท่าซ้ำ: ตัวละครคนเดิมในท่าเดิมติดกันเกิน 2 ช็อต → สลับไปท่าอื่นของตัวละครเดียวกัน (a1 → a11/a12/a13) ภาพจะไม่ดูเป็นสไลด์เดิมซ้ำ
+  const family = (id: string) => /^a(\d)\d?$/.exec(id)?.[1]
+  const variantsOf = (fam: string) => Object.keys(art).filter((k) => new RegExp(`^a${fam}\\d?$`).test(k) && !isPropArt(k, art[k]))
+  shots.forEach((s, i) => {
+    if (i < 2) return
+    s.actors = s.actors.map((id) => {
+      const fam = family(id)
+      if (!fam || !art[id] || isPropArt(id, art[id])) return id
+      if (!(shots[i - 1].actors.includes(id) && shots[i - 2].actors.includes(id))) return id
+      const recent = [...shots[i - 1].actors, ...shots[i - 2].actors, ...s.actors.filter((x) => x !== id)]
+      const alt = variantsOf(fam).filter((v) => v !== id && !recent.includes(v))[0]
+      if (!alt) return id
+      log(i, 'actors', `${id}→${alt}`, 'ท่าเดิมซ้ำเกิน 2 ช็อต สลับท่า')
+      return alt
+    })
+  })
+
+  // ⑦ค การ์ดที่แค่ซ้ำคำบรรยาย (เช่น bubble ที่เป็นแค่ชื่อตัวละคร) ไม่มีข้อมูลเพิ่ม ตัดทิ้ง; chip บอกสถานที่เก็บไว้เฉพาะช็อตแรกของฉาก
+  shots.forEach((s, i) => {
+    const c = s.card
+    if (!c || c.type === 'end_card') return
+    const echo = squash(c.title).length >= 2 && squash(lines[i] ?? '').includes(squash(c.title)) && (c.type === 'bubble' || !c.items?.length) // bubble ตัวเล่นแสดงแค่ title จึงไม่ดู items
+    const newPlace = i === 0 || shots[i - 1].bg !== s.bg
+    if (echo && (c.type === 'bubble' || c.type === 'text' || (c.type === 'chip' && !newPlace))) { delete s.card; log(i, 'card', '', 'การ์ดซ้ำคำบรรยาย') }
+  })
 
   // ⑧ จัดวางตัวละคร: ไม่ให้ทุกช็อตเรียงกลางภาพเหมือนกัน แต่คงฝั่งเดิมต่อเนื่องหลายช็อต (ไม่กระโดด)
   shots.forEach((s, i) => {

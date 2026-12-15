@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, FileText, MessageCircleQuestion, Sparkles, Wand2 } from 'lucide-react'
+import { ArrowLeft, Dices, FileText, MessageCircleQuestion, Sparkles, Wand2 } from 'lucide-react'
 import { Button, Chip, Container, Segmented, cn } from '../components/ui'
 import { askQuestions, generate, toDraft, type GenerateProgress } from '../api'
 import { genres } from '../data/mock'
@@ -10,6 +10,8 @@ import {
   type DirectorQuestion, type DirectorRequest,
 } from '../../shared/director'
 import AiWaiting from '../components/AiWaiting'
+import { pickIdea } from '../lib/script'
+import { readJson, writeJson } from '../lib/prefs'
 import type { Genre } from '../types'
 
 const musics = [
@@ -38,10 +40,13 @@ export default function CreateMovie() {
     try { return localStorage.getItem('noar.createMode') === 'user' ? 'user' : 'ai' } catch { return 'ai' }
   })
   const [genre, setGenre] = useState<Genre>(draft.genre)
-  const [topic, setTopic] = useState('')
-  const [extra, setExtra] = useState('')
-  const [title, setTitle] = useState('')
-  const [script, setScript] = useState('')
+  // จำข้อความที่พิมพ์ค้างไว้ ปิดหน้าแล้วกลับมาไม่หาย (ล้างเมื่อสร้างสำเร็จ)
+  const saved = useMemo(() => readJson<Record<string, unknown>>('noar.createForm', {}), [])
+  const sv = (k: string) => (typeof saved[k] === 'string' ? (saved[k] as string) : '')
+  const [topic, setTopic] = useState(() => sv('topic'))
+  const [extra, setExtra] = useState(() => sv('extra'))
+  const [title, setTitle] = useState(() => sv('title'))
+  const [script, setScript] = useState(() => sv('script'))
   const [voice, setVoice] = useState<'male' | 'female'>(draft.voice)
   const [music, setMusic] = useState(draft.music)
 
@@ -54,6 +59,10 @@ export default function CreateMovie() {
   const [error, setError] = useState('')
   const [progress, setProgress] = useState<GenerateProgress>({})
   useEffect(() => { try { localStorage.setItem('noar.createMode', mode) } catch { /* ไม่จำ */ } }, [mode])
+  useEffect(() => {
+    const t = setTimeout(() => writeJson('noar.createForm', { topic, extra, title, script }), 400)
+    return () => clearTimeout(t)
+  }, [topic, extra, title, script])
 
   // พรีวิวการแบ่งบท (คำนวณในเครื่องด้วยตัวตัดเดียวกับเซิร์ฟเวอร์ ไม่เรียก AI)
   const parsed = useMemo(() => {
@@ -97,6 +106,7 @@ export default function CreateMovie() {
     try {
       const r = await generate(req, (p) => setProgress((o) => ({ ...o, ...p })))
       setDraft(toDraft(r.id, r.production))
+      writeJson('noar.createForm', {})
       nav('/studio', { state: { warnings: r.warnings } })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'เกิดข้อผิดพลาด')
@@ -117,15 +127,15 @@ export default function CreateMovie() {
   const label = progress.detail || (progress.stage === 'visual'
     ? `ผู้กำกับภาพกำลังจัดฉากและมุมกล้อง ${visuals} จาก ${total} ช็อต`
     : progress.stage === 'assistant'
-    ? 'DeepSeek กำลังจัดภาพ'
+    ? (progress.model?.includes('muse') ? 'Muse Ember กำลังตรวจงานภาพ' : 'DeepSeek กำลังสร้างและซ่อม SVG')
     : progress.stage === 'review'
       ? 'NOAR Quality Gate กำลังตรวจความพร้อม'
       : !shots
-        ? (mode === 'user' ? 'กำลังอ่านบทของคุณ' : 'GLM-5.3 กำลังคิดบท')
+        ? (mode === 'user' ? 'กำลังอ่านบทของคุณ' : 'GPT-OSS-20B กำลังคิดบท')
         : shots < total
           ? (mode === 'user' ? `จัดภาพแล้ว ${shots} จาก ${total} ช็อต` : `เขียนแล้ว ${shots} จากประมาณ ${total} ช็อต`)
           : 'กำลังตรวจและบันทึก')
-  const modelLabel = progress.model?.includes('deepseek') ? 'DEEPSEEK' : progress.model?.includes('glm') ? 'GLM-5.3' : progress.model || 'NOAR AI'
+  const modelLabel = progress.model?.includes('deepseek') ? 'DEEPSEEK 1214' : progress.model?.includes('gpt-oss') ? 'GPT-OSS-20B' : progress.model?.includes('muse') ? 'MUSE EMBER 1.1' : progress.model || 'NOAR AI'
 
 
   const stageNo = progress.stage === 'visual' || progress.stage === 'compose' ? 1 : progress.stage === 'assistant' || progress.stage === 'review' ? 2 : 0
@@ -138,7 +148,7 @@ export default function CreateMovie() {
   return (
     <Container className="!max-w-[680px] pb-20">
       {busy && <AiWaiting label={label} model={modelLabel} pct={pct} stages={stages} stage={stageNo} />}
-      {asking && <AiWaiting label="GLM-5.3 กำลังคิดว่าอยากรู้อะไรก่อนเขียนบท" model="GLM-5.3" />}
+      {asking && <AiWaiting label="GPT-OSS-20B กำลังตรวจโจทย์และถามเฉพาะข้อมูลที่จำเป็น" model="GPT-OSS-20B" />}
 
       <header className="pb-8 pt-10 text-center sm:pb-10 sm:pt-16">
         <h1 className="text-[34px] font-semibold leading-[1.18] tracking-[-0.01em] [text-wrap:balance] sm:text-[48px]">วันนี้อยากเล่าเรื่องอะไร</h1>
@@ -160,7 +170,10 @@ export default function CreateMovie() {
               <textarea aria-label="ไอเดียของเรื่อง" rows={4} maxLength={300} value={topic} placeholder="เช่น ถ้าโลกหยุดหมุน 1 วินาที จะเกิดอะไรขึ้น"
                 className="w-full resize-none bg-transparent text-[21px] leading-[1.5] text-ink-100 outline-none placeholder:text-ink-500 sm:text-[24px]"
                 onChange={(e) => { setTopic(e.target.value); setQuestions(null) }} />
-              <div className="text-right text-[12px] tabular-nums text-ink-500">{topic.length}/300</div>
+              <div className="flex items-center justify-between text-[12px] text-ink-500">
+                <button type="button" onClick={() => { setTopic(pickIdea(topic)); setQuestions(null) }} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[13px] text-ink-300 transition hover:text-ink-100"><Dices size={14} />สุ่มไอเดีย</button>
+                <span className="tabular-nums">{topic.length}/300</span>
+              </div>
             </>
           ) : (
             <>
@@ -168,6 +181,7 @@ export default function CreateMovie() {
                 className="w-full border-b border-ink-600 bg-transparent pb-3 text-[19px] font-semibold text-ink-100 outline-none placeholder:font-normal placeholder:text-ink-500" />
               <textarea aria-label="บทของคุณ" rows={9} maxLength={SCRIPT_MAX} value={script} placeholder={SCRIPT_EXAMPLE} onChange={(e) => setScript(e.target.value)}
                 className="mt-4 w-full resize-y bg-transparent text-[17px] leading-relaxed text-ink-100 outline-none placeholder:text-ink-500" />
+              {!script && <button type="button" onClick={() => setScript(SCRIPT_EXAMPLE)} className="mt-1 text-[13px] text-gold-300 hover:underline">ใส่บทตัวอย่างให้ดูรูปแบบ</button>}
               <div className="flex justify-between gap-3 text-[12px] text-ink-400">
                 <span>{parsed && !parsed.error ? `${parsed.segs.length} ช็อต ประมาณ ${parsed.sec} วินาที` : 'ชื่อ: บทพูด สำหรับตัวละคร AI ไม่แก้บทของคุณ'}</span>
                 <span className="tabular-nums">{script.length.toLocaleString()}/{SCRIPT_MAX.toLocaleString()}</span>

@@ -20,6 +20,7 @@ class RenderService {
   private ctrl: Control | null = null
   private listeners = new Set<() => void>()
   private auto = false
+  private starting = false // กันกดซ้ำระหว่างรอ await ก่อน run() (เดิมสร้างได้ 2 งานและหักโควตา 2 ครั้ง)
   private lock: { release(): Promise<void> } | null = null
   readonly blobs = new Map<string, Blob>() // ไฟล์ที่เพิ่งเสร็จในแท็บนี้ (ดาวน์โหลดได้ทันที ไม่ต้องอ่านจาก IndexedDB)
 
@@ -62,12 +63,26 @@ class RenderService {
 
   /** เรียกจากตัวจัดการคลิกโดยตรง (iOS ต้องปลดล็อกเสียงในจังหวะที่ผู้ใช้กด) */
   async start(input: RenderInput): Promise<void> {
-    if (this.ctrl) throw new Error('มีงานเรนเดอร์กำลังทำอยู่ รอให้เสร็จหรือยกเลิกก่อน')
+    if (this.ctrl || this.starting) throw new Error('มีงานเรนเดอร์กำลังทำอยู่ รอให้เสร็จหรือยกเลิกก่อน')
+    this.starting = true
+    let gesture: AudioContext | null = null
+    try {
+      return await this.startInner(input, (g) => { gesture = g })
+    } catch (e) {
+      (gesture as AudioContext | null)?.close().catch(() => {})
+      throw e
+    } finally {
+      this.starting = false
+    }
+  }
+
+  private async startInner(input: RenderInput, setGesture: (g: AudioContext | null) => void): Promise<void> {
     let gesture: AudioContext | null = null
     try {
       const C = (window as any).AudioContext || (window as any).webkitAudioContext
       if (C) { gesture = new C(); gesture!.resume().catch(() => {}) }
     } catch { gesture = null }
+    setGesture(gesture)
     const store = await getStore()
     const sup = await detectSupport(input.fps ?? DEFAULT_FPS)
     const mode = modeOf(sup)
@@ -93,7 +108,12 @@ class RenderService {
 
   /** ทำงานค้างต่อ (หลังรีเฟรช/ปิดแท็บ/ล้ม) — ข้ามช่วงที่เก็บไว้แล้ว ไม่วาด/เข้ารหัสซ้ำ */
   async resumeJob(id: string, input?: RenderInput): Promise<void> {
-    if (this.ctrl) throw new Error('มีงานเรนเดอร์กำลังทำอยู่ รอให้เสร็จหรือยกเลิกก่อน')
+    if (this.ctrl || this.starting) throw new Error('มีงานเรนเดอร์กำลังทำอยู่ รอให้เสร็จหรือยกเลิกก่อน')
+    this.starting = true
+    try { await this.resumeInner(id, input) } finally { this.starting = false }
+  }
+
+  private async resumeInner(id: string, input?: RenderInput): Promise<void> {
     const store = await getStore()
     const job = await store.getJob(id)
     if (!job) throw new Error('ไม่พบงานนี้แล้ว')
@@ -156,6 +176,7 @@ class RenderService {
     } finally {
       this.ctrl = null
       this.releaseScreen()
+      gesture?.close().catch(() => {}) // เดิม AudioContext ที่สร้างตอนกดปุ่มไม่เคยถูกปิด (สะสมทุกครั้งที่เรนเดอร์ จน iOS/Safari สร้างเสียงใหม่ไม่ได้)
       if (this.state.job?.id === job.id) this.set({ job: { ...job }, stats: null, paused: false, persistent: store.persistent })
     }
   }

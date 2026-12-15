@@ -2,6 +2,7 @@
 import { GRAMMARS, pickGrammar, skillLint, skillRepair } from '../shared/skill/direction'
 import type { Plan, PlanShot } from '../shared/director'
 import { readSkill } from '../server/skill-reader'
+import { vectorGrammarGuide } from '../shared/vector-direct'
 import { existsSync, readFileSync } from 'node:fs'
 
 const fail = (m: string): never => { console.error('FAIL', m); process.exit(1) }
@@ -30,14 +31,17 @@ for (const g of GRAMMARS) {
   console.log('ok', g.id, `fixes=${out.changes.length}`)
 }
 
-// อ่านไฟล์ skill จริง (ต้อง build ก่อน: node scripts/split-brain.mjs) — ทุกไวยากรณ์ต้องได้ทั้งไฟล์ไวยากรณ์และภาษากล้อง และห้ามมีเศษย่อหน้าพารามิเตอร์
+// อ่าน NOAR skill pack ที่ build จาก source references — ทุกไวยากรณ์ต้องได้ทั้งไฟล์ไวยากรณ์และภาษากล้อง
 const skillJson = new URL('../public/brain/skill.json', import.meta.url)
 if (existsSync(skillJson)) {
   const files = JSON.parse(readFileSync(skillJson, 'utf8'))
   for (const g of GRAMMARS) {
     const r = readSkill(files, g)
     if (r.used.length !== 2) fail(`${g.id}: อ่าน skill ได้ ${r.used.length}/2 ไฟล์`)
+    if (!r.text.includes('กล้องต้องมีหน้าที่เล่าเรื่อง') || !r.text.includes('ผู้ชมควรมองอะไร')) fail(`${g.id}: skill ไม่มีหลักการภาพ/ภาษากล้อง`)
+    const guide = vectorGrammarGuide(g, 20, r.text)
+    if (!guide.includes('PRODUCTION SKILL REFERENCES') || !guide.includes(g.name)) fail(`${g.id}: ไม่ได้แนบ Skill เข้า SVG prompt`)
     if (/highlight\.rect|\.\.\.$/m.test(r.text)) fail(`${g.id}: มีข้อความที่ไม่เกี่ยวข้องหรือถูกตัดกลางประโยค`)
   }
   console.log('ok skill-reader')
-} else console.log('ข้าม skill-reader (ยังไม่ได้ build skill.json)')
+} else fail('ไม่พบ public/brain/skill.json — ต้อง build NOAR skill pack ก่อนทดสอบ')

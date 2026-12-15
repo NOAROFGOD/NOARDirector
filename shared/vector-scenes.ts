@@ -1,8 +1,7 @@
 // ภาพทั้งเรื่องเป็น SVG ที่ DeepSeek วาดเอง: วาดชุดเล็กครั้งเดียว แล้วใช้ซ้ำข้ามช็อต (คุมงบ 1,000 Neurons)
 import { cleanSvg } from './svg-art'
 import { presetArtGuide } from './style-presets'
-import { proceduralBg } from './vector-fallback'
-import { outputGText, type OutputG } from './pipeline'
+import { outputGText, proceduralBg, type OutputG } from './pipeline'
 
 export const VECTOR_MAX_TOKENS = 200000 // ไม่จำกัดเอง ให้ allot() ตัดตามงบ Neurons ที่เหลือ
 export const VECTOR_SVG_MAX = 100000 // กันข้อมูลผิดปกติเท่านั้น
@@ -34,8 +33,15 @@ Ids: bg# backgrounds, fx# effects, hud# HUD (viewBox="0 0 108 192", fx/hud trans
 "shots" has exactly one entry per G4 shot, in order. Follow G1-G6 as the binding brief; G3 narration is immutable, never add characters or facts. "cam" is one of ${CAMS.join(',')}; "label" is optional Thai text.
 THE DIRECTOR'S DRAFT IS BINDING: draw every id in G4.assets exactly as described (same identity across a1, a11, a12), and give each shot the actors listed in its G4 "assets".
 PLACES (most important): G1.locations lists ${places || 'the'} places, each with a fixed bg id. Draw EVERY bg id listed, one per place, and put in each shot the "bg" written in its G4 entry (copy it exactly). Never reuse one bg for a different place. Each bg must be recognisable in one glance from its mustShow objects, and clearly different from the other places: a different dominant hue (at least 60 degrees apart), a different light direction, a different horizon. If people are listed, draw them into the bg (rows of simple figures, backs and heads, varied colours).
-${presetArtGuide(g.g1.stylePreset)}BACKGROUND CRAFT (viewBox 108x192, shapes only):
-- Three depth layers: far (muted, low contrast, haze), middle (the place's mustShow objects, crisp), foreground (one narrow dark shape on ONE side edge only, max 12% width). At least 40 shapes. One light source with a radialGradient glow and a rim highlight on the lit side. A ground plane with perspective lines toward one vanishing point.
+${presetArtGuide(g.g1.stylePreset)}PREMIUM ART DIRECTION — production quality, not placeholder icon art:
+- Design one dominant focal point per asset. The eye must know where to look within 0.5 seconds at phone size. Use a clear silhouette, controlled contrast and intentional negative space.
+- Build forms with layered shapes, curved paths, varied scale and selective detail. Avoid rows of generic rectangles, random circles, repeated decorative dots, flat empty gradients or clip-art symbols.
+- Use a coherent palette: 3-5 dominant colours plus controlled light/shadow variants. Keep character identity colours fixed across poses; differentiate locations through architecture, props, horizon, atmosphere and lighting rather than hue alone.
+- Give important forms a base colour, shadow plane, highlight plane and contact shadow. Use gradients sparingly but purposefully; use radial light, rim light and reflected light only where the scene supports them.
+- Every asset must be composed for its final on-screen size, not merely fill the SVG canvas. Keep the subject readable when reduced to a small mobile preview. No stray strokes, tangencies, accidental overlaps or tiny decorative noise.
+- A character pose must communicate a distinct verb and emotion. Hands must interact with the prop when the action requires it. Faces need readable brows, eyes, mouth and direction of gaze; preserve the same face, hair, outfit and proportions across poses.
+BACKGROUND CRAFT (viewBox 108x192, shapes only):
+- Three depth layers: far (muted, low contrast, haze), middle (the place's mustShow objects, crisp), foreground (one narrow dark shape on ONE side edge only, max 12% width). At least 40 meaningful shapes, not filler. One motivated light source with radialGradient glow, cast shadow and rim highlight on the lit side. A ground plane with perspective lines toward one vanishing point.
 - Screen contract (the player puts things here): y 0-48 calm sky/ceiling, text cards appear there; the CHARACTERS STAND in the centre x 20-88, y 47-131, so keep that area low-contrast and uncluttered and place the big set pieces at the left and right thirds or far behind; y 131-192 is a calm dark floor because captions sit there. The camera crops up to 1.65x, so put a readable detail in each third.
 CHARACTERS: a# is a FULL BODY, head to feet, two arms with hands, two legs with shoes, at least 25 shapes; never a bust. Obey G2 species: a person is a person; an object or symbol character (ballot card, sign, machine) is that object with a face, arms and legs, never a generic human. Bold silhouette readable at small size, darker outline shade, eyes + brows + mouth that show emotion; identical face, hair, outfit and colours across the poses of one character. Cute style: head 35-40% of height; semi-real: 22-26%. For the main character draw at least 3 poses that act out the story (a1 standing, a11, a12, a13 e.g. riding, handing over, pointing, looking at a phone, side view) and NEVER use the same pose in more than 2 shots in a row. If the story revolves around a vehicle or tool it must be visible in a pose.
 OBJECTS (p#): one clear object (or one crowd group of 4-7 overlapping figures) filling the box, flat colour, soft shadow underneath, readable as a close-up insert. Draw every p# the draft lists; it must look like the thing in the description, not a generic box.
@@ -44,6 +50,38 @@ SHOTS: cam has meaning: in=focus, out=reveal, left/right=follow, shake=impact on
 SVG elements: g,path,circle,ellipse,rect,polygon,polyline,line,gradients. No text, images, style or filters. Every svg is a single line.
 Your whole reply must fit about 22000 tokens. Write order inside "art": all bg# first, then a#, then p#, then fx#/hud#; make the places and the main character excellent before anything else.${guide ? `\n${guide}` : ''}` },
     { role: 'user', content: outputGText(g) },
+  ]
+}
+
+
+export interface VisualFix { assetId: string; priority: 'critical' | 'high' | 'medium'; problem: string; instruction: string }
+export interface VisualReview { score: number; issues: string[]; fixes: VisualFix[]; notes: string[] }
+
+/** Muse reviews SVG source and the immutable production brief. This is a source/design audit, not a pixel-render screenshot review. */
+export function buildMuseReviewMessages(g: OutputG, plan: VectorPlan) {
+  const assets = Object.entries(plan.art).map(([id, svg]) => ({
+    id,
+    viewBox: svg.match(/viewBox="([^"]+)"/)?.[1] ?? '',
+    shapeCount: (svg.match(/<(?:path|circle|ellipse|rect|polygon|polyline|line)\b/g) ?? []).length,
+    gradientCount: (svg.match(/<(?:linearGradient|radialGradient)\b/g) ?? []).length,
+    palette: [...new Set(svg.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [])].slice(0, 18),
+    svgSourceExcerpt: svg.length <= 6500 ? svg : `${svg.slice(0, 3200)}<!-- middle source omitted for review -->${svg.slice(-3200)}`,
+    sourceTruncated: svg.length > 6500,
+  }))
+  return [
+    { role: 'system', content: `You are NOAR's senior visual supervisor and SVG art director. Audit the supplied production brief and SVG SOURCE CODE. Some SVG source excerpts may omit their middle section; use shapeCount, palette and gradients as supporting metadata. You are reviewing vector structure and design intent, NOT a raster screenshot; never claim to have seen pixels or rendered output. Prioritize visual quality: clear focal point, silhouette readability at phone size, foreground/midground/background depth, controlled palette, lighting direction, material cues, balanced negative space, character identity consistency across poses, and scene identity. Respect the supplied script and character bible. Do not invent story facts, text, characters, props, locations, or numbers. Return JSON only: {"score":0-100,"issues":["..."],"fixes":[{"assetId":"bg1","priority":"critical|high|medium","problem":"specific defect","instruction":"specific actionable SVG correction"}],"notes":["..."]}. Only list fixes for existing asset IDs. Maximum 8 fixes, sorted by priority. Do not request changes that conflict with the style preset, screen-safe areas, viewBox, or character bible. If an asset is already strong, do not invent a fix just to fill the list. Focus on defects with the largest visual impact.` },
+    { role: 'user', content: JSON.stringify({ productionBrief: JSON.parse(outputGText(g)), shotMap: plan.shots.map((s, i) => ({ shot: i + 1, bg: s.bg, actors: s.actors, cam: s.cam, size: s.size, card: s.card?.type ?? null })), assets }) },
+  ]
+}
+
+/** Build a bounded repair request containing only assets Muse identified as needing changes. */
+export function buildVectorRepairMessages(g: OutputG, plan: VectorPlan, review: VisualReview) {
+  const ids = [...new Set(review.fixes.map((f) => f.assetId))].filter((id) => !!plan.art[id] && plan.art[id].length <= 14000).slice(0, 3)
+  const assets = Object.fromEntries(ids.map((id) => [id, plan.art[id]]))
+  const fixes = review.fixes.filter((f) => ids.includes(f.assetId))
+  return [
+    { role: 'system', content: `You are DeepSeek V4.1 Flash 1214, NOAR's senior SVG production engineer. Repair ONLY the listed SVG assets. Return one compact JSON object only: {"art":{"assetId":"<complete single-line svg>"}}. Include only assets you actually changed; do not include unchanged assets. Keep exact asset IDs and viewBox ratios: bg/fx/hud = 108x192, character/prop = 60x100. Preserve the same character identity, face, hair, outfit, body proportions and palette across every pose. Preserve the selected style preset, scene identity, light direction, composition safe zones and story facts. Improve silhouette, depth, material definition, shape quality, focal hierarchy, contrast and clean geometry. Use only SVG tags/attributes already supported by the renderer: svg,g,path,circle,ellipse,rect,polygon,polyline,line,defs,linearGradient,radialGradient,stop. No text, images, filters, masks, clipPaths, scripts, external references, CSS or event handlers. Each SVG must be complete, valid, self-contained and on one line. Do not change narration, shot order, IDs, or story content. If a requested fix would break identity or scene continuity, preserve continuity and omit that asset from the patch.` },
+    { role: 'user', content: JSON.stringify({ stylePreset: g.g1.stylePreset, colorPalette: g.g1.colorPalette, locations: g.g1.locations, characters: g.g2, fixes, originalAssets: assets }) },
   ]
 }
 
@@ -67,6 +105,75 @@ function completeJsonObject(source: string): any | null {
     }
   }
   return null
+}
+
+
+export function parseVisualReview(source: string): VisualReview {
+  const parsed = completeJsonObject(source)
+  if (!parsed || typeof parsed !== 'object') return { score: 0, issues: ['Muse review response was not valid JSON'], fixes: [], notes: [] }
+  const fixes: VisualFix[] = Array.isArray(parsed.fixes) ? parsed.fixes.flatMap((f: any) => {
+    if (!f || typeof f.assetId !== 'string' || !/^(?:bg|a|p|fx|hud)\d+$/.test(f.assetId)) return []
+    const priority = ['critical', 'high', 'medium'].includes(f.priority) ? f.priority : 'medium'
+    const problem = typeof f.problem === 'string' ? f.problem.trim().slice(0, 240) : ''
+    const instruction = typeof f.instruction === 'string' ? f.instruction.trim().slice(0, 500) : ''
+    return problem && instruction ? [{ assetId: f.assetId, priority, problem, instruction } as VisualFix] : []
+  }).slice(0, 8) : []
+  const priorityRank = { critical: 0, high: 1, medium: 2 }
+  fixes.sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority])
+  return {
+    score: Math.max(0, Math.min(100, Number(parsed.score) || 0)),
+    issues: Array.isArray(parsed.issues) ? parsed.issues.filter((x: unknown) => typeof x === 'string').slice(0, 12).map((x: string) => x.slice(0, 240)) : [],
+    fixes,
+    notes: Array.isArray(parsed.notes) ? parsed.notes.filter((x: unknown) => typeof x === 'string').slice(0, 12).map((x: string) => x.slice(0, 240)) : [],
+  }
+}
+
+/** Apply only valid, complete SVG replacements. Invalid patches never destroy the first-pass art. */
+export function applyVisualPatch(plan: VectorPlan, source: string) {
+  const parsed = completeJsonObject(source)
+  const art = { ...plan.art }
+  const changed: string[] = [], rejected: string[] = []
+  if (!parsed?.art || typeof parsed.art !== 'object') return { vector: plan, changed, rejected: ['repair response has no art patch'] }
+  for (const [id, raw] of Object.entries(parsed.art as Record<string, unknown>)) {
+    if (!Object.prototype.hasOwnProperty.call(art, id)) { rejected.push(`${id}: unknown asset`); continue }
+    const clean = cleanSvg(raw, VECTOR_SVG_MAX)
+    if (!clean || !validViewBox(id, clean)) { rejected.push(`${id}: invalid SVG or viewBox`); continue }
+    art[id] = clean
+    changed.push(id)
+  }
+  return { vector: { ...plan, art }, changed, rejected }
+}
+
+/** Deterministic source-level audit complements Muse's semantic review. */
+export function inspectVectorQuality(plan: VectorPlan, g: OutputG) {
+  const issues: string[] = [], notes: string[] = []
+  const shapeCount = (svg: string) => (svg.match(/<(?:path|circle|ellipse|rect|polygon|polyline|line)\b/g) ?? []).length
+  const colors = (svg: string) => new Set(svg.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).size
+  const backgrounds = (g.g1.locations ?? []).map((x) => x.bg)
+  for (const id of backgrounds) if (!plan.art[id]) issues.push(`missing background asset ${id}`)
+  for (const c of g.g2) { const id = `a${Number(c.id.replace(/^C/i, '')) || 1}`; if (!plan.art[id]) issues.push(`missing primary character asset ${id} for ${c.name}`) }
+  if (plan.shots.length !== g.g3g4.length) issues.push(`shot count mismatch: ${plan.shots.length}/${g.g3g4.length}`)
+  for (const [id, svg] of Object.entries(plan.art)) {
+    const count = shapeCount(svg)
+    if (/^bg\d+$/.test(id) && count < 24) issues.push(`${id} has low scene detail (${count} shapes)`)
+    if (/^a\d+$/.test(id) && count < 18) issues.push(`${id} has low character detail (${count} shapes)`)
+    if (/^p\d+$/.test(id) && count < 7) notes.push(`${id} may need more object detail (${count} shapes)`)
+    if (/^bg\d+$/.test(id) && colors(svg) < 5) notes.push(`${id} has a narrow palette; check depth and contrast`)
+    if (/^bg\d+$/.test(id) && !/<(?:linearGradient|radialGradient)\b/.test(svg)) notes.push(`${id} has no gradient lighting`)
+  }
+  const emptyShots = plan.shots.filter((s) => !s.actors.length).length
+  if (plan.shots.length && emptyShots > plan.shots.length * 0.35) issues.push(`${emptyShots}/${plan.shots.length} shots have no visible actor or prop`)
+  const missingRefs = plan.shots.flatMap((s, i) => [s.bg, ...s.actors].filter((id) => !plan.art[id]).map((id) => `shot ${i + 1} references missing ${id}`))
+  issues.push(...missingRefs.slice(0, 12))
+  const duplicates = new Map<string, string>()
+  for (const [id, svg] of Object.entries(plan.art)) {
+    const normalized = svg.replace(/\s+/g, '')
+    const first = duplicates.get(normalized)
+    if (first && ((/^bg/.test(id) && /^bg/.test(first)) || (/^a/.test(id) && /^a/.test(first)))) notes.push(`${id} duplicates ${first}; check scene/pose variety`)
+    else duplicates.set(normalized, id)
+  }
+  const score = Math.max(0, 100 - issues.length * 9 - notes.length * 3)
+  return { score, issues, notes }
 }
 
 /** Recover complete top-level SVG string values even if the model response was truncated. */
@@ -100,8 +207,8 @@ function toCard(c: any, isLast: boolean): VectorCard | undefined {
   return title && CARDS.includes(c.type) && (c.type !== 'end_card' || isLast) ? { type: c.type, title, ...(items.length ? { items } : {}) } : undefined
 }
 
-/** บังคับใช้ใบสั่งของ GLM: พื้นหลังตามสถานที่ ภาพในช็อต การ์ด และซับ (ท่าที่ DeepSeek ไม่ได้วาด ถอยไปใช้ท่าหลักของตัวละครนั้น)
- *  scenes = bg ของแต่ละช็อตตามสถานที่ที่ GLM เขียน (shotScenes) ถ้า DeepSeek วาด bg ของสถานที่ไหนไม่ครบ จะใช้พื้นหลังสำรองสีต่างกันแทน
+/** บังคับใช้ใบสั่งของ Master Director: พื้นหลังตามสถานที่ ภาพในช็อต การ์ด และซับ (ท่าที่ DeepSeek ไม่ได้วาด ถอยไปใช้ท่าหลักของตัวละครนั้น)
+ *  scenes = bg ของแต่ละช็อตตามสถานที่ที่ Director เขียน (shotScenes) ถ้า DeepSeek วาด bg ของสถานที่ไหนไม่ครบ จะใช้พื้นหลังสำรองสีต่างกันแทน
  *  การเอาพื้นหลังของสถานที่อื่นมาแทน ซึ่งทำให้ฉากไม่ตรงบท */
 export function applyDraft(plan: VectorPlan, draft: { assets?: string[]; card?: unknown; sub?: string; hl?: string }[], scenes: { bg: string; name: string }[] = []): VectorPlan {
   const art = { ...plan.art }

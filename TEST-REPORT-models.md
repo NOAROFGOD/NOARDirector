@@ -1,22 +1,34 @@
-# ผู้กำกับสองตัว: GLM-5.3 + DeepSeek V4.1 Flash (เพดาน 1,000 Neurons ต่อเรื่อง)
+# NOAR v7.0 — Model Integration Test Report
 
-| โมเดล | งาน |
-|---|---|
-| GLM-5.3 | คิดบททั้งเรื่อง 18-22 ช็อต (บทของผู้ใช้: ไม่เรียก) |
-| DeepSeek V4.1 Flash | ถามรายละเอียด, จัดภาพทุกช็อต, วาด SVG ได้ไม่เกิน 3 ชิ้น |
-| Gemma 4 | เหลือเฉพาะตรวจสลิปโอนเงิน (server/slip.ts) |
+## Configured production models
 
-## ที่ตัดออก
-- GLM-4.7 Flash และตัวสำรองทั้งหมด: บัญชีต้องเป็น Workers Paid หรือมีเครดิต AI Gateway ไม่งั้นสร้างเรื่องไม่ได้
-- AI ตรวจ/แก้บท, ผู้ช่วยผู้กำกับรอบสอง, Frame Composer: เหลือการตรวจและซ่อมด้วยโค้ด
-- ความรู้จาก Brain ที่ส่งเข้าโมเดลตอนเขียนบทลดเหลือประมาณ 400 ตัวอักษร (การ์ดรายช็อตในด่านโค้ดยังใช้)
+| Role | Model ID | API surface |
+|---|---|---|
+| Master Director | `@cf/openai/gpt-oss-20b` | Workers AI Chat Completions (`messages`) |
+| Visual Supervisor | `meta/muse-ember-1.1` | Workers AI Responses (`input`, `max_output_tokens`) |
+| SVG Artist / Repair | `@cf/deepseek-ai/deepseek-v4.1-flash-1214` | Workers AI Chat Completions (`messages`) |
 
-## ผลทดสอบ (AI จำลองทั้งหมด)
-- test-models, test-layout, test-skill: ผ่าน
-- test-e2e: /api/generate ผ่านทั้งโหมด AI เขียนบทและบทผู้ใช้
-- เรนเดอร์ใน Chromium: เอนจินโหลดเรื่องได้ และ SVG ขึ้นจอ
-- tsc: ไม่มี error ใหม่เทียบกับก่อนแก้ (เครื่องทดสอบไม่มี node_modules จึงไม่ใช่การตรวจเต็มรูปแบบ)
+## Orchestration tests
 
-## ยังไม่ได้ทดสอบ
-- การเรียก Workers AI จริง: โมเดลจะตอบตรงรูปแบบบรรทัดไหม เขียนบทได้ครบในงบไหม และ SVG สวยแค่ไหน
-- หน้าเว็บจริงหลัง build และการเรนเดอร์ MP4
+The test suite now covers:
+
+- AI-created story: GPT-OSS → DeepSeek first pass → Muse review → DeepSeek patch.
+- User script: no Director rewrite; DeepSeek first pass → Muse review → DeepSeek patch.
+- Muse Responses API output and usage parsing.
+- Model-specific reasoning settings and request payloads.
+- Request-wide and per-model budget reservations.
+- SVG sanitizer, viewBox ratio checks, safe patch application and source-level quality audit.
+- Existing story/shot count and narration preservation.
+
+Run:
+
+```bash
+npm test
+```
+
+## Test status and limits
+
+- The scripts use mocked model responses. A passing mock test proves the application wiring and deterministic validation paths, not live model quality.
+- Muse reviews SVG source code and the production brief. It is not currently given a browser-rendered screenshot, so the review must not be described as pixel-level visual inspection.
+- Live Workers AI inference, actual SVG aesthetics, cross-pose identity, Thai typography in the player, audio sync and final MP4 quality must still be checked in a deployed environment.
+- DeepSeek 1214 is a Workers Paid / prepaid AI Gateway model. Muse Ember 1.1 is a third-party model routed through Cloudflare Workers AI; verify account access and billing before production.

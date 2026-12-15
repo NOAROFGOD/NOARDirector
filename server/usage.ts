@@ -1,15 +1,16 @@
 // บันทึกการใช้ AI (Neurons) ทุกครั้งที่เรียก Workers AI สำหรับหน้า Admin
 import type { Env } from './lib'
+import { memoAsync } from './once'
 
 type DB = NonNullable<Env['DB']>
-export type AiKind = 'story' | 'story_failed' | 'questions'
+export type AiKind = 'story' | 'story_failed' | 'questions' | 'visual_review'
 
-export async function ensureUsageSchema(db: DB) {
+export const ensureUsageSchema = memoAsync(async (db: DB) => {
   await db.prepare(
     'CREATE TABLE IF NOT EXISTS ai_usage (id TEXT PRIMARY KEY, t TEXT NOT NULL, day TEXT NOT NULL, user TEXT NOT NULL, kind TEXT NOT NULL, project TEXT, source TEXT, neurons REAL NOT NULL, steps TEXT)',
   ).run()
   await db.prepare('CREATE INDEX IF NOT EXISTS ai_usage_day ON ai_usage (day)').run()
-}
+})
 
 /** บันทึกไม่สำเร็จไม่ทำให้คำขอหลักล้ม */
 export async function logAi(db: DB, row: { user: string; kind: AiKind; neurons: number; project?: string; source?: string; steps?: unknown; day: string }) {

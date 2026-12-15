@@ -1,5 +1,5 @@
 // แปลงความรู้จาก huashu-art-motion (MIT, 花叔) เป็นกฎที่โค้ดบังคับใช้ได้กับคำศัพท์ของ NOAR (view/cam/trans/hud/fx)
-// ที่มา: references/动画语法/*.md (8 ไวยากรณ์ภาพ), references/镜头语言.md (ภาษากล้อง), scripts/storyboard_lint.py (กฎตรวจช็อต)
+// ที่มา: references/animation-grammar/*.md (8 ไวยากรณ์ภาพ), references/镜头语言.md (ภาษากล้อง), scripts/storyboard_lint.py (กฎตรวจช็อต)
 // ทั้งหมดทำงานด้วยโค้ด 0 Neurons และไม่แตะบทพูด (say) เด็ดขาด
 import type { Plan, PlanShot } from '../director'
 type Change = { n: number; field: string; to: string; rule: string }
@@ -24,7 +24,7 @@ export interface Grammar {
 
 export const GRAMMARS: Grammar[] = [
   {
-    id: 'y4_storytime', name: 'เล่าเรื่อง/ตลก (Storytime)', card: 'references/动画语法/y4_storytime.md',
+    id: 'y4_storytime', name: 'เล่าเรื่อง/ตลก (Storytime)', card: 'references/animation-grammar/y4_storytime.md',
     genres: { legend: 1.5, other: 0.5, whatif: 0.5 },
     words: [[/ตลก|มุก|แฟน|เพื่อน|ครอบครัว|ออฟฟิศ|แม่|พ่อ|ทะเลาะ|เลิก|คบ|รัก|เหงา|ดราม่า|ประสบการณ์|เรื่องเล่า|หนี|comedy|drama/gi, 1]],
     pushMax: 0.15, lateralFree: false, reactionCut: true, textMax: 0.15, trans: ['fade', 'iris'],
@@ -37,7 +37,7 @@ export const GRAMMARS: Grammar[] = [
     prompt: 'ภาษาเรื่องเล่า: บทพูดเป็นพระเอก ภาพคือมุกประกอบ ตัวละครเปลี่ยนท่าเร็วแล้วนิ่ง; มุกขายด้วยการ "ตัด" เข้า view face/close ทันที (ไม่ต้องมีทรานซิชัน); cam ใช้ still เป็นหลัก push เฉพาะก่อนเฉลยไม่เกินราวหนึ่งในเจ็ดของช็อต; ช็อตปฏิกิริยาหลังมุกต้องเห็นอารมณ์ชัด; trans ใช้เฉพาะเปลี่ยนฉากหรือย้อนอดีต (fade/iris) นอกนั้นว่าง',
   },
   {
-    id: 'y1_kurzgesagt', name: 'อธิบายความรู้/วิทยาศาสตร์ (Kurzgesagt)', card: 'references/动画语法/y1_kurzgesagt.md',
+    id: 'y1_kurzgesagt', name: 'อธิบายความรู้/วิทยาศาสตร์ (Kurzgesagt)', card: 'references/animation-grammar/y1_kurzgesagt.md',
     genres: { experiment: 2, whatif: 1.5 },
     words: [[/วิทยาศาสตร์|ทำไม|อธิบาย|กลไก|ความรู้|ร่างกาย|อวกาศ|ดวงดาว|เซลล์|พลังงาน|สมอง|ทดลอง|ธรรมชาติ|โลก|experiment|what if/gi, 1]],
     pushMax: 0.3, lateralFree: false, reactionCut: false, textMax: 0.3, trans: ['zoom', 'iris'],
@@ -50,7 +50,7 @@ export const GRAMMARS: Grammar[] = [
     prompt: 'ภาษาอธิบายความรู้: แปลงแนวคิดนามธรรมเป็น "ของชิ้นเดียว" ที่เห็นได้ใช้ซ้ำทั้งเรื่อง; กล้องเดินทางข้ามสเกล wide→mid→close (push) แล้ว pull กลับเมื่อขึ้นประเด็นใหม่ ห้าม push ติดกัน; ฉากหลังขยับเบา ๆ ได้ (fx motes/sparkle/stars) ตัวหลักเปลี่ยนตามจังหวะบทแล้วนิ่ง; trans ใช้ zoom/iris ตอนข้ามสเกล; HUD tape/circle/scan ใช้ชี้ชิ้นส่วนที่บทพูดถึง',
   },
   {
-    id: 'y2_vox', name: 'สืบสวน/ประวัติ/ข่าว (Vox)', card: 'references/动画语法/y2_vox.md',
+    id: 'y2_vox', name: 'สืบสวน/ประวัติ/ข่าว (Vox)', card: 'references/animation-grammar/y2_vox.md',
     genres: { history: 2 },
     words: [[/ประวัติ|คดี|สืบ|ข่าว|หลักฐาน|ปริศนา|ความจริง|สงคราม|อดีต|ฆาตกร|ขโมย|โกง|แฉ|history/gi, 1]],
     pushMax: 0.2, lateralFree: true, reactionCut: false, textMax: 0.3, trans: ['wipe', 'slide'],
@@ -63,7 +63,7 @@ export const GRAMMARS: Grammar[] = [
     prompt: 'ภาษาสืบสวน: ให้หลักฐานเป็นของจริงที่วางอยู่ในฉาก กล้องเลื่อน left/right ไล่จากชิ้นหนึ่งไปอีกชิ้นเป็นภาษาหลัก (ใช้ติดกันได้); push เฉพาะชิ้นที่ต้องอ่าน แล้วเลื่อนออก/pull; HUD scan/circle/target/tape เฉพาะตอนชี้หลักฐานที่บทพูดถึงจริง; hold ใช้ magnifier/paper/scroll; trans ใช้ wipe/slide ตอนเปลี่ยนสถานที่หรือยุค',
   },
   {
-    id: 'y3_whiteboard', name: 'สอน/ขั้นตอน/ลิสต์ (Whiteboard)', card: 'references/动画语法/y3_whiteboard.md',
+    id: 'y3_whiteboard', name: 'สอน/ขั้นตอน/ลิสต์ (Whiteboard)', card: 'references/animation-grammar/y3_whiteboard.md',
     genres: {},
     words: [[/สอน|วิธี|ขั้นตอน|เรียน|เคล็ดลับ|ทำอย่างไร|ทำยังไง|\d+\s*(?:วิธี|ข้อ|อย่าง|ขั้นตอน)|tips/gi, 1.2]],
     pushMax: 0.2, lateralFree: true, reactionCut: false, textMax: 0.3, trans: ['wipe', 'slide'],
@@ -76,7 +76,7 @@ export const GRAMMARS: Grammar[] = [
     prompt: 'ภาษาสอนทีละขั้น: หนึ่งช็อตหนึ่งขั้น ใช้ของ/ท่าไม่ซ้ำกันในแต่ละข้อ; กล้องเลื่อน left/right ตามเนื้อหาได้ต่อเนื่อง push เฉพาะบรรทัดที่ต้องอ่านแล้วถอยออก; ปิดด้วย pull ให้เห็นภาพรวม; HUD quest/tape ชี้ชื่อข้อเมื่อบทพูดถึง; trans wipe/slide เมื่อขึ้นข้อใหม่ในฉากใหม่',
   },
   {
-    id: 't2_keynote', name: 'สินค้า/แอป/เทคโนโลยี (Keynote)', card: 'references/动画语法/t2_keynote_ui.md',
+    id: 't2_keynote', name: 'สินค้า/แอป/เทคโนโลยี (Keynote)', card: 'references/animation-grammar/t2_keynote_ui.md',
     genres: {},
     words: [[/สินค้า|แอป|เทคโนโลยี|เปิดตัว|มือถือ|รีวิว|ฟีเจอร์|ไอโฟน|เกม|แกดเจ็ต|\bai\b/gi, 1]],
     pushMax: 0.15, lateralFree: false, reactionCut: false, textMax: 0.3, trans: ['fade', 'zoom'],
@@ -89,7 +89,7 @@ export const GRAMMARS: Grammar[] = [
     prompt: 'ภาษาเปิดตัวสินค้า: หนึ่งฉากหนึ่งเรื่อง ของ/หน้าจอเป็นพระเอก; cam ใช้ still/drift ให้อ่านทัน push ได้ครั้งเดียวต่อสิ่งที่อ่านไม่ออก แล้ว pull/เลื่อนออก; hold phone และ HUD notify/stat เมื่อบทพูดถึงจริง; trans fade/zoom แบบสุภาพ ไม่ใส่ทรานซิชันเพื่อประดับ',
   },
   {
-    id: 't3_finance', name: 'ตัวเลข/การเงิน/ข้อมูล (Finance chart)', card: 'references/动画语法/t3_finance_chart.md',
+    id: 't3_finance', name: 'ตัวเลข/การเงิน/ข้อมูล (Finance chart)', card: 'references/animation-grammar/t3_finance_chart.md',
     genres: {},
     words: [[/ตัวเลข|สถิติ|เงิน|หนี้|ธุรกิจ|ข้อมูล|เศรษฐกิจ|หุ้น|ภาษี|ดอกเบี้ย|ราคา|กำไร|ล้านบาท|เปอร์เซ็นต์|%/g, 1]],
     pushMax: 0.15, lateralFree: false, reactionCut: false, textMax: 0.3, trans: ['fade', 'wipe'],
@@ -102,7 +102,7 @@ export const GRAMMARS: Grammar[] = [
     prompt: 'ภาษาข้อมูล: ตัวเลขบนจอต้องตรงกับที่บทพูดและห้ามแต่งเอง; กล้อง still ตอนการ์ด/ข้อมูลโผล่ให้อ่านทัน; push เฉพาะตัวเลขสำคัญ 1-2 จุดทั้งเรื่อง (ไม่ใช่ทุกตัวเลข); HUD counter/stat เฉพาะเมื่อบทพูดตัวเลขนั้น; ตัวหนังสือเป็นพระเอกไม่เกิน 30% ของช็อต; trans fade/wipe',
   },
   {
-    id: 'y6_presenter', name: 'ผู้บรรยายเล่าธุรกิจ/แบรนด์', card: 'references/动画语法/y6_presenter_explainer.md',
+    id: 'y6_presenter', name: 'ผู้บรรยายเล่าธุรกิจ/แบรนด์', card: 'references/animation-grammar/y6_presenter_explainer.md',
     genres: { other: 0.4 },
     words: [[/บริษัท|แบรนด์|ผู้ก่อตั้ง|สตาร์ทอัพ|ล้มละลาย|ผลิตภัณฑ์|ซีอีโอ|ธุรกิจ/g, 1]],
     pushMax: 0.25, lateralFree: false, reactionCut: true, textMax: 0.3, trans: ['slide', 'wipe'],

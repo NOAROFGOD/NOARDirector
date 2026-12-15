@@ -1,28 +1,38 @@
-# NOAR v4 — Skill Integration (huashu-art-motion)
+# NOAR Visual Production Skill Pack
 
-ผสานเข้าโปรเจกต์แล้ว (v4.1) — เอกสารนี้อธิบายไฟล์ที่เกี่ยวข้อง
+## Current implementation
 
-| ไฟล์ | สถานะ | ทำอะไร |
-|---|---|---|
-| shared/skill/direction.ts | ใหม่ | แปลงไวยากรณ์ภาพ 7 แบบ + ภาษากล้อง + กฎ storyboard_lint เป็นโค้ดที่ใช้คำศัพท์ของ NOAR (view/cam/trans/card) |
-| scripts/test-skill.ts | ใหม่ | ทดสอบ 0 Neurons: `npx tsx scripts/test-skill.ts` |
-| server/skill-reader.ts | แก้ | อ่านไฟล์จริงตามไวยากรณ์ที่เลือก (หัวใจ + ข้อผิดพลาดที่พบบ่อย + คำถาม 3 ข้อของภาษากล้อง) แทนการตัด 1,100 ตัวอักษรแรกของ 5 ไฟล์ |
-| functions/api/generate.ts | แก้ | เลือกไวยากรณ์ → ใส่ใน Creator + ขั้นจัดภาพทุกชุด → รัน skillRepair หลัง repairPlan (ทั้งรอบแรกและรอบแก้) |
-| scripts/split-brain.mjs | แก้ | build ล้มทันทีถ้า skill pack ขาดไฟล์ที่ระบบใช้ (เดิมเงียบแล้วข้าม) |
+The original upstream `skills/huashu-art-motion` folder referenced in earlier documentation is not present in either supplied archive (v6.1 or v7.0). The v7.1 release does not fabricate a restoration or claim upstream provenance. It includes a first-party NOAR skill pack written against the current SVG renderer and camera vocabulary.
 
-## ดูผลใน Brain admin (report.decisions)
-- `skill_grammar:<id>` ไวยากรณ์ที่เลือก
-- `skill_files_read:...` อ่านไฟล์จริงสำเร็จ / `skill_files_unavailable` = skill.json ไม่ถูกสร้าง (กฎที่แปลงแล้วยังทำงาน)
-- `skill_rules:<id>:issues_A_to_B;fixes_N` ปัญหาก่อน/หลังด่านกฎ และจำนวนที่แก้
-- รายละเอียดแต่ละการแก้อยู่ใน report.applied (rule ขึ้นต้น `skill:`)
+| Source | Purpose |
+|---|---|
+| `skills/noar-visual-production/references/animation-grammar/` | Seven genre-specific visual grammars |
+| `skills/noar-visual-production/references/camera-language.md` | Shot scale, camera movement, eyeline and camera decision rules |
+| `scripts/build-skill-pack.mjs` | Validates required files and generates the runtime JSON |
+| `public/brain/skill.json` | Runtime bundle consumed by the Worker |
+| `server/skill-reader.ts` | Extracts only the relevant sections for a selected grammar |
+| `shared/skill/direction.ts` | Deterministic camera/storyboard lint and repair |
+| `scripts/test-skill.ts` | Tests grammar selection, deterministic repair, source references and prompt injection |
 
-## ข้อจำกัดที่ตั้งใจ
-- ไม่แตะบทพูด (say) ไม่แต่ง HUD/ตัวเลขเอง ไม่เรียก AI เพิ่ม (0 Neurons)
-- ช็อตยาวเกิน 8 วินาทีแจ้งเป็น note เท่านั้น เพราะแก้ต้องตัดบท
+## Runtime flow
 
-## v4.1 (รวมเข้าโปรเจกต์ + แก้บัค)
-- `skills/huashu-art-motion/` เหลือเฉพาะไฟล์ที่ระบบอ่านจริง 8 ไฟล์ + LICENSE (MIT, ต้นฉบับ https://github.com/alchaincyf/huashu-art-motion) — สคริปต์ Python, เดโม และอ้างอิงอื่นถูกลบเพราะไม่มีส่วนไหนเรียกใช้
-- `skill.json` เหลือ 8 ไฟล์ (~110KB จากเดิม 124 ไฟล์ ~950KB) ที่ Backend โหลดทุกครั้งที่สร้างบท
-- แก้ skill-reader: เลือกเฉพาะข้อที่ขึ้นต้นด้วยเลข ไม่ตัดกลางข้อ ไม่ดึงย่อหน้าพารามิเตอร์ของ engine
-- แก้ regex กลุ่มสินค้า: `ai` ไม่จับกลางคำอังกฤษ (เช่น Thai)
-- ทดสอบ: `node scripts/split-brain.mjs && npx tsx scripts/test-skill.ts`
+1. Select a topic grammar from the topic and brief.
+2. Inject the concise grammar into GPT-OSS before script and storyboard generation.
+3. Re-select/refine grammar after narration exists.
+4. Read the matching genre reference and camera-language reference from the generated skill pack.
+5. Inject those references into DeepSeek's SVG generation prompt.
+6. Apply deterministic camera/layout repair without changing narration.
+
+## Build and test
+
+```bash
+npm run build:skills
+npx tsx scripts/test-skill.ts
+npm test
+```
+
+The skill build and tests do not call AI and do not spend Neurons. Missing reference files or missing runtime JSON fail the test instead of silently skipping the reader.
+
+## Visual quality boundary
+
+Muse currently reviews the production brief, SVG source excerpts and structural metadata. It is explicitly not a pixel-level screenshot reviewer. The deterministic quality gate checks SVG validity, asset references, viewBox, geometry density, palette/lighting heuristics, duplicates and patch regression. A rendered contact-sheet vision loop remains a separate future implementation and must not be reported as active until browser capture and image-input inference are integrated and tested.
