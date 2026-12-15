@@ -3,12 +3,13 @@ import {
   mergeStagedPlan, parseRequest, readSeconds, splitScript,
 } from '../../shared/director'
 import { VECTOR_MAX_TOKENS, buildVectorMessages, parseVectorPlan, applyDraft, buildMuseReviewMessages, parseVisualReview, buildVectorRepairMessages, applyVisualPatch, inspectVectorQuality } from '../../shared/vector-scenes'
-import { buildOutputG, validateOutputG, checkVector, fallbackVector, topicCoverage, shotScenes } from '../../shared/pipeline'
+import { buildOutputG, validateOutputG, checkVector, topicCoverage, shotScenes } from '../../shared/pipeline'
 import { pickGrammar, grammarPrompt } from '../../shared/skill/direction'
 import { readSkill } from '../../server/skill-reader'
 import skillPack from '../../public/brain/skill.json'
 import { directVector, vectorGrammarGuide } from '../../shared/vector-direct'
 import { parseArt, parseScript, scriptMessages } from '../../shared/directors'
+import { buildAssetMessages, listAssets, parseAsset } from '../../shared/vector-assets'
 import { BOOST_STORY_BUDGET, Budget, GENERATE_BUDGET, allot, capAi, messagesChars, readUsage, GPT_CAP, MUSE_CAP, DEEPSEEK_CAP } from '../../shared/budget'
 import { consume, readBoost, today } from '../../server/auth'
 import { HttpError, guard, readJson, saveProject } from '../../server/lib'
@@ -21,9 +22,11 @@ const ART_RESERVE = 4500 // กันเพดานรวม DeepSeek first pas
 const MUSE_RESERVE = 600 // กันงบให้ Muse ตรวจแบบและ SVG source
 const REPAIR_RESERVE = 1800 // กันงบ DeepSeek สำหรับซ่อม asset ที่มีผลต่อภาพมากที่สุด
 const SCRIPT_MAX_TOKENS = 20000 // reasoning + บท 14-30 ช็อตภาษาไทย (V/C/L/A ยาว); allot() คุมงบจริง ~550 units เต็มเพดาน
+const ASSET_MAX_TOKENS = 3200 // SVG หนึ่งชิ้น ≈ 4500 ตัวอักษร + เผื่อคิดเล็กน้อย
 const MUSE_MAX_TOKENS = 1100
 const REPAIR_MAX_TOKENS = 9000
-const MIN_SCRIPT_SHOTS = 8 // บทที่สั้นกว่าเป้ายังสร้างต่อได้ พร้อมคำเตือน
+const MIN_SCRIPT_SHOTS = 8
+const RETRY_BELOW_SHOTS = 14 // สั้นกว่านี้ถือว่าโมเดลเขียนไม่ครบ ลองใหม่ 1 รอบพร้อมสั่งจำนวนช็อตตรงๆ // บทที่สั้นกว่าเป้ายังสร้างต่อได้ พร้อมคำเตือน
 
 export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db) => {
   const req = parseRequest(await readJson(request, 16_000))
@@ -84,12 +87,14 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       } else {
         send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'GPT-OSS-20B กำลังคิดบทและกำกับ Storyboard' })
         const scriptLimit = () => Math.min(GPT_CAP, budget.left - ART_RESERVE - MUSE_RESERVE)
-        const runScript = (effort: string) => ask(SCRIPT_MODEL, scriptMessages(req, grammarPrompt(topicGrammar)), SCRIPT_MAX_TOKENS, 700, scriptLimit(), 0.8, /^S\|/gm, (shots) => send({ shots }), effort)
+        const runScript = (effort: string, got = 0) => ask(SCRIPT_MODEL, [...scriptMessages(req, grammarPrompt(topicGrammar)), ...(got ? [{ role: 'user', content: `รอบก่อนเขียนมาแค่ ${got} ช็อต สั้นเกินไป เขียนใหม่ทั้งเรื่อง ต้องมี S และ V อย่างน้อย 18 ช็อต ช็อตละ 35-60 ตัวอักษร ตามรูปแบบเดิมเท่านั้น` }] : [])], SCRIPT_MAX_TOKENS, 700, scriptLimit(), 0.8, /^S\|/gm, (shots) => send({ shots }), effort)
         let draft = parseScript(await runScript('low'))
-        if (draft.shots.length < MIN_SCRIPT_SHOTS) {
+        if (draft.shots.length < RETRY_BELOW_SHOTS) {
           console.error('script retry', { shots: draft.shots.length, reasoningChars: lastReasoning })
           send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'GPT-OSS-20B ได้บทไม่ครบ กำลังลองใหม่อีกรอบ' })
-          draft = parseScript(await runScript('low'))
+          const first = draft
+          const again = parseScript(await runScript('medium', first.shots.length))
+          draft = again.shots.length >= first.shots.length ? again : first
         }
         if (draft.shots.length < MIN_SCRIPT_SHOTS) throw new DirectorError('invalid_plan', `GPT-OSS-20B เขียนได้ ${draft.shots.length} ช็อต (ต้องอย่างน้อย ${MIN_SCRIPT_SHOTS}) ${lastReasoning > 0 && draft.shots.length === 0 ? 'โมเดลใช้โทเค็นไปกับการคิดจนไม่ได้เขียนบท' : 'ผลลัพธ์ไม่ตรงรูปแบบหรือถูกตัดกลางบท'} — ลองกดสร้างใหม่หรือย่อโจทย์`)
         if (draft.shots.length < 14) warnings.push(`บทได้ ${draft.shots.length} ช็อต สั้นกว่าปกติ`)
@@ -107,16 +112,46 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       const grammar = pickGrammar(`${req.topic} ${req.brief ?? ''} ${script.slice(0, 8).map((x) => x.say).join(' ')}`, req.genre)
       if (!userMode) warnings.push(...topicCoverage(req.topic, script.map((x) => x.say)))
       send({ stage: 'visual', model: ART_MODEL, detail: 'DeepSeek 1214 กำลังสร้างฉาก ตัวละคร และ SVG assets', visuals: 0 })
-      let vector: ReturnType<typeof parseVectorPlan>
+      let vector!: ReturnType<typeof parseVectorPlan>
       try {
-        const artText = await ask(ART_MODEL, buildVectorMessages(outputG, vectorGrammarGuide(grammar, script.length, readSkill(skillPack as Record<string, string>, grammar).text)), VECTOR_MAX_TOKENS, 1500, Math.min(DEEPSEEK_CAP - REPAIR_RESERVE, budget.left - MUSE_RESERVE - REPAIR_RESERVE), 0.35, /"bg":/g, (visuals) => send({ visuals }))
-        const checked = checkVector(applyDraft(parseVectorPlan(artText, script.length), script, shotScenes(outputG)), script.map((x) => x.say))
+        // วาดทีละชิ้น (4 ชิ้นพร้อมกัน): แต่ละชิ้นมีเพดานโทเค็นของตัวเอง ชิ้นไหนล้มใช้ภาพสำรองเฉพาะชิ้นนั้น
+        const specs = listAssets(outputG)
+        if (!specs.some((x) => x.kind === 'bg')) throw new Error('ไม่มีรายการพื้นหลังให้วาด')
+        const guide = vectorGrammarGuide(grammar, script.length, readSkill(skillPack as Record<string, string>, grammar).text).slice(0, 1800)
+        const total = Math.min(DEEPSEEK_CAP - REPAIR_RESERVE, budget.left - MUSE_RESERVE - REPAIR_RESERVE)
+        const perAsset = total / specs.length
+        const art: Record<string, string> = {}
+        const failed: string[] = []
+        let done = 0
+        // ทุกภาพต้องมาจาก AI: ลองสูงสุด 3 รอบ (รอบ 2-3 ใช้โหมดง่าย/สั้น) ไม่มีโค้ดวาดแทน
+        const draw = async (spec: (typeof specs)[number]) => {
+          try {
+            for (let attempt = 0; attempt < 3 && !art[spec.id]; attempt++) {
+              if (attempt && perAsset < 90) break // งบต่อชิ้นไม่พอลองซ้ำ
+              const text = await ask(ART_MODEL, buildAssetMessages(outputG, spec, attempt ? '' : guide, attempt > 0), ASSET_MAX_TOKENS, 600, perAsset, attempt ? 0.2 : 0.35, /<svg/g, () => {})
+              const svg = parseAsset(text, spec.id)
+              if (svg) art[spec.id] = svg
+              else console.error('asset rejected', spec.id, { attempt, chars: text.length, reasoning: lastReasoning, head: text.slice(0, 160) })
+            }
+          } catch (e) { console.error('asset error', spec.id, e) }
+          if (!art[spec.id]) failed.push(spec.id)
+          send({ visuals: ++done })
+        }
+        for (let i = 0; i < specs.length; i += 4) await Promise.all(specs.slice(i, i + 4).map(draw))
+        const bgDrawn = specs.filter((x) => x.kind === 'bg' && art[x.id])
+        if (!bgDrawn.length) throw new DirectorError('art_failed', 'DeepSeek วาดพื้นหลังไม่สำเร็จเลย (ตัวอย่างคำตอบถูกตัดหรือไม่ใช่ SVG) กรุณากดสร้างใหม่ โควตาไม่ถูกหัก')
+        // พื้นหลังที่ล้ม: ใช้ภาพที่ AI วาดสำเร็จของฉากอื่นแทน (ยังเป็นภาพของ AI)
+        for (const x of specs) if (x.kind === 'bg' && !art[x.id]) art[x.id] = art[bgDrawn[0].id]
+        if (failed.length) warnings.push(`DeepSeek วาดไม่สำเร็จ ${failed.length}/${specs.length} ชิ้น (${failed.join(', ')}) ${specs.filter((x) => failed.includes(x.id) && x.kind === 'bg').length ? 'พื้นหลังที่ล้มใช้ภาพของฉากอื่นแทน ' : ''}ชิ้นอื่นที่ล้มถูกตัดออกจากช็อต`)
+        // ฉากที่ไม่มีรหัส bg ในรายการวาด (เกิน MAX_BG) ใช้ภาพที่ AI วาดแล้ว ไม่ให้ applyDraft สร้างภาพจากโค้ด
+        for (const sc of shotScenes(outputG)) if (!art[sc.bg]) art[sc.bg] = art[bgDrawn[0].id]
+        const plan = { art, shots: Array.from({ length: script.length }, () => ({ bg: bgDrawn[0].id, actors: [] as string[], cam: 'still' })) }
+        const checked = checkVector(applyDraft(plan as ReturnType<typeof parseVectorPlan>, script, shotScenes(outputG)), script.map((x) => x.say))
         vector = checked.vector
         warnings.push(...checked.warnings)
       } catch (e) {
         console.error('art', e)
-        vector = fallbackVector(script.length, shotScenes(outputG))
-        warnings.push('สร้างภาพไม่สำเร็จ ใช้พื้นหลังสำรองทุกช็อต บทยังอยู่ครบ')
+        throw e instanceof DirectorError ? e : new DirectorError('art_failed', `สร้างภาพไม่สำเร็จ (${e instanceof Error ? e.message : 'unknown'}) กรุณากดสร้างใหม่`)
       }
 
       // Apply deterministic shot/layout rules before visual review so Muse sees the final shot map.

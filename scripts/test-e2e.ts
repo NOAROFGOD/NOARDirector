@@ -21,10 +21,14 @@ const AI = { async run(model: string, input: any) {
   if (model === VISUAL_MODEL) {
     return { output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ score: 88, issues: ['bg1 focal point can be stronger'], fixes: [{ assetId: 'bg1', priority: 'high', problem: 'weak focal hierarchy', instruction: 'strengthen the central focal object and improve foreground depth' }], notes: [] }) }] }], usage: { input_tokens: 900, output_tokens: 700 } }
   }
+  if (model === ART_MODEL && String(input.messages?.[0]?.content).startsWith('You draw ONE SVG asset')) {
+    const id = /Asset id: (\w+)/.exec(input.messages[1].content)![1]
+    const one = id.startsWith('bg') ? bg.replace('e8b04a', id === 'bg1' ? 'e8b04a' : '224466') : actor
+    return new Response(`data: ${JSON.stringify({ response: `\`\`\`svg\n${one}\n\`\`\`` })}\n\ndata: ${JSON.stringify({ response: '', usage: { prompt_tokens: 600, completion_tokens: 500 } })}\n\ndata: [DONE]\n\n`).body
+  }
   artCalls++
-  const text = artCalls === 1
-    ? JSON.stringify({ shots: Array.from({ length: 20 }, (_, i) => ({ bg: i % 8 < 4 ? 'bg1' : 'bg2', actors: ['a1', 'p1'], cam: 'in' })), art: { bg1: bg, bg2: bg.replace('e8b04a', '224466'), a1: actor, p1: actor } })
-    : JSON.stringify({ art: { bg1: bg.replace('e8b04a', '44aa88') } })
+  // ที่เหลือคือรอบซ่อมตามผลตรวจของ Muse (ต้นฉบับวาดทีละชิ้นด้านบนแล้ว)
+  const text = JSON.stringify({ art: { bg1: bg.replace('e8b04a', '44aa88') } })
   const sse = `data: ${JSON.stringify({ response: text })}\n\ndata: ${JSON.stringify({ response: '', usage: { prompt_tokens: 900, completion_tokens: 700 } })}\n\ndata: [DONE]\n\n`
   return new Response(sse).body
 } }
@@ -44,8 +48,11 @@ for (const body of [
   if (!last.done) { console.log('FAIL', JSON.stringify(last)); process.exit(1) }
   const p = last.done.production
   const user = body.source === 'user'
-  const expect = user ? [ART_MODEL, VISUAL_MODEL, ART_MODEL] : [SCRIPT_MODEL, ART_MODEL, VISUAL_MODEL, ART_MODEL]
-  const good = calls.join() === expect.join() && !!p.vector?.art.a1 && !!p.vector.art.p1 && p.vector.art.bg1.includes('#44aa88') && p.vector.shots.length === p.timeline.length && p.timeline.length === (user ? splitScript(userScript).length : 20) && p.meta.visualModel === VISUAL_MODEL && p.meta.quality?.visualAudit
+  // วาดทีละชิ้น: [SCRIPT] + ART×N (ชิ้นละ 1 ครั้ง) + VISUAL + ART (ซ่อม)
+  const drawn = calls.length - (user ? 0 : 1) - 2
+  const expect = [...(user ? [] : [SCRIPT_MODEL]), ...Array(drawn).fill(ART_MODEL), VISUAL_MODEL, ART_MODEL]
+  const good = drawn >= (user ? 1 : 2) && calls.join() === expect.join() && !!p.vector?.art.bg1 && (user || !!p.vector.art.bg2) && (user || !!p.vector.art.a1) && p.vector.art.bg1.includes('#44aa88') && p.vector.shots.length === p.timeline.length && p.timeline.length === (user ? splitScript(userScript).length : 20) && p.meta.visualModel === VISUAL_MODEL && p.meta.quality?.visualAudit
+  if (!good) console.log('DEBUG', { drawn, calls: calls.map((c) => c.split('/').pop()), art: Object.keys(p.vector?.art ?? {}), bg1patched: p.vector?.art.bg1?.includes('#44aa88'), shots: p.vector?.shots.length, tl: p.timeline.length, vm: p.meta.visualModel, va: p.meta.quality?.visualAudit })
   console.log(good ? 'PASS' : 'FAIL', user ? 'บทผู้ใช้' : 'AI Director', `${p.timeline.length} ช็อต, เรียก ${calls.length} ครั้ง, ${p.meta.neurons.spent} units (จำลอง)`)
   if (!user) writeFileSync(process.env.STORY_OUT ?? '/dev/null', JSON.stringify(p.story))
   if (!good) process.exit(1)

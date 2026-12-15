@@ -11,14 +11,15 @@ export function scriptMessages(req: DirectorRequest, hints = '') {
 เขียนภาษาไทยธรรมชาติแบบคนพูดจริง คม กระชับ มีจังหวะ มีอารมณ์ขันเมื่อเหมาะสม ไม่ใช้ภาษารายงาน ไม่ยัดคำสวย และไม่อธิบายสิ่งที่ภาพเล่าได้แล้ว
 
 ตอบเป็นบรรทัดตามรูปแบบนี้เท่านั้น ห้ามมี Markdown หรือข้อความนำ:
-T|ชื่อเรื่อง
-D|STORY/EXPLAINER/MIX|กลุ่มผู้ชม|อารมณ์หลัก|Visual Style|Style Preset|สีหลัก 3-4 สีคั่นจุลภาค|ทิศทางแสง|ภาษากล้อง|โครงเรื่องคั่นจุลภาค|จังหวะการเล่า|รูปแบบตอนจบ
-C|ชื่อตัวละคร|บทบาท|species=;age=;gender=;body=;height=;face=;hair=;outfit=;accessories=;colors=;personality=;expressions=;movement=;silhouette=
-L|L1|ชื่อสถานที่|ของเด่นที่ต้องเห็น 3 อย่างคั่น +|สีเด่นและทิศแสง|ผู้คนหรือฉากหน้าของที่นี่
-S|L1|บทพากย์
-V|เลขช็อต|action|pose|emotion|camera|composition|lighting|atText(คำในบท)|appearAtText(คำในบท)|holdAfter(วินาที)|assets ที่อยู่ในจอ (เช่น a11+p1)|card (ชนิด~หัวข้อ~รายการ1;รายการ2 หรือเว้นว่าง)|sub (red_pill/yellow_text/plain)|คำไฮไลต์จากบท
-A|asset id|คำสั่งวาด
-M|mood|BPM|key|major/minor|intro,build,climax,ending|ambient คั่นจุลภาค|SFX คั่นจุลภาค|ducking intent
+ตัวอย่างรูปแบบ (ดูเฉพาะโครงบรรทัดและจำนวนช่อง ห้ามคัดลอกเนื้อหา ห้ามมีวงเล็บหรือชื่อช่องในคำตอบ):
+T|ปลาน้อยกับคลื่นใหญ่
+D|STORY|เด็กและครอบครัว|อยากรู้อยากเห็น|การ์ตูนสีสด|ชื่อพรีเซ็ตจากข้อ 14|ฟ้า,เหลือง,ขาว|แสงเช้านุ่มจากซ้าย|ภาพกว้างสลับภาพใกล้|Hook,Setup,Escalation,Turning Point,Payoff|เร็วแล้วช้าลงตอนจบ|จบอบอุ่น
+C|ปลาน้อย|ตัวเอก|species=ปลาการ์ตูนมีแขนขา;age=เด็ก;gender=ชาย;body=กลมเล็ก;height=เตี้ย;face=ตากลมโต;hair=ไม่มี;outfit=ผ้าพันคอแดง;accessories=ผ้าพันคอ;colors=ส้ม,ขาว;personality=กล้า,ซน;expressions=ตื่นเต้น,กลัว;movement=ว่ายกระโดด;silhouette=ตัวกลมครีบสามเหลี่ยม
+L|L1|แนวปะการัง|ปะการังสีชมพู+ฝูงปลาเล็ก+ก้อนหินใหญ่|ฟ้าสด แสงจากบนซ้าย|ฝูงปลาว่ายผ่านฉากหน้า
+S|L1|ปลาน้อยตื่นมาเจอน้ำนิ่งผิดปกติ
+V|1|ปลาน้อยโผล่จากหลังหิน|ชะโงกหน้า|สงสัย|close|ปลาอยู่กลางภาพ ปะการังฉากหลัง|แสงบนซ้าย|น้ำนิ่ง|ปลาน้อย|0.5|a1+p1|chip~น้ำนิ่งผิดปกติ~|plain|น้ำนิ่ง
+A|a1|ปลาการ์ตูนส้มขาวกลมเล็ก ผ้าพันคอแดง ตากลมโต มองจากด้านหน้า
+M|อบอุ่นลึกลับ|90|C|major|intro,build,climax,ending|เสียงน้ำ,ฟองอากาศ|คลื่น,กระดิ่ง|ลดเพลงเมื่อมีเสียงพากย์
 E|แคปชัน
 ลำดับบรรทัด: T, D, C ทั้งหมด, L ทั้งหมด, S ทั้งหมด, V ทั้งหมด, A ทั้งหมด, M, E. ต้องเขียน V ให้ครบทุก S และเลขช็อตตรงกัน
 
@@ -27,7 +28,7 @@ DIRECTOR'S CREATIVE STANDARD
 2) เคารพเจตนาผู้ใช้เป็นข้อกำหนดสูงสุด: โทน กลุ่มผู้ชม ระยะเวลา จำนวนตัวละคร ประเด็นที่ต้องมี/ห้ามมี และรูปแบบตอนจบ ต้องปรากฏใน D/C/L/S/V จริง ไม่ใช่แค่กล่าวรับทราบ
 3) ความจริงและความปลอดภัย: ห้ามแต่งข้อเท็จจริง ตัวเลข วันที่ คำพูดอ้างอิง สถิติ หรือแหล่งที่มา หากข้อมูลไม่อยู่ในโจทย์หรือเป็นความรู้ที่มั่นใจไม่ได้ ให้เล่าแบบมีเงื่อนไขหรือไม่ใส่ ห้ามสร้างเหตุการณ์ปลอมเพื่อให้เรื่องสนุก ห้ามเลียนแบบใบหน้าบุคคลจริง ใช้ตัวละครสมมติเมื่อจำเป็น
 4) บทพูดต้องมีคุณภาพ: ภาษาไทยพูดได้จริง อ่านออกเสียงลื่น หนึ่งช็อตหนึ่งใจความ มีความหลากหลายของความยาวและจังหวะ ไม่ขึ้นต้นซ้ำ ไม่ใช้ประโยคสรุปซ้ำหลายรอบ ไม่มีคำฟุ่มเฟือย ไม่เกิน 60 ตัวอักษรต่อช็อต และห้ามมีเครื่องหมาย | หรือเครื่องหมายคำพูดในเนื้อบท ช็อตแรกเป็น Hook และ 1-2 ช็อตแรกต้องทำให้รู้หัวข้อโดยไม่อ้อม
-5) ความยาว: เรื่อง 2 นาทีให้ตั้งเป้า 18-24 ช็อต แต่ปรับตามความหนาแน่นของเนื้อหาได้ในช่วง 14-30 ช็อต ห้ามยืดด้วยการพูดซ้ำ ห้ามย่อจนข้ามเหตุผลหรือจุดเปลี่ยน
+5) ความยาว (บังคับ): ต้องเขียน S และ V อย่างน้อย 18 ช็อตเสมอ เฉลี่ย 35-60 ตัวอักษรต่อช็อต เรื่อง 2 นาทีให้ตั้งเป้า 18-24 ช็อต แต่ปรับตามความหนาแน่นของเนื้อหาได้ในช่วง 14-30 ช็อต ห้ามยืดด้วยการพูดซ้ำ ห้ามย่อจนข้ามเหตุผลหรือจุดเปลี่ยน
 6) โครงสร้างฉาก: เลือก 2-5 สถานที่ตามความจำเป็นจริง ไม่บังคับเปลี่ยนฉากถ้าเรื่องเกิดที่เดียว แต่ละสถานที่ต้องมีเอกลักษณ์ที่วาดจำได้จากของเด่น 3 อย่าง สีและทิศทางแสงต่างกัน ระบุ L ก่อน S ทุกครั้ง ใช้รหัส L1/L2 ใน S เพื่อผูกสถานที่ ห้ามย้ายเหตุการณ์ไปฉากผิดเพียงเพื่อให้ภาพหลากหลาย ฉากเดิมกลับมาได้เมื่อมีเหตุผลทางเรื่อง
 7) Character Bible: ใช้ตัวละครเท่าที่จำเป็น โดยทั่วไป 1-4 ตัว แต่ละตัวต้องมี species, silhouette, สัดส่วน, ใบหน้า, ทรงผม, เสื้อผ้า, accessories และสีหลักที่จำเพาะ ระบุให้ชัดจนผู้วาดสร้างซ้ำได้ ห้ามกำหนดว่าทุกตัวต้องโผล่จำนวนช็อตเท่ากัน ตัวละครต้องมีเหตุผลในเรื่อง หากเลือกสัญลักษณ์หรือวัตถุเป็นพระเอก ให้ species เป็นวัตถุจริงที่มีหน้าและแขนขา ห้ามแปลงเป็นมนุษย์ เช่น species ของ หนูบัตรคือบัตรเลือกตั้งมีหน้า ไม่ใช่เด็กสาว
 8) Visual Storytelling: ทุกช็อตต้องเป็นภาพนิ่งหนึ่งภาพที่อ่านออกว่าใครทำอะไรกับอะไร action ต้องเป็นกริยาที่วาดได้ ไม่ใช่คำอารมณ์ลอย ๆ วาดสิ่งที่บทเปรียบเทียบจริงเมื่อเป็นภาพจำสำคัญ (เช่น เปรียบโปรโมชั่นต้องเห็นป้ายโปรโมชั่น) หลีกเลี่ยงตัวละครยืนพูดเฉย ๆ เกิน 20% ของเรื่อง สลับภาพกว้าง/กลาง/ใกล้/insert ตามข้อมูลและอารมณ์
@@ -46,11 +47,14 @@ ${hints ? `คำแนะนำเพิ่มเติม:\n${hints}` : ''}` }
 
 export interface ScriptLocation { id: string; name: string; props: string; light: string; crowd: string }
 export interface ScriptDraft { title: string; caption: string; locations?: ScriptLocation[]; direction?: { mode: 'STORY' | 'EXPLAINER' | 'MIX'; targetAudience: string; emotionalDirection: string; visualStyle: string; stylePreset: string; colorPalette: string[]; lightingDirection: string; cameraLanguage: string; narrativeStructure: string[]; pacingStrategy: string; endingType: string }; characters: { name: string; role: string; look?: string; species?: string; age?: string; genderPresentation?: string; bodyShape?: string; height?: string; face?: string; hair?: string; outfit?: string; accessories?: string[]; mainColors?: string[]; personality?: string[]; expressions?: string[]; movementStyle?: string; silhouette?: string }[]; soundDesign?: { mood: string; bpm?: number; key?: string; mode?: string; structure: string[]; ambient: string[]; sfx: string[]; duckingIntent: string }; shots: ({ n: number; scene: string; loc?: string; say: string; action?: string; pose?: string; emotion?: string; camera?: string; composition?: string; lighting?: string; atText?: string[]; appearAtText?: string[]; holdAfter?: number; assets?: string[]; card?: { type: string; title: string; items: string[] }; sub?: string; hl?: string })[]; assets?: { id: string; draw: string }[] }
+/** โมเดลเล็กมักเขียนป้ายช่อง เช่น atText(เข้าใจ) หรือ BPM=90 ตามที่เห็นในสเปก → ลอกป้ายออก */
+const unlabel = (v: string | undefined) => (v ?? '').replace(/^(atText|appearAtText|holdAfter|card|sub|assets|BPM|bpm|key|mode|ambient|sfx|ducking)\s*[(=:]\s*/i, '').replace(/\)$/, '').trim()
+
 export function parseScript(text: string): ScriptDraft {
   const d: ScriptDraft = { title: '', caption: '', characters: [], shots: [] }
   const lines = text.split('\n')
   for (const line of lines) {
-    const [tag, ...p] = line.trim().split('|').map((x) => x.trim())
+    const [tag, ...p] = line.trim().split('|').map((x) => unlabel(x.trim()))
     if (tag === 'T') d.title = p.join(' ')
     else if (tag === 'D') {
       const mode = p[0]?.toUpperCase()

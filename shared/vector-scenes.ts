@@ -191,7 +191,7 @@ function recoverArt(source: string): Record<string, string> {
   return art
 }
 
-function validViewBox(id: string, svg: string): boolean {
+export function validViewBox(id: string, svg: string): boolean {
   const m = svg.match(/viewBox="([^"]+)"/)
   if (!m) return false
   const [x, y, w, h] = m[1].trim().split(/[\s,]+/).map(Number)
