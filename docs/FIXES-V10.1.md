@@ -23,8 +23,3 @@
 - ไม่มี network ในที่ตรวจ จึงรัน `npm install`, `vite build`, และทดสอบกับ D1/Workers AI จริงไม่ได้ — รันเทสต์ `tsx` ทั้ง 13 ชุดผ่าน และ typecheck เทียบก่อน/หลังไม่มี error ใหม่ (ฝั่ง React ตรวจเต็มไม่ได้เพราะไม่มี `@types/react`) กรุณารัน `npm run build` ในเครื่องก่อน deploy
 - `slip.ts`: ถ้า `grant()` ล้มหลังบันทึกสลิป `passed` ผู้ใช้จะจ่ายแล้วไม่ได้แพ็กเกจและส่งสลิปซ้ำไม่ได้ (ref ถูกใช้แล้ว) — เป็นกรณีหายาก ควรให้แอดมินแก้มือหรือทำเป็น batch เดียวใน D1
 - `generate.ts`: `directed` ถูกสร้างว่างเสมอ ทำให้ `plan.characters` ของโหมด AI ว่าง (โค้ดเดิมก่อนระบบ vector) — ยังไม่แตะเพราะกระทบ schema/Renderer
-
-## v10.2 — GPT-OSS เขียนได้ 0 ช็อต
-- **สาเหตุ**: `capAi` บังคับ `reasoning_effort: 'high'` ให้ GPT-OSS ทุกครั้ง และ `SCRIPT_MAX_TOKENS = 9000` รวม reasoning + บททั้งเรื่อง (T/D/C/L/S/V/A/M/E ภาษาไทย 14–30 ช็อต) → reasoning กินโทเคนหมดก่อนถึงบรรทัด `S|` แรก = 0 ช็อต. งบ Neurons ไม่ใช่สาเหตุ (9,000 โทเคน ≈ 245 หน่วย จากเพดาน GPT 1,700)
-- `shared/budget.ts`: `capAi` เคารพ `reasoning_effort` ที่ผู้เรียกส่งมา
-- `functions/api/generate.ts`: บทใช้ `low`, เพดาน 20,000 โทเคน (~545 หน่วย), ลองใหม่ 1 รอบถ้าได้ < 8 ช็อต, `readStream` แยก reasoning จากเนื้อบท + เก็บ `finish_reason`, ข้อความ error บอกสาเหตุจริง (โทเคนหมด/ไม่พบ `S|`)

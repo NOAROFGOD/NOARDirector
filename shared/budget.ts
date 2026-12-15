@@ -21,7 +21,7 @@ export const RATES: Record<string, [number, number]> = {
 }
 
 const EFFORT: Record<string, string> = {
-  '@cf/openai/gpt-oss-20b': 'high',
+  '@cf/openai/gpt-oss-20b': 'low',
   '@cf/deepseek-ai/deepseek-v4.1-flash-1214': 'low',
   '@cf/deepseek-ai/deepseek-v4.1-flash-1017': 'low',
   '@cf/zai-org/glm-5.3': 'low',
@@ -118,7 +118,6 @@ export function capAi(ai: Ai, cap: number) {
       } else {
         payload.max_tokens = max
         payload.max_completion_tokens = max
-        // ผู้เรียกกำหนดระดับ reasoning เองได้ (เช่น บทใช้ low เพื่อไม่ให้ reasoning กินโทเคนจนไม่เหลือให้เขียนบท)
         const effort = input.reasoning_effort ?? EFFORT[model]
         if (effort) payload.reasoning_effort = effort
       }

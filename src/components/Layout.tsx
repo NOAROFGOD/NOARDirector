@@ -4,6 +4,8 @@ import { Check, LogOut, Menu, Settings as SettingsIcon, ShieldCheck, X } from 'l
 import { cn } from './ui'
 import Logo from './Logo'
 import { RANK, useSession } from './LoginGate'
+import { GlobalOverlays, OfflineBanner, ScrollTop, SkipLink, useDocTitle, useUnsavedGuard } from './Overlays'
+import { useDraft } from '../store'
 
 const links = [
   { to: '/', label: 'ภาพรวม', end: true },
@@ -25,10 +27,15 @@ const flow = [
 
 /** แถบย่อยแบบ local nav ของ apple.com: ชื่อซ้าย ขั้นตอนขวา */
 function SubNav({ step }: { step: number }) {
+  const { dirty, savedAt } = useDraft()
   return (
     <div className="glass sticky top-12 z-30 border-b border-black/10">
       <div className="mx-auto flex h-[52px] max-w-page items-center justify-between px-5 sm:px-8">
-        <span className="text-[19px] font-semibold tracking-[-0.005em] text-ink-100">ทำหนัง</span>
+        <span className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.005em] text-ink-100">
+          ทำหนัง
+          {dirty && <span title="มีการแก้ไขที่ยังไม่ได้บันทึกขึ้นเซิร์ฟเวอร์" className="rounded-full bg-[#ff9f0a]/20 px-2 py-0.5 text-[11px] font-normal text-[#8a4b00]">แก้ไขแล้ว · ยังไม่บันทึก</span>}
+          {!dirty && savedAt && <span className="hidden text-[11px] font-normal text-ink-500 sm:inline">ร่างในเครื่อง {new Date(savedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</span>}
+        </span>
         <span className="text-[12px] text-ink-400 md:hidden">ขั้นที่ {step + 1} จาก {flow.length} · {flow[step].label}</span>
         <ol aria-label="ขั้นตอนทำหนัง" className="hidden items-center gap-6 md:flex">
           {flow.map((s, i) => {
@@ -58,6 +65,8 @@ export default function Layout() {
   const box = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
   const { me, logout } = useSession()
+  useDocTitle()
+  useUnsavedGuard()
   const step = flow.findIndex((f) => f.to === pathname)
   const admin = me.plan === 'admin'
   const inAdmin = pathname.startsWith('/admin')
@@ -86,6 +95,9 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SkipLink />
+      <GlobalOverlays />
+      <ScrollTop />
       {/* แถบนำทางหลัก: ดำโปร่งแสงเหมือน apple.com */}
       <div aria-hidden className="scroll-progress" />
       <nav aria-label="เมนูหลัก" className="glass-dark sticky top-0 z-40 h-12">
@@ -168,8 +180,9 @@ export default function Layout() {
       )}
 
       {step >= 0 && <SubNav step={step} />}
+      <OfflineBanner />
 
-      <main className="flex-1"><Outlet /></main>
+      <main id="main" tabIndex={-1} className="flex-1 outline-none"><Outlet /></main>
 
       <footer className="bg-ink-800 text-[12px] text-ink-400">
         <div className="mx-auto max-w-page px-5 py-6 sm:px-8">

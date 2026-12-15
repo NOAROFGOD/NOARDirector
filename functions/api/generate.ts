@@ -20,7 +20,7 @@ import { auditProduction } from '../../shared/production-audit'
 const ART_RESERVE = 4500 // กันเพดานรวม DeepSeek first pass + repair
 const MUSE_RESERVE = 600 // กันงบให้ Muse ตรวจแบบและ SVG source
 const REPAIR_RESERVE = 1800 // กันงบ DeepSeek สำหรับซ่อม asset ที่มีผลต่อภาพมากที่สุด
-const SCRIPT_MAX_TOKENS = 20000 // reasoning + บททั้งเรื่อง (T/D/C/L/S/V/A/M/E ภาษาไทยกินโทเคนมาก); allot() คุมงบจริง ราว 545 หน่วยจาก GPT_CAP 1700
+const SCRIPT_MAX_TOKENS = 20000 // reasoning + บท 14-30 ช็อตภาษาไทย (V/C/L/A ยาว); allot() คุมงบจริง ~550 units เต็มเพดาน
 const MUSE_MAX_TOKENS = 1100
 const REPAIR_MAX_TOKENS = 9000
 const MIN_SCRIPT_SHOTS = 8 // บทที่สั้นกว่าเป้ายังสร้างต่อได้ พร้อมคำเตือน
@@ -41,9 +41,9 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
   const enc = new TextEncoder()
   const send = (o: unknown) => { writer.write(enc.encode(JSON.stringify(o) + '\n')).catch(() => {}) }
 
-  let lastRun: { finish?: string; reasoningChars: number; maxTokens: number; outChars: number } | undefined
   /** Call the correct Workers AI surface for each model, normalize its response, and account usage. */
-  const ask = async (model: string, messages: { role: string; content: string }[], cap: number, minOut: number, limit: number, temperature: number, marker: RegExp, onCount: (n: number) => void, effort?: 'low' | 'medium' | 'high') => {
+  let lastReasoning = 0
+  const ask = async (model: string, messages: { role: string; content: string }[], cap: number, minOut: number, limit: number, temperature: number, marker: RegExp, onCount: (n: number) => void, effort?: string) => {
     const inChars = messagesChars(messages)
     const max = allot(model, limit, inChars, cap, minOut)
     if (!max) throw new DirectorError('over_budget', `งบ AI ไม่พอสำหรับขั้น ${model}`)
@@ -54,8 +54,8 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
     let out = ''
     if (r instanceof ReadableStream) {
       const streamResult = await readStream(r, marker, onCount)
-      lastRun = { finish: streamResult.finish, reasoningChars: streamResult.reasoningChars, maxTokens: max, outChars: streamResult.text.length }
       out = streamResult.text
+      lastReasoning = streamResult.reasoning
       r = { response: streamResult.text, ...(streamResult.usage ? { usage: streamResult.usage } : {}) }
     } else if (isMuse) {
       const response = r as any
@@ -84,20 +84,14 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
       } else {
         send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'GPT-OSS-20B กำลังคิดบทและกำกับ Storyboard' })
         const scriptLimit = () => Math.min(GPT_CAP, budget.left - ART_RESERVE - MUSE_RESERVE)
-        const writeScript = (effort: 'low' | 'medium') => ask(SCRIPT_MODEL, scriptMessages(req, grammarPrompt(topicGrammar)), SCRIPT_MAX_TOKENS, 700, scriptLimit(), 0.8, /^S\|/gm, (shots) => send({ shots }), effort)
-        let draft = parseScript(await writeScript('low')) // low: reasoning แบบ high กินโทเคนหมดก่อนเขียนช็อตแรก
-        if (draft.shots.length < MIN_SCRIPT_SHOTS && scriptLimit() > 300) {
-          console.error('script retry', lastRun, draft.shots.length)
-          send({ stage: 'creator', model: SCRIPT_MODEL, detail: `GPT-OSS-20B ได้ ${draft.shots.length} ช็อต กำลังลองเขียนบทอีกรอบ` })
-          const again = parseScript(await writeScript('low'))
-          if (again.shots.length > draft.shots.length) draft = again
-        }
+        const runScript = (effort: string) => ask(SCRIPT_MODEL, scriptMessages(req, grammarPrompt(topicGrammar)), SCRIPT_MAX_TOKENS, 700, scriptLimit(), 0.8, /^S\|/gm, (shots) => send({ shots }), effort)
+        let draft = parseScript(await runScript('low'))
         if (draft.shots.length < MIN_SCRIPT_SHOTS) {
-          const why = lastRun?.finish === 'length'
-            ? `โมเดลใช้โทเคนหมด (${lastRun.maxTokens}) ระหว่างคิด/เขียน — reasoning ${lastRun.reasoningChars} ตัวอักษร, เนื้อบท ${lastRun.outChars} ตัวอักษร`
-            : `ไม่พบบรรทัดช็อต S| ในคำตอบ (finish=${lastRun?.finish ?? 'unknown'}, เนื้อบท ${lastRun?.outChars ?? 0} ตัวอักษร)`
-          throw new DirectorError('invalid_plan', `GPT-OSS-20B เขียนได้ ${draft.shots.length} ช็อต (ต้องอย่างน้อย ${MIN_SCRIPT_SHOTS}): ${why}`)
+          console.error('script retry', { shots: draft.shots.length, reasoningChars: lastReasoning })
+          send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'GPT-OSS-20B ได้บทไม่ครบ กำลังลองใหม่อีกรอบ' })
+          draft = parseScript(await runScript('low'))
         }
+        if (draft.shots.length < MIN_SCRIPT_SHOTS) throw new DirectorError('invalid_plan', `GPT-OSS-20B เขียนได้ ${draft.shots.length} ช็อต (ต้องอย่างน้อย ${MIN_SCRIPT_SHOTS}) ${lastReasoning > 0 && draft.shots.length === 0 ? 'โมเดลใช้โทเค็นไปกับการคิดจนไม่ได้เขียนบท' : 'ผลลัพธ์ไม่ตรงรูปแบบหรือถูกตัดกลางบท'} — ลองกดสร้างใหม่หรือย่อโจทย์`)
         if (draft.shots.length < 14) warnings.push(`บทได้ ${draft.shots.length} ช็อต สั้นกว่าปกติ`)
         script = draft.shots; characters = draft.characters; assets = draft.assets; title = draft.title || req.topic; caption = draft.caption; directorDirection = draft.direction; soundDesign = draft.soundDesign; locations = draft.locations
         send({ stage: 'creator', model: SCRIPT_MODEL, detail: 'GPT-OSS-20B เขียนบทและ Character Bible เสร็จ', neurons: budget.spent, budget: budget.total })
@@ -225,13 +219,12 @@ export const onRequestPost = guard(async ({ request, env, user, waitUntil }, db)
   return new Response(readable, { headers: { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' } })
 })
 
-/** อ่าน SSE ของ Workers AI รวมเป็นข้อความเดียว นับช็อตที่เขียนแล้ว เก็บ usage/finish_reason และขนาด reasoning (แยกจากเนื้อบท) */
+/** อ่าน SSE ของ Workers AI รวมเป็นข้อความเดียว นับช็อตที่เขียนแล้ว และเก็บ usage (ถ้ามี) */
 async function readStream(stream: ReadableStream, marker: RegExp, onShots: (n: number) => void) {
   const reader = stream.getReader()
   const dec = new TextDecoder()
-  let buf = '', text = '', shots = 0, reasoningChars = 0
-  let usage: unknown, finish: string | undefined
-  const str = (v: unknown) => (typeof v === 'string' ? v : '')
+  let buf = '', text = '', shots = 0, reasoning = 0
+  let usage: unknown
   for (;;) {
     const { done, value } = await reader.read()
     buf += done ? '\n' : dec.decode(value, { stream: true })
@@ -243,14 +236,12 @@ async function readStream(stream: ReadableStream, marker: RegExp, onShots: (n: n
       let j: any
       try { j = JSON.parse(data) } catch { continue }
       if (j.usage) usage = j.usage
-      const c = j.choices?.[0]
-      if (c?.finish_reason) finish = c.finish_reason
-      // เนื้อบทเท่านั้น: response (รูปแบบเดิม) → delta.content → Responses API delta; reasoning แยกนับ ไม่ปนเข้าบท
-      text += str(j.response) || str(c?.delta?.content) || str(c?.text) || (j.type === 'response.output_text.delta' ? str(j.delta) : '')
-      reasoningChars += str(c?.delta?.reasoning_content).length + str(c?.delta?.reasoning).length + (j.type === 'response.reasoning_text.delta' ? str(j.delta).length : 0)
+      text += j.response || j.choices?.[0]?.delta?.content || ''
+      reasoning += (j.choices?.[0]?.delta?.reasoning_content || j.choices?.[0]?.delta?.reasoning || '').length
     }
     const n = text.match(marker)?.length ?? 0
     if (n > shots) onShots((shots = n))
-    if (done) return { text, usage, finish, reasoningChars }
+    if (done) return { text, usage, reasoning }
   }
 }
+
