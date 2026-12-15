@@ -1,0 +1,3114 @@
+{
+  "schema": "noar.production/1",
+  "meta": {
+    "topic": "การเมืองไทยปัจจุบัน",
+    "genre": "other",
+    "voice": "female",
+    "music": "auto",
+    "brand": "",
+    "brief": "ต้องการโทนแบบไหน?: เสียดสี/เหน็บแนม / ความยาวหนังสั้น?: 1นาที20วิ / มีตัวละครนำไหม หรือเล่าผ่านสัญลักษณ์?: สัญลักษณ์/ภาพประกอบ / แตะประเด็นไหนเป็นหลัก?: การเลือกตั้ง/นักการเมือง / ตอนจบแบบไหน?: ปลายเปิดชวนคิด / มีข้อห้ามหรือชื่อจริงที่ต้องเลี่ยงไหม?: ระบุได้เต็มจำนวน / กลุ่มผู้ชม?: คนรุ่นใหม่/Gen Z",
+    "look": "comic",
+    "model": "@cf/zai-org/glm-5.3",
+    "assistantModel": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+    "duration": 120,
+    "width": 1080,
+    "height": 1920,
+    "neurons": {
+      "budget": 4600,
+      "spent": 4045.5,
+      "steps": [
+        {
+          "model": "@cf/zai-org/glm-5.3",
+          "neurons": 2009.3,
+          "measured": true
+        },
+        {
+          "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+          "neurons": 2036.2,
+          "measured": true
+        }
+      ]
+    },
+    "direction": {
+      "grammar": "t3_finance",
+      "fixes": 23,
+      "notes": [
+        "#16 cam=out (push ต้องมีถอย ห้ามเข้าติดกัน)",
+        "#5 cam=still (push เกินสัดส่วนของไวยากรณ์นี้)",
+        "#6 label= (label ซ้ำคำบรรยาย)",
+        "#10 label= (label ซ้ำคำบรรยาย)",
+        "#18 label= (label ซ้ำคำบรรยาย)",
+        "#2 size=close (สลับระยะภาพ)",
+        "#3 size=mid (สลับระยะภาพ)",
+        "#4 size=close (สลับระยะภาพ)",
+        "#5 size=mid (สลับระยะภาพ)",
+        "#6 size=close (สลับระยะภาพ)",
+        "#8 size=mid (สลับระยะภาพ)",
+        "#10 size=close (สลับระยะภาพ)",
+        "#12 size=mid (สลับระยะภาพ)",
+        "#14 size=mid (สลับระยะภาพ)",
+        "#16 size=close (สลับระยะภาพ)",
+        "#18 size=mid (สลับระยะภาพ)",
+        "#19 size=close (สลับระยะภาพ)",
+        "#20 size=mid (สลับระยะภาพ)",
+        "#7 trans=fade (เปลี่ยนฉากใช้ทรานซิชันของไวยากรณ์)",
+        "#11 trans=wipe (เปลี่ยนฉากใช้ทรานซิชันของไวยากรณ์)",
+        "#13 trans=fade (เปลี่ยนฉากใช้ทรานซิชันของไวยากรณ์)",
+        "#17 trans=wipe (เปลี่ยนฉากใช้ทรานซิชันของไวยากรณ์)",
+        "#21 trans=fade (เปลี่ยนฉากใช้ทรานซิชันของไวยากรณ์)"
+      ]
+    }
+  },
+  "plan": {
+    "title": "กล่องเที่ยววาระประเทศ",
+    "hook": "หนูบัตรยืนถือบัตรเลือกตั้ง มองเครื่องโหวตที่มีปุ่มเขียนว่า \"เปลี่ยน\"",
+    "tone": "",
+    "caption": "กล่องเที่ยววาระประเทศ",
+    "hashtags": [],
+    "characters": [],
+    "shots": [
+      {
+        "move": "none",
+        "sec": 7.7,
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "หนูบัตรยืนถือบัตรเลือกตั้ง มองเครื่องโหวตที่มีปุ่มเขียนว่า \"เปลี่ยน\""
+      },
+      {
+        "move": "none",
+        "sec": 7.5,
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "การเลือกตั้งทุกครั้ง ปุ่มนี้ก็เปิดให้กดเสมอ แต่กดแล้วเกิดอะไรบ้าง?"
+      },
+      {
+        "move": "none",
+        "sec": 8,
+        "scene": "เวทีหาเสียง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "เวทีป้ายใหญ่เขียนคำสัญญาสวยหรู นายกล่องยืนถือไมค์ยิ้มกว้าง ฝูงชนเฝ้าดู"
+      },
+      {
+        "move": "none",
+        "sec": 7,
+        "scene": "เวทีหาเสียง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "นักการเมืองแคมเปญเหมือนขายของออนไลน์ สัญญาลด ล้าง ฟรี ทุกอย่าง!"
+      },
+      {
+        "move": "none",
+        "sec": 6.3,
+        "scene": "เวทีหาเสียง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "นายกล่องยกมือประกอบคำพูด ข้างหลังเป็นป้ายคำสัญญาเต็มจอ"
+      },
+      {
+        "move": "none",
+        "sec": 7.2,
+        "scene": "เวทีหาเสียง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "แต่คำสัญญาบนป้าย เหมือนโปรโมชั่นที่ตัวเล็กเขียนว่า \"มีเงื่อนไข\""
+      },
+      {
+        "move": "none",
+        "sec": 6.3,
+        "scene": "ตรอกบ้านคน",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "นายกล่องเดินแจกซองเงินให้คนในชุมชน คนรับมือสั่นๆ มองกัน"
+      },
+      {
+        "move": "none",
+        "sec": 6,
+        "scene": "ตรอกบ้านคน",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "ช่วงหาเสียง ทุกคนเป็นคนดี เดินทางไกลมาบ้านเราด้วยซ้ำ"
+      },
+      {
+        "move": "none",
+        "sec": 5.8,
+        "scene": "ตรอกบ้านคน",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "มุมกล้องเห็นซองเงินใกล้ๆ คนรับยิ้มเขินๆ กันสักหน่อย"
+      },
+      {
+        "move": "none",
+        "sec": 7.1,
+        "scene": "ตรอกบ้านคน",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "แต่ซองเล็กๆ นี่ เดี๋ยวมันกลับมาเป็นนโยบายใหญ่ ที่คุณต้องจ่ายคืน"
+      },
+      {
+        "move": "none",
+        "sec": 6.8,
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "หนูบัตรยืนกดปุ่ม \"เปลี่ยน\" หน้าตั้งใจ แสงสว่างเต็มเครื่องโหวต"
+      },
+      {
+        "move": "none",
+        "sec": 6.6,
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "วันเลือกตั้ง ทุกคนหวังเหมือนกัน กดเพื่อเปลี่ยน กดเพื่ออนาคต"
+      },
+      {
+        "move": "none",
+        "sec": 6.8,
+        "scene": "หอประชุมรัฐสภา",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "นายกล่องนั่งเก้าอี้ใหญ่ ข้างหลังเป็นกองป้ายคำสัญญาเป็นภูเขา"
+      },
+      {
+        "move": "none",
+        "sec": 7.4,
+        "scene": "หอประชุมรัฐสภา",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "ผลออก ป้ายคำสัญญาถูกกองทิ้งไว้เป็นภูเขา ไม่มีใครหยิบขึ้นมาอ่านอีก"
+      },
+      {
+        "move": "none",
+        "sec": 7.4,
+        "scene": "หอประชุมรัฐสภา",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "นายกล่องหน้าเซ็งกอดอก นาฬิกาทรายเม็ดทรายเป็นสตางค์ไหลอยู่ข้างตัว"
+      },
+      {
+        "move": "none",
+        "sec": 6.6,
+        "scene": "หอประชุมรัฐสภา",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "นาฬิกาทรายบอกเวลาที่เหลือ เวลาทำงานหมดไป แต่งานยังไม่เริ่ม"
+      },
+      {
+        "move": "none",
+        "sec": 7,
+        "scene": "ตรอกบ้านคน",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "หนูบัตรยืนมองมือถือดูข่าว ข้างหลังคนในชุมชนก็มองมือถือกันหมด"
+      },
+      {
+        "move": "none",
+        "sec": 6.8,
+        "scene": "ตรอกบ้านคน",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "สี่ปีผ่านไปเร็วเหมือนสไลด์ แล้วเสียงเวทีก็กลับมาดังอีกครั้ง"
+      },
+      {
+        "move": "none",
+        "sec": 7.6,
+        "scene": "เวทีหาเสียง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "เวทีเดิม แสงเดิม ป้ายคำสัญญาใหม่เอี่ยม นายกล่องยิ้มถือไมค์เหมือนเดิม"
+      },
+      {
+        "move": "none",
+        "sec": 6.1,
+        "scene": "เวทีหาเสียง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "ป้ายคำสัญญาเปลี่ยนสีใหม่ แต่บทเดิม เพลงเดิม คนดูคนเดิม"
+      },
+      {
+        "move": "none",
+        "sec": 8,
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "หนูบัตรยืนหน้าเครื่องโหวตอีกครั้ง มองปุ่ม \"เปลี่ยน\" นิ่งๆ ไม่กด หันมามองผู้ชม"
+      },
+      {
+        "move": "none",
+        "sec": 5.7,
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift",
+        "mood": "calm",
+        "speaker": "narrator",
+        "say": "ครั้งนี้คุณจะกดไหม หรือปุ่มมันควรเป็นของเราทุกคน?"
+      }
+    ]
+  },
+  "characters": [],
+  "scenes": [
+    {
+      "id": "sc1",
+      "title": "หน้าคูหาเลือกตั้ง",
+      "bg": "village_day",
+      "start": 0,
+      "end": 12,
+      "shots": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "sc2",
+      "title": "เวทีหาเสียง",
+      "bg": "village_day",
+      "start": 12,
+      "end": 34.6,
+      "shots": [
+        "s3",
+        "s4",
+        "s5",
+        "s6"
+      ]
+    },
+    {
+      "id": "sc3",
+      "title": "ตรอกบ้านคน",
+      "bg": "village_day",
+      "start": 34.6,
+      "end": 54.5,
+      "shots": [
+        "s7",
+        "s8",
+        "s9",
+        "s10"
+      ]
+    },
+    {
+      "id": "sc4",
+      "title": "หน้าคูหาเลือกตั้ง",
+      "bg": "village_day",
+      "start": 54.5,
+      "end": 65.1,
+      "shots": [
+        "s11",
+        "s12"
+      ]
+    },
+    {
+      "id": "sc5",
+      "title": "หอประชุมรัฐสภา",
+      "bg": "village_day",
+      "start": 65.1,
+      "end": 87.4,
+      "shots": [
+        "s13",
+        "s14",
+        "s15",
+        "s16"
+      ]
+    },
+    {
+      "id": "sc6",
+      "title": "ตรอกบ้านคน",
+      "bg": "village_day",
+      "start": 87.4,
+      "end": 98.3,
+      "shots": [
+        "s17",
+        "s18"
+      ]
+    },
+    {
+      "id": "sc7",
+      "title": "เวทีหาเสียง",
+      "bg": "village_day",
+      "start": 98.3,
+      "end": 109.2,
+      "shots": [
+        "s19",
+        "s20"
+      ]
+    },
+    {
+      "id": "sc8",
+      "title": "หน้าคูหาเลือกตั้ง",
+      "bg": "village_day",
+      "start": 109.2,
+      "end": 120,
+      "shots": [
+        "s21",
+        "s22"
+      ]
+    }
+  ],
+  "timeline": [
+    {
+      "move": "none",
+      "sec": 6.1,
+      "scene": "หน้าคูหาเลือกตั้ง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "หนูบัตรยืนถือบัตรเลือกตั้ง มองเครื่องโหวตที่มีปุ่มเขียนว่า \"เปลี่ยน\"",
+      "id": "s1",
+      "start": 0,
+      "end": 6.1
+    },
+    {
+      "move": "none",
+      "sec": 5.9,
+      "scene": "หน้าคูหาเลือกตั้ง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "การเลือกตั้งทุกครั้ง ปุ่มนี้ก็เปิดให้กดเสมอ แต่กดแล้วเกิดอะไรบ้าง?",
+      "id": "s2",
+      "start": 6.1,
+      "end": 12
+    },
+    {
+      "move": "none",
+      "sec": 6.4,
+      "scene": "เวทีหาเสียง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "เวทีป้ายใหญ่เขียนคำสัญญาสวยหรู นายกล่องยืนถือไมค์ยิ้มกว้าง ฝูงชนเฝ้าดู",
+      "id": "s3",
+      "start": 12,
+      "end": 18.4
+    },
+    {
+      "move": "none",
+      "sec": 5.5,
+      "scene": "เวทีหาเสียง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "นักการเมืองแคมเปญเหมือนขายของออนไลน์ สัญญาลด ล้าง ฟรี ทุกอย่าง!",
+      "id": "s4",
+      "start": 18.4,
+      "end": 23.9
+    },
+    {
+      "move": "none",
+      "sec": 5,
+      "scene": "เวทีหาเสียง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "นายกล่องยกมือประกอบคำพูด ข้างหลังเป็นป้ายคำสัญญาเต็มจอ",
+      "id": "s5",
+      "start": 23.9,
+      "end": 28.9
+    },
+    {
+      "move": "none",
+      "sec": 5.7,
+      "scene": "เวทีหาเสียง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "แต่คำสัญญาบนป้าย เหมือนโปรโมชั่นที่ตัวเล็กเขียนว่า \"มีเงื่อนไข\"",
+      "id": "s6",
+      "start": 28.9,
+      "end": 34.6
+    },
+    {
+      "move": "none",
+      "sec": 5,
+      "scene": "ตรอกบ้านคน",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "นายกล่องเดินแจกซองเงินให้คนในชุมชน คนรับมือสั่นๆ มองกัน",
+      "id": "s7",
+      "start": 34.6,
+      "end": 39.6
+    },
+    {
+      "move": "none",
+      "sec": 4.7,
+      "scene": "ตรอกบ้านคน",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "ช่วงหาเสียง ทุกคนเป็นคนดี เดินทางไกลมาบ้านเราด้วยซ้ำ",
+      "id": "s8",
+      "start": 39.6,
+      "end": 44.3
+    },
+    {
+      "move": "none",
+      "sec": 4.6,
+      "scene": "ตรอกบ้านคน",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "มุมกล้องเห็นซองเงินใกล้ๆ คนรับยิ้มเขินๆ กันสักหน่อย",
+      "id": "s9",
+      "start": 44.3,
+      "end": 48.9
+    },
+    {
+      "move": "none",
+      "sec": 5.6,
+      "scene": "ตรอกบ้านคน",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "แต่ซองเล็กๆ นี่ เดี๋ยวมันกลับมาเป็นนโยบายใหญ่ ที่คุณต้องจ่ายคืน",
+      "id": "s10",
+      "start": 48.9,
+      "end": 54.5
+    },
+    {
+      "move": "none",
+      "sec": 5.4,
+      "scene": "หน้าคูหาเลือกตั้ง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "หนูบัตรยืนกดปุ่ม \"เปลี่ยน\" หน้าตั้งใจ แสงสว่างเต็มเครื่องโหวต",
+      "id": "s11",
+      "start": 54.5,
+      "end": 59.9
+    },
+    {
+      "move": "none",
+      "sec": 5.2,
+      "scene": "หน้าคูหาเลือกตั้ง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "วันเลือกตั้ง ทุกคนหวังเหมือนกัน กดเพื่อเปลี่ยน กดเพื่ออนาคต",
+      "id": "s12",
+      "start": 59.9,
+      "end": 65.1
+    },
+    {
+      "move": "none",
+      "sec": 5.4,
+      "scene": "หอประชุมรัฐสภา",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "นายกล่องนั่งเก้าอี้ใหญ่ ข้างหลังเป็นกองป้ายคำสัญญาเป็นภูเขา",
+      "id": "s13",
+      "start": 65.1,
+      "end": 70.5
+    },
+    {
+      "move": "none",
+      "sec": 5.8,
+      "scene": "หอประชุมรัฐสภา",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "ผลออก ป้ายคำสัญญาถูกกองทิ้งไว้เป็นภูเขา ไม่มีใครหยิบขึ้นมาอ่านอีก",
+      "id": "s14",
+      "start": 70.5,
+      "end": 76.3
+    },
+    {
+      "move": "none",
+      "sec": 5.9,
+      "scene": "หอประชุมรัฐสภา",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "นายกล่องหน้าเซ็งกอดอก นาฬิกาทรายเม็ดทรายเป็นสตางค์ไหลอยู่ข้างตัว",
+      "id": "s15",
+      "start": 76.3,
+      "end": 82.2
+    },
+    {
+      "move": "none",
+      "sec": 5.2,
+      "scene": "หอประชุมรัฐสภา",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "นาฬิกาทรายบอกเวลาที่เหลือ เวลาทำงานหมดไป แต่งานยังไม่เริ่ม",
+      "id": "s16",
+      "start": 82.2,
+      "end": 87.4
+    },
+    {
+      "move": "none",
+      "sec": 5.5,
+      "scene": "ตรอกบ้านคน",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "หนูบัตรยืนมองมือถือดูข่าว ข้างหลังคนในชุมชนก็มองมือถือกันหมด",
+      "id": "s17",
+      "start": 87.4,
+      "end": 92.9
+    },
+    {
+      "move": "none",
+      "sec": 5.4,
+      "scene": "ตรอกบ้านคน",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "สี่ปีผ่านไปเร็วเหมือนสไลด์ แล้วเสียงเวทีก็กลับมาดังอีกครั้ง",
+      "id": "s18",
+      "start": 92.9,
+      "end": 98.3
+    },
+    {
+      "move": "none",
+      "sec": 6,
+      "scene": "เวทีหาเสียง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "เวทีเดิม แสงเดิม ป้ายคำสัญญาใหม่เอี่ยม นายกล่องยิ้มถือไมค์เหมือนเดิม",
+      "id": "s19",
+      "start": 98.3,
+      "end": 104.3
+    },
+    {
+      "move": "none",
+      "sec": 4.9,
+      "scene": "เวทีหาเสียง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "ป้ายคำสัญญาเปลี่ยนสีใหม่ แต่บทเดิม เพลงเดิม คนดูคนเดิม",
+      "id": "s20",
+      "start": 104.3,
+      "end": 109.2
+    },
+    {
+      "move": "none",
+      "sec": 6.3,
+      "scene": "หน้าคูหาเลือกตั้ง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "หนูบัตรยืนหน้าเครื่องโหวตอีกครั้ง มองปุ่ม \"เปลี่ยน\" นิ่งๆ ไม่กด หันมามองผู้ชม",
+      "id": "s21",
+      "start": 109.2,
+      "end": 115.5
+    },
+    {
+      "move": "none",
+      "sec": 4.5,
+      "scene": "หน้าคูหาเลือกตั้ง",
+      "bg": "village_day",
+      "items": [],
+      "view": "mid",
+      "cam": "drift",
+      "mood": "calm",
+      "speaker": "narrator",
+      "say": "ครั้งนี้คุณจะกดไหม หรือปุ่มมันควรเป็นของเราทุกคน?",
+      "id": "s22",
+      "start": 115.5,
+      "end": 120
+    }
+  ],
+  "story": {
+    "title": "กล่องเที่ยววาระประเทศ",
+    "voice": {
+      "gender": "female"
+    },
+    "music": "auto",
+    "post": {
+      "caption": "กล่องเที่ยววาระประเทศ",
+      "hashtags": []
+    },
+    "shots": [
+      {
+        "say": "หนูบัตรยืนถือบัตรเลือกตั้ง มอง | เครื่องโหวตที่มีปุ่มเขียนว่า \" | เปลี่ยน\"",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "การเลือกตั้งทุกครั้ง ปุ่มนี้ก็เปิด | ให้กดเสมอ แต่กดแล้วเกิด | อะไรบ้าง?",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "เวทีป้ายใหญ่เขียนคำสัญญาสวย | หรู นายกล่องยืนถือไมค์ยิ้ม | กว้าง ฝูงชนเฝ้าดู",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "นักการเมืองแคมเปญเหมือน | ขายของออนไลน์ สัญญาลด | ล้าง ฟรี ทุกอย่าง!",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "นายกล่องยกมือประกอบคำพูด | ข้างหลังเป็นป้ายคำสัญญาเต็ม | จอ",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "แต่คำสัญญาบนป้าย เหมือนโปร | โมชั่นที่ตัวเล็กเขียนว่า \"มี | เงื่อนไข\"",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "นายกล่องเดินแจกซองเงินให้ | คนในชุมชน คนรับมือสั่นๆ มอง | กัน",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "ช่วงหาเสียง ทุกคนเป็นคนดี | เดินทางไกลมาบ้านเราด้วยซ้ำ",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "มุมกล้องเห็นซองเงินใกล้ๆ คน | รับยิ้มเขินๆ กันสักหน่อย",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "แต่ซองเล็กๆ นี่ เดี๋ยวมันกลับ | มาเป็นนโยบายใหญ่ ที่คุณต้อง | จ่ายคืน",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "หนูบัตรยืนกดปุ่ม \"เปลี่ยน\" | หน้าตั้งใจ แสงสว่างเต็ม | เครื่องโหวต",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "วันเลือกตั้ง ทุกคนหวังเหมือน | กัน กดเพื่อเปลี่ยน กดเพื่อ | อนาคต",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "นายกล่องนั่งเก้าอี้ใหญ่ ข้าง | หลังเป็นกองป้ายคำสัญญาเป็น | ภูเขา",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "ผลออก ป้ายคำสัญญาถูกกองทิ้ง | ไว้เป็นภูเขา ไม่มีใครหยิบขึ้น | มาอ่านอีก",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "นายกล่องหน้าเซ็งกอดอก | นาฬิกาทรายเม็ดทรายเป็น | สตางค์ไหลอยู่ข้างตัว",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "นาฬิกาทรายบอกเวลาที่เหลือ | เวลาทำงานหมดไป แต่งานยัง | ไม่เริ่ม",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "หนูบัตรยืนมองมือถือดูข่าว ข้าง | หลังคนในชุมชนก็มองมือถือกัน | หมด",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "สี่ปีผ่านไปเร็วเหมือนสไลด์ | แล้วเสียงเวทีก็กลับมาดังอีก | ครั้ง",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "เวทีเดิม แสงเดิม ป้ายคำ | สัญญาใหม่เอี่ยม นายกล่องยิ้ม | ถือไมค์เหมือนเดิม",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "ป้ายคำสัญญาเปลี่ยนสีใหม่ แต่ | บทเดิม เพลงเดิม คนดูคนเดิม",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "หนูบัตรยืนหน้าเครื่องโหวตอีก | ครั้ง มองปุ่ม \"เปลี่ยน\" นิ่งๆ | ไม่กด หันมามองผู้ชม",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      },
+      {
+        "say": "ครั้งนี้คุณจะกดไหม หรือปุ่มมัน | ควรเป็นของเราทุกคน?",
+        "bg": "village_day",
+        "items": [],
+        "view": "mid",
+        "cam": "drift"
+      }
+    ]
+  },
+  "vector": {
+    "art": {
+      "bg1": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"108\" height=\"192\" viewBox=\"0 0 108 192\"><defs><linearGradient id=\"g1a\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1b2a5e\"/><stop offset=\"0.55\" stop-color=\"#2f4a8c\"/><stop offset=\"1\" stop-color=\"#0e1730\"/></linearGradient><linearGradient id=\"g1b\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f2e6c8\"/><stop offset=\"1\" stop-color=\"#c9b48a\"/></linearGradient><radialGradient id=\"g1c\" cx=\"0.5\" cy=\"0.35\" r=\"0.6\"><stop offset=\"0\" stop-color=\"#fff3cf\" stop-opacity=\"0.9\"/><stop offset=\"1\" stop-color=\"#fff3cf\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"108\" height=\"192\" fill=\"url(#g1a)\"/><rect x=\"0\" y=\"0\" width=\"108\" height=\"60\" fill=\"#243a72\"/><rect x=\"0\" y=\"60\" width=\"108\" height=\"40\" fill=\"#2b4480\"/><circle cx=\"54\" cy=\"46\" r=\"40\" fill=\"url(#g1c)\"/><rect x=\"10\" y=\"70\" width=\"88\" height=\"52\" rx=\"4\" fill=\"#e8dcc0\"/><rect x=\"14\" y=\"74\" width=\"80\" height=\"44\" rx=\"3\" fill=\"#f6efdd\"/><rect x=\"20\" y=\"80\" width=\"30\" height=\"6\" rx=\"2\" fill=\"#c0392b\"/><rect x=\"20\" y=\"90\" width=\"52\" height=\"4\" rx=\"2\" fill=\"#8a7a5c\"/><rect x=\"20\" y=\"98\" width=\"44\" height=\"4\" rx=\"2\" fill=\"#8a7a5c\"/><rect x=\"20\" y=\"106\" width=\"36\" height=\"4\" rx=\"2\" fill=\"#8a7a5c\"/><rect x=\"66\" y=\"80\" width=\"22\" height=\"30\" rx=\"3\" fill=\"#2f4a8c\"/><rect x=\"70\" y=\"84\" width=\"14\" height=\"10\" rx=\"2\" fill=\"#f2e6c8\"/><rect x=\"70\" y=\"98\" width=\"14\" height=\"8\" rx=\"2\" fill=\"#c0392b\"/><rect x=\"0\" y=\"122\" width=\"108\" height=\"70\" fill=\"#0d1526\"/><rect x=\"0\" y=\"122\" width=\"108\" height=\"8\" fill=\"#1c2a48\"/><rect x=\"6\" y=\"130\" width=\"96\" height=\"3\" fill=\"#22335a\"/><rect x=\"6\" y=\"140\" width=\"96\" height=\"3\" fill=\"#22335a\"/><rect x=\"6\" y=\"150\" width=\"96\" height=\"3\" fill=\"#22335a\"/><rect x=\"0\" y=\"0\" width=\"10\" height=\"192\" fill=\"#0a1120\"/><rect x=\"98\" y=\"0\" width=\"10\" height=\"192\" fill=\"#0a1120\"/><polygon points=\"0,0 30,0 0,40\" fill=\"#0a1120\"/><polygon points=\"108,192 78,192 108,150\" fill=\"#0a1120\"/><rect x=\"40\" y=\"30\" width=\"28\" height=\"10\" rx=\"2\" fill=\"#c0392b\"/><rect x=\"44\" y=\"33\" width=\"20\" height=\"4\" rx=\"1\" fill=\"#f2e6c8\"/><circle cx=\"54\" cy=\"20\" r=\"3\" fill=\"#f2e6c8\"/><rect x=\"52\" y=\"23\" width=\"4\" height=\"7\" fill=\"#f2e6c8\"/><rect x=\"16\" y=\"118\" width=\"76\" height=\"4\" fill=\"#3a5a9c\"/><rect x=\"24\" y=\"112\" width=\"60\" height=\"6\" rx=\"2\" fill=\"#2f4a8c\"/><rect x=\"30\" y=\"108\" width=\"48\" height=\"4\" rx=\"2\" fill=\"#3a5a9c\"/><rect x=\"0\" y=\"160\" width=\"108\" height=\"32\" fill=\"#080e1a\"/><rect x=\"12\" y=\"166\" width=\"84\" height=\"2\" fill=\"#1a2740\"/><rect x=\"12\" y=\"174\" width=\"60\" height=\"2\" fill=\"#1a2740\"/></svg>",
+      "bg3": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"108\" height=\"192\" viewBox=\"0 0 108 192\"><defs><linearGradient id=\"g3a\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f2c98a\"/><stop offset=\"0.5\" stop-color=\"#d99a5c\"/><stop offset=\"1\" stop-color=\"#5a3a22\"/></linearGradient><linearGradient id=\"g3b\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8a5a3a\"/><stop offset=\"1\" stop-color=\"#3a2214\"/></linearGradient><radialGradient id=\"g3c\" cx=\"0.3\" cy=\"0.25\" r=\"0.7\"><stop offset=\"0\" stop-color=\"#fff0c8\" stop-opacity=\"0.8\"/><stop offset=\"1\" stop-color=\"#fff0c8\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"108\" height=\"192\" fill=\"url(#g3a)\"/><rect x=\"0\" y=\"0\" width=\"108\" height=\"60\" fill=\"#e8b878\"/><circle cx=\"30\" cy=\"30\" r=\"40\" fill=\"url(#g3c)\"/><rect x=\"0\" y=\"60\" width=\"108\" height=\"70\" fill=\"#c98a52\"/><rect x=\"0\" y=\"60\" width=\"108\" height=\"6\" fill=\"#a86a3a\"/><rect x=\"0\" y=\"90\" width=\"108\" height=\"4\" fill=\"#a86a3a\"/><rect x=\"0\" y=\"120\" width=\"108\" height=\"4\" fill=\"#a86a3a\"/><rect x=\"0\" y=\"130\" width=\"108\" height=\"62\" fill=\"url(#g3b)\"/><rect x=\"0\" y=\"130\" width=\"108\" height=\"6\" fill=\"#2a1810\"/><rect x=\"6\" y=\"140\" width=\"96\" height=\"3\" fill=\"#4a2e1c\"/><rect x=\"6\" y=\"150\" width=\"96\" height=\"3\" fill=\"#4a2e1c\"/><rect x=\"6\" y=\"160\" width=\"96\" height=\"3\" fill=\"#4a2e1c\"/><rect x=\"8\" y=\"40\" width=\"26\" height=\"50\" rx=\"2\" fill=\"#8a5a3a\"/><rect x=\"10\" y=\"42\" width=\"22\" height=\"20\" rx=\"2\" fill=\"#f2e6c8\"/><rect x=\"10\" y=\"66\" width=\"22\" height=\"20\" rx=\"2\" fill=\"#f2e6c8\"/><rect x=\"74\" y=\"36\" width=\"26\" height=\"54\" rx=\"2\" fill=\"#8a5a3a\"/><rect x=\"76\" y=\"38\" width=\"22\" height=\"22\" rx=\"2\" fill=\"#f2e6c8\"/><rect x=\"76\" y=\"64\" width=\"22\" height=\"22\" rx=\"2\" fill=\"#f2e6c8\"/><rect x=\"0\" y=\"0\" width=\"8\" height=\"192\" fill=\"#3a2214\"/><rect x=\"100\" y=\"0\" width=\"8\" height=\"192\" fill=\"#3a2214\"/><polygon points=\"0,192 34,192 0,140\" fill=\"#2a1810\"/><polygon points=\"108,192 74,192 108,140\" fill=\"#2a1810\"/><rect x=\"0\" y=\"166\" width=\"108\" height=\"26\" fill=\"#1a0e08\"/><rect x=\"12\" y=\"172\" width=\"84\" height=\"2\" fill=\"#3a2214\"/><rect x=\"12\" y=\"180\" width=\"60\" height=\"2\" fill=\"#3a2214\"/><circle cx=\"54\" cy=\"20\" r=\"4\" fill=\"#f7d774\"/><rect x=\"52\" y=\"24\" width=\"4\" height=\"8\" fill=\"#f7d774\"/></svg>",
+      "bg4": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"108\" height=\"192\" viewBox=\"0 0 108 192\"><defs><linearGradient id=\"g4a\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3a3a4a\"/><stop offset=\"0.5\" stop-color=\"#5a5a6a\"/><stop offset=\"1\" stop-color=\"#1a1a24\"/></linearGradient><linearGradient id=\"g4b\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8a8a9a\"/><stop offset=\"1\" stop-color=\"#3a3a4a\"/></linearGradient><radialGradient id=\"g4c\" cx=\"0.5\" cy=\"0.3\" r=\"0.6\"><stop offset=\"0\" stop-color=\"#d8d8e8\" stop-opacity=\"0.7\"/><stop offset=\"1\" stop-color=\"#d8d8e8\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"108\" height=\"192\" fill=\"url(#g4a)\"/><rect x=\"0\" y=\"0\" width=\"108\" height=\"50\" fill=\"#4a4a5a\"/><circle cx=\"54\" cy=\"34\" r=\"38\" fill=\"url(#g4c)\"/><rect x=\"0\" y=\"50\" width=\"108\" height=\"80\" fill=\"#5a5a6a\"/><rect x=\"0\" y=\"50\" width=\"108\" height=\"4\" fill=\"#3a3a4a\"/><rect x=\"0\" y=\"90\" width=\"108\" height=\"4\" fill=\"#3a3a4a\"/><rect x=\"0\" y=\"130\" width=\"108\" height=\"62\" fill=\"url(#g4b)\"/><rect x=\"0\" y=\"130\" width=\"108\" height=\"6\" fill=\"#2a2a34\"/><rect x=\"6\" y=\"140\" width=\"96\" height=\"3\" fill=\"#4a4a5a\"/><rect x=\"6\" y=\"150\" width=\"96\" height=\"3\" fill=\"#4a4a5a\"/><rect x=\"6\" y=\"160\" width=\"96\" height=\"3\" fill=\"#4a4a5a\"/><rect x=\"10\" y=\"56\" width=\"20\" height=\"30\" rx=\"2\" fill=\"#3a3a4a\"/><rect x=\"12\" y=\"58\" width=\"16\" height=\"12\" rx=\"1\" fill=\"#8a8a9a\"/><rect x=\"12\" y=\"72\" width=\"16\" height=\"12\" rx=\"1\" fill=\"#8a8a9a\"/><rect x=\"78\" y=\"56\" width=\"20\" height=\"30\" rx=\"2\" fill=\"#3a3a4a\"/><rect x=\"80\" y=\"58\" width=\"16\" height=\"12\" rx=\"1\" fill=\"#8a8a9a\"/><rect x=\"80\" y=\"72\" width=\"16\" height=\"12\" rx=\"1\" fill=\"#8a8a9a\"/><rect x=\"0\" y=\"0\" width=\"8\" height=\"192\" fill=\"#1a1a24\"/><rect x=\"100\" y=\"0\" width=\"8\" height=\"192\" fill=\"#1a1a24\"/><polygon points=\"0,192 30,192 0,150\" fill=\"#1a1a24\"/><polygon points=\"108,192 78,192 108,150\" fill=\"#1a1a24\"/><rect x=\"0\" y=\"166\" width=\"108\" height=\"26\" fill=\"#0e0e14\"/><rect x=\"12\" y=\"172\" width=\"84\" height=\"2\" fill=\"#2a2a34\"/><rect x=\"12\" y=\"180\" width=\"60\" height=\"2\" fill=\"#2a2a34\"/><rect x=\"40\" y=\"20\" width=\"28\" height=\"8\" rx=\"2\" fill=\"#c0392b\"/><rect x=\"44\" y=\"22\" width=\"20\" height=\"4\" rx=\"1\" fill=\"#d8d8e8\"/></svg>",
+      "a1": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><defs><linearGradient id=\"a1s\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2f4a8c\"/><stop offset=\"1\" stop-color=\"#1a2a5e\"/></linearGradient></defs><ellipse cx=\"30\" cy=\"96\" rx=\"16\" ry=\"4\" fill=\"#0a1120\" opacity=\"0.4\"/><rect x=\"20\" y=\"88\" width=\"8\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"32\" y=\"88\" width=\"8\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"18\" y=\"94\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"30\" y=\"94\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"21\" y=\"62\" width=\"8\" height=\"28\" rx=\"3\" fill=\"#1a2a5e\"/><rect x=\"31\" y=\"62\" width=\"8\" height=\"28\" rx=\"3\" fill=\"#1a2a5e\"/><ellipse cx=\"30\" cy=\"58\" rx=\"17\" ry=\"16\" fill=\"url(#a1s)\"/><ellipse cx=\"30\" cy=\"56\" rx=\"14\" ry=\"12\" fill=\"#3a5a9c\"/><rect x=\"26\" y=\"40\" width=\"8\" height=\"6\" fill=\"#e8b878\"/><circle cx=\"30\" cy=\"28\" r=\"16\" fill=\"#f2c98a\"/><ellipse cx=\"30\" cy=\"22\" rx=\"15\" ry=\"8\" fill=\"#2a2a34\"/><rect x=\"16\" y=\"20\" width=\"28\" height=\"6\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"18\" y=\"24\" width=\"6\" height=\"4\" rx=\"1\" fill=\"#2a2a34\"/><circle cx=\"24\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><circle cx=\"36\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><path d=\"M22 36 Q30 42 38 36\" stroke=\"#8a3a2a\" stroke-width=\"2\" fill=\"none\"/><ellipse cx=\"30\" cy=\"38\" rx=\"4\" ry=\"2\" fill=\"#c0392b\" opacity=\"0.5\"/><rect x=\"12\" y=\"52\" width=\"6\" height=\"18\" rx=\"3\" fill=\"#2f4a8c\"/><rect x=\"42\" y=\"52\" width=\"6\" height=\"18\" rx=\"3\" fill=\"#2f4a8c\"/><circle cx=\"15\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><circle cx=\"45\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><rect x=\"44\" y=\"44\" width=\"3\" height=\"20\" rx=\"1\" fill=\"#8a8a9a\"/><circle cx=\"45.5\" cy=\"42\" r=\"4\" fill=\"#2a2a34\"/><rect x=\"44\" y=\"40\" width=\"3\" height=\"4\" fill=\"#8a8a9a\"/><rect x=\"22\" y=\"56\" width=\"16\" height=\"4\" rx=\"1\" fill=\"#f7d774\"/><rect x=\"26\" y=\"60\" width=\"8\" height=\"3\" rx=\"1\" fill=\"#f7d774\"/><circle cx=\"30\" cy=\"54\" r=\"2\" fill=\"#f7d774\"/></svg>",
+      "a11": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><defs><linearGradient id=\"a11s\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2f4a8c\"/><stop offset=\"1\" stop-color=\"#1a2a5e\"/></linearGradient></defs><ellipse cx=\"30\" cy=\"96\" rx=\"16\" ry=\"4\" fill=\"#0a1120\" opacity=\"0.4\"/><rect x=\"20\" y=\"88\" width=\"8\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"32\" y=\"88\" width=\"8\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"18\" y=\"94\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"30\" y=\"94\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"21\" y=\"62\" width=\"8\" height=\"28\" rx=\"3\" fill=\"#1a2a5e\"/><rect x=\"31\" y=\"62\" width=\"8\" height=\"28\" rx=\"3\" fill=\"#1a2a5e\"/><ellipse cx=\"30\" cy=\"58\" rx=\"17\" ry=\"16\" fill=\"url(#a11s)\"/><ellipse cx=\"30\" cy=\"56\" rx=\"14\" ry=\"12\" fill=\"#3a5a9c\"/><rect x=\"26\" y=\"40\" width=\"8\" height=\"6\" fill=\"#e8b878\"/><circle cx=\"30\" cy=\"28\" r=\"16\" fill=\"#f2c98a\"/><ellipse cx=\"30\" cy=\"22\" rx=\"15\" ry=\"8\" fill=\"#2a2a34\"/><rect x=\"16\" y=\"20\" width=\"28\" height=\"6\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"18\" y=\"24\" width=\"6\" height=\"4\" rx=\"1\" fill=\"#2a2a34\"/><circle cx=\"24\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><circle cx=\"36\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><path d=\"M22 36 Q30 42 38 36\" stroke=\"#8a3a2a\" stroke-width=\"2\" fill=\"none\"/><ellipse cx=\"30\" cy=\"38\" rx=\"4\" ry=\"2\" fill=\"#c0392b\" opacity=\"0.5\"/><rect x=\"12\" y=\"52\" width=\"6\" height=\"18\" rx=\"3\" fill=\"#2f4a8c\"/><rect x=\"42\" y=\"52\" width=\"6\" height=\"18\" rx=\"3\" fill=\"#2f4a8c\"/><circle cx=\"15\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><circle cx=\"45\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><rect x=\"42\" y=\"30\" width=\"4\" height=\"22\" rx=\"2\" fill=\"#2f4a8c\"/><circle cx=\"44\" cy=\"28\" r=\"5\" fill=\"#f2c98a\"/><rect x=\"43\" y=\"24\" width=\"2\" height=\"4\" fill=\"#f2c98a\"/><rect x=\"22\" y=\"56\" width=\"16\" height=\"4\" rx=\"1\" fill=\"#f7d774\"/><rect x=\"26\" y=\"60\" width=\"8\" height=\"3\" rx=\"1\" fill=\"#f7d774\"/><circle cx=\"30\" cy=\"54\" r=\"2\" fill=\"#f7d774\"/></svg>",
+      "a12": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><defs><linearGradient id=\"a12s\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2f4a8c\"/><stop offset=\"1\" stop-color=\"#1a2a5e\"/></linearGradient></defs><ellipse cx=\"30\" cy=\"96\" rx=\"16\" ry=\"4\" fill=\"#0a1120\" opacity=\"0.4\"/><rect x=\"20\" y=\"88\" width=\"8\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"32\" y=\"88\" width=\"8\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"18\" y=\"94\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"30\" y=\"94\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"21\" y=\"62\" width=\"8\" height=\"28\" rx=\"3\" fill=\"#1a2a5e\"/><rect x=\"31\" y=\"62\" width=\"8\" height=\"28\" rx=\"3\" fill=\"#1a2a5e\"/><ellipse cx=\"30\" cy=\"58\" rx=\"17\" ry=\"16\" fill=\"url(#a12s)\"/><ellipse cx=\"30\" cy=\"56\" rx=\"14\" ry=\"12\" fill=\"#3a5a9c\"/><rect x=\"26\" y=\"40\" width=\"8\" height=\"6\" fill=\"#e8b878\"/><circle cx=\"30\" cy=\"28\" r=\"16\" fill=\"#f2c98a\"/><ellipse cx=\"30\" cy=\"22\" rx=\"15\" ry=\"8\" fill=\"#2a2a34\"/><rect x=\"16\" y=\"20\" width=\"28\" height=\"6\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"18\" y=\"24\" width=\"6\" height=\"4\" rx=\"1\" fill=\"#2a2a34\"/><circle cx=\"24\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><circle cx=\"36\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><path d=\"M22 36 Q30 42 38 36\" stroke=\"#8a3a2a\" stroke-width=\"2\" fill=\"none\"/><ellipse cx=\"30\" cy=\"38\" rx=\"4\" ry=\"2\" fill=\"#c0392b\" opacity=\"0.5\"/><rect x=\"12\" y=\"52\" width=\"6\" height=\"18\" rx=\"3\" fill=\"#2f4a8c\"/><rect x=\"42\" y=\"52\" width=\"6\" height=\"18\" rx=\"3\" fill=\"#2f4a8c\"/><circle cx=\"15\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><circle cx=\"45\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><rect x=\"40\" y=\"48\" width=\"14\" height=\"10\" rx=\"2\" fill=\"#f7d774\"/><rect x=\"42\" y=\"50\" width=\"10\" height=\"6\" rx=\"1\" fill=\"#c0392b\"/><circle cx=\"47\" cy=\"53\" r=\"1.5\" fill=\"#f2e6c8\"/><rect x=\"22\" y=\"56\" width=\"16\" height=\"4\" rx=\"1\" fill=\"#f7d774\"/><rect x=\"26\" y=\"60\" width=\"8\" height=\"3\" rx=\"1\" fill=\"#f7d774\"/><circle cx=\"30\" cy=\"54\" r=\"2\" fill=\"#f7d774\"/></svg>",
+      "a13": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><defs><linearGradient id=\"a13s\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2f4a8c\"/><stop offset=\"1\" stop-color=\"#1a2a5e\"/></linearGradient></defs><ellipse cx=\"30\" cy=\"96\" rx=\"16\" ry=\"4\" fill=\"#0a1120\" opacity=\"0.4\"/><rect x=\"20\" y=\"88\" width=\"8\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"32\" y=\"88\" width=\"8\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"18\" y=\"94\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"30\" y=\"94\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"21\" y=\"62\" width=\"8\" height=\"28\" rx=\"3\" fill=\"#1a2a5e\"/><rect x=\"31\" y=\"62\" width=\"8\" height=\"28\" rx=\"3\" fill=\"#1a2a5e\"/><ellipse cx=\"30\" cy=\"58\" rx=\"17\" ry=\"16\" fill=\"url(#a13s)\"/><ellipse cx=\"30\" cy=\"56\" rx=\"14\" ry=\"12\" fill=\"#3a5a9c\"/><rect x=\"26\" y=\"40\" width=\"8\" height=\"6\" fill=\"#e8b878\"/><circle cx=\"30\" cy=\"28\" r=\"16\" fill=\"#f2c98a\"/><ellipse cx=\"30\" cy=\"22\" rx=\"15\" ry=\"8\" fill=\"#2a2a34\"/><rect x=\"16\" y=\"20\" width=\"28\" height=\"6\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"18\" y=\"24\" width=\"6\" height=\"4\" rx=\"1\" fill=\"#2a2a34\"/><circle cx=\"24\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><circle cx=\"36\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><path d=\"M22 38 Q30 34 38 38\" stroke=\"#8a3a2a\" stroke-width=\"2\" fill=\"none\"/><rect x=\"12\" y=\"52\" width=\"6\" height=\"18\" rx=\"3\" fill=\"#2f4a8c\"/><rect x=\"42\" y=\"52\" width=\"6\" height=\"18\" rx=\"3\" fill=\"#2f4a8c\"/><circle cx=\"15\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><circle cx=\"45\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><rect x=\"14\" y=\"54\" width=\"32\" height=\"6\" rx=\"3\" fill=\"#3a5a9c\"/><rect x=\"22\" y=\"56\" width=\"16\" height=\"4\" rx=\"1\" fill=\"#f7d774\"/><rect x=\"26\" y=\"60\" width=\"8\" height=\"3\" rx=\"1\" fill=\"#f7d774\"/><circle cx=\"30\" cy=\"54\" r=\"2\" fill=\"#f7d774\"/></svg>",
+      "a2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><defs><linearGradient id=\"a2s\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#e86a9a\"/><stop offset=\"1\" stop-color=\"#b03a6a\"/></linearGradient></defs><ellipse cx=\"30\" cy=\"96\" rx=\"14\" ry=\"4\" fill=\"#0a1120\" opacity=\"0.4\"/><rect x=\"22\" y=\"88\" width=\"7\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"31\" y=\"88\" width=\"7\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"20\" y=\"94\" width=\"11\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"29\" y=\"94\" width=\"11\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"23\" y=\"64\" width=\"6\" height=\"26\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"31\" y=\"64\" width=\"6\" height=\"26\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"18\" y=\"52\" width=\"24\" height=\"16\" rx=\"6\" fill=\"url(#a2s)\"/><rect x=\"20\" y=\"54\" width=\"20\" height=\"12\" rx=\"5\" fill=\"#f08ab0\"/><rect x=\"26\" y=\"40\" width=\"8\" height=\"6\" fill=\"#f2c98a\"/><circle cx=\"30\" cy=\"28\" r=\"15\" fill=\"#f2c98a\"/><ellipse cx=\"30\" cy=\"20\" rx=\"16\" ry=\"9\" fill=\"#e86a9a\"/><rect x=\"14\" y=\"18\" width=\"32\" height=\"8\" rx=\"4\" fill=\"#e86a9a\"/><rect x=\"16\" y=\"24\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#e86a9a\"/><circle cx=\"24\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><circle cx=\"36\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><path d=\"M25 37 Q30 34 35 37\" stroke=\"#8a3a2a\" stroke-width=\"1.5\" fill=\"none\"/><rect x=\"12\" y=\"54\" width=\"6\" height=\"16\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"42\" y=\"54\" width=\"6\" height=\"16\" rx=\"3\" fill=\"#2a2a34\"/><circle cx=\"15\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><circle cx=\"45\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><rect x=\"40\" y=\"46\" width=\"10\" height=\"16\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"41\" y=\"48\" width=\"8\" height=\"12\" rx=\"1\" fill=\"#3a5a9c\"/><circle cx=\"45\" cy=\"54\" r=\"2\" fill=\"#8ac8f0\"/><rect x=\"24\" y=\"56\" width=\"12\" height=\"4\" rx=\"1\" fill=\"#f7d774\"/><rect x=\"27\" y=\"60\" width=\"6\" height=\"3\" rx=\"1\" fill=\"#f7d774\"/><circle cx=\"30\" cy=\"54\" r=\"2\" fill=\"#f7d774\"/></svg>",
+      "a21": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><defs><linearGradient id=\"a21s\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#e86a9a\"/><stop offset=\"1\" stop-color=\"#b03a6a\"/></linearGradient></defs><ellipse cx=\"30\" cy=\"96\" rx=\"14\" ry=\"4\" fill=\"#0a1120\" opacity=\"0.4\"/><rect x=\"22\" y=\"88\" width=\"7\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"31\" y=\"88\" width=\"7\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"20\" y=\"94\" width=\"11\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"29\" y=\"94\" width=\"11\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"23\" y=\"64\" width=\"6\" height=\"26\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"31\" y=\"64\" width=\"6\" height=\"26\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"18\" y=\"52\" width=\"24\" height=\"16\" rx=\"6\" fill=\"url(#a21s)\"/><rect x=\"20\" y=\"54\" width=\"20\" height=\"12\" rx=\"5\" fill=\"#f08ab0\"/><rect x=\"26\" y=\"40\" width=\"8\" height=\"6\" fill=\"#f2c98a\"/><circle cx=\"30\" cy=\"28\" r=\"15\" fill=\"#f2c98a\"/><ellipse cx=\"30\" cy=\"20\" rx=\"16\" ry=\"9\" fill=\"#e86a9a\"/><rect x=\"14\" y=\"18\" width=\"32\" height=\"8\" rx=\"4\" fill=\"#e86a9a\"/><rect x=\"16\" y=\"24\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#e86a9a\"/><circle cx=\"24\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><circle cx=\"36\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><path d=\"M25 37 Q30 34 35 37\" stroke=\"#8a3a2a\" stroke-width=\"1.5\" fill=\"none\"/><rect x=\"12\" y=\"54\" width=\"6\" height=\"16\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"42\" y=\"54\" width=\"6\" height=\"16\" rx=\"3\" fill=\"#2a2a34\"/><circle cx=\"15\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><circle cx=\"45\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><rect x=\"40\" y=\"34\" width=\"4\" height=\"20\" rx=\"2\" fill=\"#2a2a34\"/><circle cx=\"42\" cy=\"32\" r=\"5\" fill=\"#f2c98a\"/><rect x=\"41\" y=\"28\" width=\"2\" height=\"4\" fill=\"#f2c98a\"/><rect x=\"24\" y=\"56\" width=\"12\" height=\"4\" rx=\"1\" fill=\"#f7d774\"/><rect x=\"27\" y=\"60\" width=\"6\" height=\"3\" rx=\"1\" fill=\"#f7d774\"/><circle cx=\"30\" cy=\"54\" r=\"2\" fill=\"#f7d774\"/></svg>",
+      "a22": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><defs><linearGradient id=\"a22s\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#e86a9a\"/><stop offset=\"1\" stop-color=\"#b03a6a\"/></linearGradient></defs><ellipse cx=\"30\" cy=\"96\" rx=\"14\" ry=\"4\" fill=\"#0a1120\" opacity=\"0.4\"/><rect x=\"22\" y=\"88\" width=\"7\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"31\" y=\"88\" width=\"7\" height=\"8\" rx=\"2\" fill=\"#1a1a24\"/><rect x=\"20\" y=\"94\" width=\"11\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"29\" y=\"94\" width=\"11\" height=\"4\" rx=\"2\" fill=\"#0e0e14\"/><rect x=\"23\" y=\"64\" width=\"6\" height=\"26\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"31\" y=\"64\" width=\"6\" height=\"26\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"18\" y=\"52\" width=\"24\" height=\"16\" rx=\"6\" fill=\"url(#a22s)\"/><rect x=\"20\" y=\"54\" width=\"20\" height=\"12\" rx=\"5\" fill=\"#f08ab0\"/><rect x=\"26\" y=\"40\" width=\"8\" height=\"6\" fill=\"#f2c98a\"/><circle cx=\"30\" cy=\"28\" r=\"15\" fill=\"#f2c98a\"/><ellipse cx=\"30\" cy=\"20\" rx=\"16\" ry=\"9\" fill=\"#e86a9a\"/><rect x=\"14\" y=\"18\" width=\"32\" height=\"8\" rx=\"4\" fill=\"#e86a9a\"/><rect x=\"16\" y=\"24\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#e86a9a\"/><circle cx=\"24\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><circle cx=\"36\" cy=\"30\" r=\"2\" fill=\"#1a1a24\"/><path d=\"M25 37 Q30 34 35 37\" stroke=\"#8a3a2a\" stroke-width=\"1.5\" fill=\"none\"/><rect x=\"12\" y=\"54\" width=\"6\" height=\"16\" rx=\"3\" fill=\"#2a2a34\"/><rect x=\"42\" y=\"54\" width=\"6\" height=\"16\" rx=\"3\" fill=\"#2a2a34\"/><circle cx=\"15\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><circle cx=\"45\" cy=\"72\" r=\"4\" fill=\"#f2c98a\"/><rect x=\"44\" y=\"30\" width=\"4\" height=\"20\" rx=\"2\" fill=\"#2a2a34\"/><circle cx=\"46\" cy=\"28\" r=\"5\" fill=\"#f2c98a\"/><rect x=\"45\" y=\"24\" width=\"2\" height=\"4\" fill=\"#f2c98a\"/><rect x=\"24\" y=\"56\" width=\"12\" height=\"4\" rx=\"1\" fill=\"#f7d774\"/><rect x=\"27\" y=\"60\" width=\"6\" height=\"3\" rx=\"1\" fill=\"#f7d774\"/><circle cx=\"30\" cy=\"54\" r=\"2\" fill=\"#f7d774\"/></svg>",
+      "p1": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><rect x=\"8\" y=\"10\" width=\"44\" height=\"80\" rx=\"4\" fill=\"#f2e6c8\"/><rect x=\"12\" y=\"14\" width=\"36\" height=\"72\" rx=\"2\" fill=\"#fbf3df\"/><rect x=\"16\" y=\"20\" width=\"28\" height=\"8\" rx=\"2\" fill=\"#c0392b\"/><rect x=\"16\" y=\"32\" width=\"24\" height=\"4\" rx=\"1\" fill=\"#8a7a5c\"/><rect x=\"16\" y=\"40\" width=\"20\" height=\"4\" rx=\"1\" fill=\"#8a7a5c\"/><rect x=\"16\" y=\"48\" width=\"26\" height=\"4\" rx=\"1\" fill=\"#8a7a5c\"/><rect x=\"16\" y=\"56\" width=\"18\" height=\"4\" rx=\"1\" fill=\"#8a7a5c\"/><rect x=\"16\" y=\"64\" width=\"22\" height=\"4\" rx=\"1\" fill=\"#8a7a5c\"/><rect x=\"16\" y=\"72\" width=\"14\" height=\"4\" rx=\"1\" fill=\"#8a7a5c\"/><circle cx=\"44\" cy=\"76\" r=\"6\" fill=\"#c0392b\"/><circle cx=\"44\" cy=\"76\" r=\"3\" fill=\"#f2e6c8\"/><rect x=\"8\" y=\"10\" width=\"44\" height=\"4\" rx=\"2\" fill=\"#d8c8a8\"/><rect x=\"8\" y=\"86\" width=\"44\" height=\"4\" rx=\"2\" fill=\"#d8c8a8\"/></svg>",
+      "p2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><rect x=\"6\" y=\"20\" width=\"48\" height=\"64\" rx=\"6\" fill=\"#2f4a8c\"/><rect x=\"10\" y=\"24\" width=\"40\" height=\"56\" rx=\"4\" fill=\"#3a5a9c\"/><rect x=\"14\" y=\"28\" width=\"32\" height=\"16\" rx=\"2\" fill=\"#1a2a5e\"/><rect x=\"16\" y=\"30\" width=\"28\" height=\"12\" rx=\"1\" fill=\"#8ac8f0\"/><circle cx=\"30\" cy=\"58\" r=\"12\" fill=\"#c0392b\"/><circle cx=\"30\" cy=\"58\" r=\"9\" fill=\"#e85a4a\"/><circle cx=\"30\" cy=\"58\" r=\"5\" fill=\"#f2e6c8\"/><rect x=\"24\" y=\"54\" width=\"12\" height=\"8\" rx=\"2\" fill=\"#f7d774\"/><rect x=\"14\" y=\"74\" width=\"32\" height=\"4\" rx=\"2\" fill=\"#1a2a5e\"/><rect x=\"6\" y=\"20\" width=\"48\" height=\"4\" rx=\"2\" fill=\"#1a2a5e\"/><rect x=\"6\" y=\"80\" width=\"48\" height=\"4\" rx=\"2\" fill=\"#1a2a5e\"/><circle cx=\"14\" cy=\"26\" r=\"2\" fill=\"#f7d774\"/><circle cx=\"46\" cy=\"26\" r=\"2\" fill=\"#f7d774\"/></svg>",
+      "p3": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><polygon points=\"4,90 16,40 28,90\" fill=\"#c0392b\"/><polygon points=\"20,90 34,30 48,90\" fill=\"#2f4a8c\"/><polygon points=\"36,90 48,50 58,90\" fill=\"#f7d774\"/><rect x=\"10\" y=\"50\" width=\"12\" height=\"4\" rx=\"1\" fill=\"#f2e6c8\"/><rect x=\"26\" y=\"42\" width=\"14\" height=\"4\" rx=\"1\" fill=\"#f2e6c8\"/><rect x=\"42\" y=\"60\" width=\"10\" height=\"4\" rx=\"1\" fill=\"#1a2a5e\"/><rect x=\"8\" y=\"62\" width=\"10\" height=\"3\" rx=\"1\" fill=\"#f2e6c8\"/><rect x=\"28\" y=\"54\" width=\"10\" height=\"3\" rx=\"1\" fill=\"#f2e6c8\"/><rect x=\"44\" y=\"72\" width=\"8\" height=\"3\" rx=\"1\" fill=\"#1a2a5e\"/><rect x=\"2\" y=\"88\" width=\"56\" height=\"6\" rx=\"2\" fill=\"#8a7a5c\"/><rect x=\"6\" y=\"94\" width=\"48\" height=\"4\" rx=\"2\" fill=\"#5a4a3c\"/><circle cx=\"16\" cy=\"46\" r=\"2\" fill=\"#f7d774\"/><circle cx=\"34\" cy=\"38\" r=\"2\" fill=\"#f7d774\"/><circle cx=\"48\" cy=\"56\" r=\"2\" fill=\"#f7d774\"/></svg>",
+      "p4": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"100\" viewBox=\"0 0 60 100\"><rect x=\"14\" y=\"10\" width=\"32\" height=\"6\" rx=\"2\" fill=\"#8a5a3a\"/><rect x=\"14\" y=\"84\" width=\"32\" height=\"6\" rx=\"2\" fill=\"#8a5a3a\"/><polygon points=\"16,16 44,16 38,50 22,50\" fill=\"#f2e6c8\" opacity=\"0.6\"/><polygon points=\"22,50 38,50 44,84 16,84\" fill=\"#f2e6c8\" opacity=\"0.6\"/><polygon points=\"22,50 38,50 36,70 24,70\" fill=\"#f7d774\"/><circle cx=\"28\" cy=\"56\" r=\"2\" fill=\"#c0392b\"/><circle cx=\"33\" cy=\"60\" r=\"2\" fill=\"#c0392b\"/><circle cx=\"27\" cy=\"64\" r=\"2\" fill=\"#c0392b\"/><circle cx=\"32\" cy=\"68\" r=\"2\" fill=\"#c0392b\"/><circle cx=\"30\" cy=\"54\" r=\"1.5\" fill=\"#f7d774\"/><circle cx=\"26\" cy=\"58\" r=\"1.5\" fill=\"#f7d774\"/><circle cx=\"34\" cy=\"64\" r=\"1.5\" fill=\"#f7d774\"/><rect x=\"14\" y=\"16\" width=\"4\" height=\"68\" fill=\"#8a5a3a\"/><rect x=\"42\" y=\"16\" width=\"4\" height=\"68\" fill=\"#8a5a3a\"/><rect x=\"18\" y=\"20\" width=\"24\" height=\"2\" fill=\"#d8c8a8\"/><rect x=\"18\" y=\"78\" width=\"24\" height=\"2\" fill=\"#d8c8a8\"/></svg>",
+      "fx1": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"108\" height=\"192\" viewBox=\"0 0 108 192\"><defs><radialGradient id=\"fx1a\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"#fff3cf\" stop-opacity=\"0.7\"/><stop offset=\"1\" stop-color=\"#fff3cf\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"54\" cy=\"96\" r=\"50\" fill=\"url(#fx1a)\"/><polygon points=\"54,40 60,90 54,96 48,90\" fill=\"#fff3cf\" opacity=\"0.3\"/><polygon points=\"54,152 60,102 54,96 48,102\" fill=\"#fff3cf\" opacity=\"0.2\"/><polygon points=\"10,96 50,90 54,96 50,102\" fill=\"#fff3cf\" opacity=\"0.2\"/><polygon points=\"98,96 58,90 54,96 58,102\" fill=\"#fff3cf\" opacity=\"0.2\"/></svg>",
+      "fx2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"108\" height=\"192\" viewBox=\"0 0 108 192\"><defs><linearGradient id=\"fx2a\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#c0392b\" stop-opacity=\"0.5\"/><stop offset=\"1\" stop-color=\"#c0392b\" stop-opacity=\"0\"/></linearGradient></defs><rect x=\"0\" y=\"0\" width=\"108\" height=\"192\" fill=\"url(#fx2a)\"/><polygon points=\"0,0 108,0 108,20 0,40\" fill=\"#c0392b\" opacity=\"0.2\"/><polygon points=\"0,192 108,192 108,172 0,152\" fill=\"#c0392b\" opacity=\"0.2\"/></svg>",
+      "fx3": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"108\" height=\"192\" viewBox=\"0 0 108 192\"><circle cx=\"30\" cy=\"40\" r=\"3\" fill=\"#f7d774\" opacity=\"0.8\"/><circle cx=\"50\" cy=\"60\" r=\"2\" fill=\"#f7d774\" opacity=\"0.6\"/><circle cx=\"70\" cy=\"50\" r=\"3\" fill=\"#f7d774\" opacity=\"0.7\"/><circle cx=\"40\" cy=\"80\" r=\"2\" fill=\"#f7d774\" opacity=\"0.5\"/><circle cx=\"60\" cy=\"90\" r=\"3\" fill=\"#f7d774\" opacity=\"0.8\"/><circle cx=\"80\" cy=\"70\" r=\"2\" fill=\"#f7d774\" opacity=\"0.6\"/><circle cx=\"20\" cy=\"100\" r=\"2\" fill=\"#f7d774\" opacity=\"0.5\"/><circle cx=\"90\" cy=\"100\" r=\"3\" fill=\"#f7d774\" opacity=\"0.7\"/><circle cx=\"35\" cy=\"120\" r=\"2\" fill=\"#f7d774\" opacity=\"0.6\"/><circle cx=\"65\" cy=\"130\" r=\"3\" fill=\"#f7d774\" opacity=\"0.5\"/><circle cx=\"45\" cy=\"110\" r=\"2\" fill=\"#f7d774\" opacity=\"0.7\"/><circle cx=\"75\" cy=\"115\" r=\"2\" fill=\"#f7d774\" opacity=\"0.6\"/><circle cx=\"25\" cy=\"140\" r=\"3\" fill=\"#f7d774\" opacity=\"0.5\"/><circle cx=\"85\" cy=\"135\" r=\"2\" fill=\"#f7d774\" opacity=\"0.7\"/><circle cx=\"55\" cy=\"145\" r=\"2\" fill=\"#f7d774\" opacity=\"0.6\"/><circle cx=\"15\" cy=\"60\" r=\"2\" fill=\"#f7d774\" opacity=\"0.5\"/><circle cx=\"95\" cy=\"45\" r=\"2\" fill=\"#f7d774\" opacity=\"0.6\"/><circle cx=\"30\" cy=\"160\" r=\"2\" fill=\"#f7d774\" opacity=\"0.5\"/><circle cx=\"70\" cy=\"155\" r=\"3\" fill=\"#f7d774\" opacity=\"0.6\"/><circle cx=\"50\" cy=\"170\" r=\"2\" fill=\"#f7d774\" opacity=\"0.5\"/></svg>",
+      "fx4": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"108\" height=\"192\" viewBox=\"0 0 108 192\"><defs><linearGradient id=\"fx4a\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#f7d774\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#f7d774\" stop-opacity=\"0.4\"/><stop offset=\"1\" stop-color=\"#f7d774\" stop-opacity=\"0\"/></linearGradient></defs><rect x=\"0\" y=\"60\" width=\"108\" height=\"4\" fill=\"url(#fx4a)\"/><rect x=\"0\" y=\"90\" width=\"108\" height=\"4\" fill=\"url(#fx4a)\"/><rect x=\"0\" y=\"120\" width=\"108\" height=\"4\" fill=\"url(#fx4a)\"/><rect x=\"0\" y=\"150\" width=\"108\" height=\"4\" fill=\"url(#fx4a)\"/><rect x=\"0\" y=\"30\" width=\"108\" height=\"4\" fill=\"url(#fx4a)\"/></svg>",
+      "hud1": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"108\" height=\"192\" viewBox=\"0 0 108 192\"><path d=\"M20 14 L20 10 L24 10\" stroke=\"#f7d774\" stroke-width=\"2\" fill=\"none\"/><path d=\"M88 14 L88 10 L84 10\" stroke=\"#f7d774\" stroke-width=\"2\" fill=\"none\"/><path d=\"M20 30 L20 34 L24 34\" stroke=\"#f7d774\" stroke-width=\"2\" fill=\"none\"/><path d=\"M88 30 L88 34 L84 34\" stroke=\"#f7d774\" stroke-width=\"2\" fill=\"none\"/><rect x=\"30\" y=\"16\" width=\"48\" height=\"2\" fill=\"#f7d774\" opacity=\"0.5\"/><circle cx=\"54\" cy=\"22\" r=\"3\" fill=\"#c0392b\"/><rect x=\"40\" y=\"28\" width=\"28\" height=\"2\" fill=\"#f7d774\" opacity=\"0.3\"/></svg>",
+      "hud2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"108\" height=\"192\" viewBox=\"0 0 108 192\"><path d=\"M14 14 L14 10 L18 10\" stroke=\"#f7d774\" stroke-width=\"2\" fill=\"none\"/><path d=\"M94 14 L94 10 L90 10\" stroke=\"#f7d774\" stroke-width=\"2\" fill=\"none\"/><path d=\"M14 30 L14 34 L18 34\" stroke=\"#f7d774\" stroke-width=\"2\" fill=\"none\"/><path d=\"M94 30 L94 34 L90 34\" stroke=\"#f7d774\" stroke-width=\"2\" fill=\"none\"/><rect x=\"24\" y=\"18\" width=\"60\" height=\"2\" fill=\"#f7d774\" opacity=\"0.4\"/><rect x=\"24\" y=\"24\" width=\"40\" height=\"2\" fill=\"#f7d774\" opacity=\"0.3\"/><circle cx=\"54\" cy=\"22\" r=\"2\" fill=\"#c0392b\"/></svg>",
+      "hud3": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"108\" height=\"192\" viewBox=\"0 0 108 192\"><rect x=\"16\" y=\"14\" width=\"76\" height=\"20\" rx=\"2\" fill=\"#f2e6c8\" opacity=\"0.15\"/><rect x=\"16\" y=\"14\" width=\"76\" height=\"2\" fill=\"#c0392b\"/><rect x=\"16\" y=\"32\" width=\"76\" height=\"2\" fill=\"#c0392b\"/><rect x=\"20\" y=\"20\" width=\"30\" height=\"2\" fill=\"#f7d774\" opacity=\"0.6\"/><rect x=\"20\" y=\"26\" width=\"20\" height=\"2\" fill=\"#f7d774\" opacity=\"0.4\"/><circle cx=\"84\" cy=\"22\" r=\"3\" fill=\"#c0392b\"/></svg>"
+    },
+    "shots": [
+      {
+        "bg": "bg1",
+        "actors": [
+          "a2",
+          "p2"
+        ],
+        "cam": "still",
+        "card": {
+          "type": "chip",
+          "title": "หน้าคูหา",
+          "items": [
+            "ปุ่มเปลี่ยน"
+          ]
+        },
+        "hl": "เปลี่ยน",
+        "hud": "hud1",
+        "label": "ปุ่มเปลี่ยน",
+        "sub": "yellow_text",
+        "at": [
+          0.5
+        ],
+        "size": "wide"
+      },
+      {
+        "bg": "bg1",
+        "actors": [
+          "p2"
+        ],
+        "cam": "in",
+        "card": {
+          "type": "chip",
+          "title": "การเลือกตั้ง",
+          "items": [
+            "บัตรเลือกตั้ง",
+            "ปุ่มเปลี่ยน"
+          ]
+        },
+        "hl": "กดแล้วเกิดอะไรบ้าง",
+        "fx": "fx1",
+        "size": "close",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg1",
+        "actors": [
+          "a1"
+        ],
+        "cam": "out",
+        "card": {
+          "type": "bubble",
+          "title": "นายกล่อง",
+          "items": [
+            "คำสัญญาสวยหรู"
+          ]
+        },
+        "hl": "คำสัญญา",
+        "hud": "hud2",
+        "label": "เวทีหาเสียง",
+        "at": [
+          0.4
+        ],
+        "size": "mid",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg1",
+        "actors": [
+          "a11"
+        ],
+        "cam": "still",
+        "sub": "yellow_text",
+        "card": {
+          "type": "list",
+          "title": "แคมเปญ",
+          "items": [
+            "ลด",
+            "ล้าง",
+            "ฟรี"
+          ]
+        },
+        "hl": "ลด ล้าง ฟรี",
+        "at": [
+          0.6
+        ],
+        "size": "close",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg1",
+        "actors": [
+          "a11"
+        ],
+        "cam": "still",
+        "card": {
+          "type": "bubble",
+          "title": "คำสัญญา",
+          "items": [
+            "ลด",
+            "ล้าง",
+            "ฟรี"
+          ]
+        },
+        "hl": "มีเงื่อนไข",
+        "at": [
+          0.6
+        ],
+        "size": "mid",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg1",
+        "actors": [
+          "a11"
+        ],
+        "cam": "down",
+        "sub": "red_pill",
+        "hl": "เงื่อนไข",
+        "hud": "hud3",
+        "at": [
+          0.6
+        ],
+        "size": "close",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg3",
+        "actors": [
+          "a12"
+        ],
+        "cam": "right",
+        "card": {
+          "type": "chip",
+          "title": "ช่วงหาเสียง",
+          "items": [
+            "แจกซอง"
+          ]
+        },
+        "hl": "คนดี",
+        "at": [
+          0.4
+        ],
+        "size": "wide",
+        "trans": "fade"
+      },
+      {
+        "bg": "bg3",
+        "actors": [
+          "p3"
+        ],
+        "cam": "still",
+        "hl": "ซอง",
+        "size": "mid",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg3",
+        "actors": [
+          "p4"
+        ],
+        "cam": "close",
+        "card": {
+          "type": "stamp",
+          "title": "คำตัดสิน",
+          "items": [
+            "คุณต้องจ่ายคืน"
+          ]
+        },
+        "hl": "จ่ายคืน",
+        "sub": "red_pill",
+        "size": "wide",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg3",
+        "actors": [
+          "a21"
+        ],
+        "cam": "still",
+        "sub": "yellow_text",
+        "card": {
+          "type": "stamp",
+          "title": "นโยบายใหญ่",
+          "items": [
+            "จ่ายคืน"
+          ]
+        },
+        "hl": "เปลี่ยน",
+        "fx": "fx2",
+        "at": [
+          0.6
+        ],
+        "size": "close",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg1",
+        "actors": [
+          "a21",
+          "p2"
+        ],
+        "cam": "in",
+        "sub": "yellow_text",
+        "hl": "กดปุ่ม \"เปลี่ยน\"",
+        "fx": "fx1",
+        "at": [
+          0.5
+        ],
+        "size": "wide",
+        "trans": "wipe"
+      },
+      {
+        "bg": "bg1",
+        "actors": [
+          "a13"
+        ],
+        "cam": "still",
+        "card": {
+          "type": "chip",
+          "title": "วันเลือกตั้ง",
+          "items": [
+            "กดเพื่ออนาคต"
+          ]
+        },
+        "hl": "ภูเขา",
+        "hud": "hud1",
+        "at": [
+          0.6
+        ],
+        "size": "mid",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg4",
+        "actors": [
+          "p3"
+        ],
+        "cam": "out",
+        "card": {
+          "type": "list",
+          "title": "คำสัญญาที่ถูกลืม",
+          "items": [
+            "ลด",
+            "ล้าง",
+            "ฟรี"
+          ]
+        },
+        "hl": "ลืม",
+        "label": "ภูเขาป้าย",
+        "size": "wide",
+        "trans": "fade"
+      },
+      {
+        "bg": "bg4",
+        "actors": [
+          "p4"
+        ],
+        "cam": "still",
+        "hl": "หมดไป",
+        "size": "mid",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg4",
+        "actors": [
+          "a2"
+        ],
+        "cam": "close",
+        "sub": "red_pill",
+        "hl": "สี่ปี",
+        "at": [
+          0.5
+        ],
+        "size": "wide",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg4",
+        "actors": [
+          "a1"
+        ],
+        "cam": "out",
+        "hl": "เดิม",
+        "fx": "fx3",
+        "card": {
+          "type": "stamp",
+          "title": "คำตัดสิน",
+          "items": [
+            "บทเดิม เพลงเดิม"
+          ]
+        },
+        "sub": "yellow_text",
+        "at": [
+          0.6
+        ],
+        "size": "close",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg3",
+        "actors": [
+          "a2"
+        ],
+        "cam": "still",
+        "card": {
+          "type": "chip",
+          "title": "ข่าว",
+          "items": [
+            "คนในชุมชน"
+          ]
+        },
+        "hl": "มองมือถือกันหมด",
+        "at": [
+          0.6
+        ],
+        "size": "wide",
+        "trans": "wipe"
+      },
+      {
+        "bg": "bg3",
+        "actors": [
+          "a1"
+        ],
+        "cam": "left",
+        "hl": "สี่ปีผ่านไปเร็วเหมือนสไล",
+        "fx": "fx4",
+        "at": [
+          0.6
+        ],
+        "size": "mid",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg3",
+        "actors": [
+          "a1"
+        ],
+        "cam": "still",
+        "card": {
+          "type": "list",
+          "title": "เวทีเดิม",
+          "items": [
+            "แสงเดิม",
+            "ป้ายใหม่"
+          ]
+        },
+        "hl": "ป้ายคำสัญญาใหม่เอี่ยม",
+        "at": [
+          0.4
+        ],
+        "size": "close",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg3",
+        "actors": [
+          "a11",
+          "p1"
+        ],
+        "cam": "still",
+        "sub": "yellow_text",
+        "hl": "บทเดิม เพลงเดิม คนดูคนเด",
+        "at": [
+          0.4
+        ],
+        "size": "mid",
+        "trans": "cut"
+      },
+      {
+        "bg": "bg1",
+        "actors": [
+          "a2",
+          "p2"
+        ],
+        "cam": "still",
+        "hl": "มองปุ่ม \"เปลี่ยน\" นิ่งๆ ",
+        "hud": "hud1",
+        "label": "จะกดไหม",
+        "at": [
+          0.4
+        ],
+        "size": "wide",
+        "trans": "fade"
+      },
+      {
+        "bg": "bg1",
+        "actors": [
+          "a22",
+          "p2"
+        ],
+        "cam": "out",
+        "sub": "red_pill",
+        "card": {
+          "type": "end_card",
+          "title": "ปุ่มของเราทุกคน",
+          "items": [
+            "ครั้งนี้คุณจะกดไหม"
+          ]
+        },
+        "hl": "ปุ่มมันควรเป็นของเราทุกค",
+        "at": [
+          0.5
+        ],
+        "size": "wide",
+        "trans": "cut"
+      }
+    ]
+  },
+  "directorPackage": {
+    "version": 2,
+    "g1": {
+      "title": "กล่องเที่ยววาระประเทศ",
+      "genre": "other",
+      "aspectRatio": "9:16",
+      "resolution": "1080x1920",
+      "estimatedSec": 122,
+      "timing": "estimate",
+      "mode": "STORY",
+      "targetAudience": "Gen Z",
+      "emotionalDirection": "เสียดสีขบขัน",
+      "visualStyle": "flat vector การ์ตูนเสียดสี",
+      "stylePreset": "satire poster art",
+      "colorPalette": [
+        "แดง",
+        "น้ำเงิน",
+        "ครีม"
+      ],
+      "lightingDirection": "แสงแบนเรียบ",
+      "cameraLanguage": "จอนิ่งแพนเร็วเเบบม็อกอัพ",
+      "narrativeStructure": [
+        "ฮุก",
+        "ปูเรื่อง",
+        "ขัดแย้ง",
+        "หักมุม",
+        "ไคลแมกซ์",
+        "จบเปิด"
+      ],
+      "pacingStrategy": "พูดเร็วกัดกระชับ",
+      "endingType": "ปลายเปิดชวนคิด",
+      "artDirection": "ต้องการโทนแบบไหน?: เสียดสี/เหน็บแนม / ความยาวหนังสั้น?: 1นาที20วิ / มีตัวละครนำไหม หรือเล่าผ่านสัญลักษณ์?: สัญลักษณ์/ภาพประกอบ / แตะประเด็นไหนเป็นหลัก?: การเลือกตั้ง/นักการเมือง / ตอนจบแบบไหน?: ปลายเปิดชวนคิด / มีข้อห้ามหรือชื่อจริงที่ต้องเลี่ยงไหม?: ระบุได้เต็มจำนวน / กลุ่มผู้ชม?: คนรุ่นใหม่/Gen Z",
+      "globalConstraints": [
+        "ห้ามเปลี่ยนบทพากย์",
+        "ห้ามเพิ่มข้อเท็จจริง ตัวเลข หรือแหล่งอ้างอิง",
+        "รักษา Character ID และ Visual Identity"
+      ],
+      "projectId": "e5726ec7-6f9c-4b45-b6f7-716b4484b03b"
+    },
+    "g2": [
+      {
+        "id": "C1",
+        "name": "นายกล่อง",
+        "role": "นักการเมืองเสียดสี",
+        "look": "species=มนุษย์;age=50;gender=ชาย;body=ท้องกลม;height=170;face=ยิ้มหวาน;hair=ทรงเกลี่ยมัน;outfit=สูทหรู;accessories=ไมค์,ซองเงิน;colors=น้ำเงิน,ทอง;personality=เจ้าเล่ห์;expressions=ยิ้มกว้าง,หน้าเซ็ง;movement=โยกตัวพูด;silhouette=ผู้ชายอ้วนถือไมค์",
+        "species": "มนุษย์",
+        "age": "50",
+        "genderPresentation": "ชาย",
+        "bodyShape": "ท้องกลม",
+        "height": "170",
+        "face": "ยิ้มหวาน",
+        "hair": "ทรงเกลี่ยมัน",
+        "outfit": "สูทหรู",
+        "accessories": [
+          "ไมค์",
+          "ซองเงิน"
+        ],
+        "mainColors": [
+          "น้ำเงิน",
+          "ทอง"
+        ],
+        "personality": [
+          "เจ้าเล่ห์"
+        ],
+        "expressions": [
+          "ยิ้มกว้าง",
+          "หน้าเซ็ง"
+        ],
+        "movementStyle": "โยกตัวพูด",
+        "silhouette": "ผู้ชายอ้วนถือไมค์",
+        "continuityRules": [
+          "คงใบหน้า ทรงผม ชุด สัดส่วน และสีหลักตลอดเรื่อง",
+          "เปลี่ยนท่าทางและสีหน้าได้โดยไม่เปลี่ยนอัตลักษณ์"
+        ]
+      },
+      {
+        "id": "C2",
+        "name": "หนูบัตร",
+        "role": "ประชาชน Gen Z",
+        "look": "species=มนุษย์;age=22;gender=หญิง;body=ผอม;height=160;face=หน้างง;hair=สั้นสีชมพู;outfit=ฮู้ดี้;accessories=มือถือ;colors=ชมพู,ดำ;personality=สงสัย;expressions=งง,ผิดหวัง,ตื่นตา;movement=ยืนกอดอก;silhouette=เด็กสาวถือมือถือ",
+        "species": "มนุษย์",
+        "age": "22",
+        "genderPresentation": "หญิง",
+        "bodyShape": "ผอม",
+        "height": "160",
+        "face": "หน้างง",
+        "hair": "สั้นสีชมพู",
+        "outfit": "ฮู้ดี้",
+        "accessories": [
+          "มือถือ"
+        ],
+        "mainColors": [
+          "ชมพู",
+          "ดำ"
+        ],
+        "personality": [
+          "สงสัย"
+        ],
+        "expressions": [
+          "งง",
+          "ผิดหวัง",
+          "ตื่นตา"
+        ],
+        "movementStyle": "ยืนกอดอก",
+        "silhouette": "เด็กสาวถือมือถือ",
+        "continuityRules": [
+          "คงใบหน้า ทรงผม ชุด สัดส่วน และสีหลักตลอดเรื่อง",
+          "เปลี่ยนท่าทางและสีหน้าได้โดยไม่เปลี่ยนอัตลักษณ์"
+        ]
+      }
+    ],
+    "g3g4": [
+      {
+        "id": "S01",
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "narration": "หนูบัตรยืนถือบัตรเลือกตั้ง มองเครื่องโหวตที่มีปุ่มเขียนว่า \"เปลี่ยน\"",
+        "characterIds": [
+          "C2"
+        ],
+        "sceneId": "SC01",
+        "narrationRef": "S01",
+        "background": "หน้าคูหาเลือกตั้ง",
+        "props": [],
+        "action": "หนูบัตรยืนมองเครื่องโหวต",
+        "pose": "ยืนถือบัตร",
+        "emotion": "งง",
+        "camera": "จอนิ่ง",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "กลางจอเครื่องโหวต",
+        "lighting": "แสงแบน",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [
+          "a2",
+          "p2"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "การเลือกตั้ง"
+        ],
+        "appearAtText": [
+          "เลือกตั้ง"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S02",
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "narration": "การเลือกตั้งทุกครั้ง ปุ่มนี้ก็เปิดให้กดเสมอ แต่กดแล้วเกิดอะไรบ้าง?",
+        "characterIds": [],
+        "sceneId": "SC01",
+        "narrationRef": "S02",
+        "background": "หน้าคูหาเลือกตั้ง",
+        "props": [],
+        "action": "ซูมที่ปุ่มเปลี่ยน",
+        "pose": "ชี้ปุ่ม",
+        "emotion": "สงสัย",
+        "camera": "push in",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "ปุ่มเต็มจอ",
+        "lighting": "แสงสว่าง",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [
+          "chip: การเลือกตั้ง"
+        ],
+        "assets": [
+          "p2"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "ปุ่มนี้"
+        ],
+        "appearAtText": [
+          "เปิดให้กด"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S03",
+        "scene": "เวทีหาเสียง",
+        "narration": "เวทีป้ายใหญ่เขียนคำสัญญาสวยหรู นายกล่องยืนถือไมค์ยิ้มกว้าง ฝูงชนเฝ้าดู",
+        "characterIds": [
+          "C1"
+        ],
+        "sceneId": "SC02",
+        "narrationRef": "S03",
+        "background": "เวทีหาเสียง",
+        "props": [],
+        "action": "เปิดฉากเวทีหาเสียง",
+        "pose": "นายกล่องยิ้มถือไมค์",
+        "emotion": "ยิ้มกว้าง",
+        "camera": "wide shot",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "เวทีกลางภาพ",
+        "lighting": "ไฟสีฉูดฉาด",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [
+          "a1"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "เวทีหาเสียง"
+        ],
+        "appearAtText": [
+          "เวทีหาเสียง"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S04",
+        "scene": "เวทีหาเสียง",
+        "narration": "นักการเมืองแคมเปญเหมือนขายของออนไลน์ สัญญาลด ล้าง ฟรี ทุกอย่าง!",
+        "characterIds": [],
+        "sceneId": "SC02",
+        "narrationRef": "S04",
+        "background": "เวทีหาเสียง",
+        "props": [],
+        "action": "นายกล่องพูดขายของ",
+        "pose": "ยกมือพูด",
+        "emotion": "ตื่นเต้น",
+        "camera": "จอนิ่งเร็ว",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "ครึ่งตัว",
+        "lighting": "ไฟเวที",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [
+          "a11"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "ลด ล้าง ฟรี"
+        ],
+        "appearAtText": [
+          "ขายของออนไลน์"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S05",
+        "scene": "เวทีหาเสียง",
+        "narration": "นายกล่องยกมือประกอบคำพูด ข้างหลังเป็นป้ายคำสัญญาเต็มจอ",
+        "characterIds": [
+          "C1"
+        ],
+        "sceneId": "SC02",
+        "narrationRef": "S05",
+        "background": "เวทีหาเสียง",
+        "props": [],
+        "action": "ซูมป้ายคำสัญญา",
+        "pose": "ชี้ป้าย",
+        "emotion": "มั่นใจ",
+        "camera": "push in",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "ป้ายเต็มจอ",
+        "lighting": "ไฟสว่าง",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [
+          "bubble: คำสัญญา"
+        ],
+        "assets": [
+          "a11"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "คำสัญญา"
+        ],
+        "appearAtText": [
+          "คำสัญญา"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S06",
+        "scene": "เวทีหาเสียง",
+        "narration": "แต่คำสัญญาบนป้าย เหมือนโปรโมชั่นที่ตัวเล็กเขียนว่า \"มีเงื่อนไข\"",
+        "characterIds": [],
+        "sceneId": "SC02",
+        "narrationRef": "S06",
+        "background": "เวทีหาเสียง",
+        "props": [],
+        "action": "เห็นตัวเล็กเงื่อนไขบนป้าย",
+        "pose": "ยักไหล่",
+        "emotion": "แอบมุ่ย",
+        "camera": "tilt down",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "มุมตัวเล็ก",
+        "lighting": "แสงริบหรี่",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [
+          "a11"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "เงื่อนไข"
+        ],
+        "appearAtText": [
+          "ตัวเล็กเขียน"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S07",
+        "scene": "ตรอกบ้านคน",
+        "narration": "นายกล่องเดินแจกซองเงินให้คนในชุมชน คนรับมือสั่นๆ มองกัน",
+        "characterIds": [
+          "C1"
+        ],
+        "sceneId": "SC03",
+        "narrationRef": "S07",
+        "background": "ตรอกบ้านคน",
+        "props": [],
+        "action": "นายกล่องเดินแจกซองเงิน",
+        "pose": "ยื่นซองให้ชาวบ้าน",
+        "emotion": "ยิ้มเจ้าเล่ห์",
+        "camera": "tracking shot",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "ถนนตรอก",
+        "lighting": "แสงเช้า",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [
+          "a12"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "ทุกคนเป็นคนดี"
+        ],
+        "appearAtText": [
+          "เดินทางไกลมาบ้านเรา"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S08",
+        "scene": "ตรอกบ้านคน",
+        "narration": "ช่วงหาเสียง ทุกคนเป็นคนดี เดินทางไกลมาบ้านเราด้วยซ้ำ",
+        "characterIds": [],
+        "sceneId": "SC03",
+        "narrationRef": "S08",
+        "background": "ตรอกบ้านคน",
+        "props": [],
+        "action": "คนรับซองยิ้มเขิน",
+        "pose": "รับซองสองมือ",
+        "emotion": "เขิน",
+        "camera": "close up",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "มือกับซอง",
+        "lighting": "แสงนุ่ม",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [
+          "p3"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "ซองเล็กๆ"
+        ],
+        "appearAtText": [
+          "ซองเล็กๆ"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S09",
+        "scene": "ตรอกบ้านคน",
+        "narration": "มุมกล้องเห็นซองเงินใกล้ๆ คนรับยิ้มเขินๆ กันสักหน่อย",
+        "characterIds": [],
+        "sceneId": "SC03",
+        "narrationRef": "S09",
+        "background": "ตรอกบ้านคน",
+        "props": [],
+        "action": "ซองเปลี่ยนเป็นบิลภาษี",
+        "pose": "มองบิล",
+        "emotion": "ตกใจ",
+        "camera": "match cut",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "บิลเต็มจอ",
+        "lighting": "แสงเย็น",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [
+          "stamp: คำตัดสิน"
+        ],
+        "assets": [
+          "p4"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "นโยบายใหญ่"
+        ],
+        "appearAtText": [
+          "จ่ายคืน"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S10",
+        "scene": "ตรอกบ้านคน",
+        "narration": "แต่ซองเล็กๆ นี่ เดี๋ยวมันกลับมาเป็นนโยบายใหญ่ ที่คุณต้องจ่ายคืน",
+        "characterIds": [],
+        "sceneId": "SC03",
+        "narrationRef": "S10",
+        "background": "ตรอกบ้านคน",
+        "props": [],
+        "action": "หนูบัตรกดปุ่มเปลี่ยน",
+        "pose": "เอื้อมกดปุ่ม",
+        "emotion": "ตั้งใจ",
+        "camera": "over shoulder",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "เครื่องโหวตหน้าจอ",
+        "lighting": "แสงสว่าง",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [
+          "a21"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "กดเพื่อเปลี่ยน"
+        ],
+        "appearAtText": [
+          "กดเพื่อเปลี่ยน"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S11",
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "narration": "หนูบัตรยืนกดปุ่ม \"เปลี่ยน\" หน้าตั้งใจ แสงสว่างเต็มเครื่องโหวต",
+        "characterIds": [
+          "C2"
+        ],
+        "sceneId": "SC01",
+        "narrationRef": "S11",
+        "background": "หน้าคูหาเลือกตั้ง",
+        "props": [],
+        "action": "ผลออกแสงวิ้งเต็มจอ",
+        "pose": "ยกมือฉลอง",
+        "emotion": "ดีใจ",
+        "camera": "crash zoom",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "แสงวิบวับ",
+        "lighting": "ผลออก",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "ผลออก"
+        ],
+        "appearAtText": [
+          "1"
+        ],
+        "holdAfter": 0
+      },
+      {
+        "id": "S12",
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "narration": "วันเลือกตั้ง ทุกคนหวังเหมือนกัน กดเพื่อเปลี่ยน กดเพื่ออนาคต",
+        "characterIds": [],
+        "sceneId": "SC01",
+        "narrationRef": "S12",
+        "background": "หน้าคูหาเลือกตั้ง",
+        "props": [],
+        "action": "นายกล่องนั่งเก้าอี้ใหญ่",
+        "pose": "นั่งกอดอก",
+        "emotion": "เซ็ง",
+        "camera": "wide shot",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "กองป้ายด้านหลัง",
+        "lighting": "แสงหม่น",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [
+          "a13"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "ภูเขาป้าย"
+        ],
+        "appearAtText": [
+          "กองทิ้งไว้"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S13",
+        "scene": "หอประชุมรัฐสภา",
+        "narration": "นายกล่องนั่งเก้าอี้ใหญ่ ข้างหลังเป็นกองป้ายคำสัญญาเป็นภูเขา",
+        "characterIds": [
+          "C1"
+        ],
+        "sceneId": "SC04",
+        "narrationRef": "S13",
+        "background": "หอประชุมรัฐสภา",
+        "props": [],
+        "action": "ซูมกองป้ายคำสัญญาเป็นภูเขา",
+        "pose": "ชี้ภูเขาป้าย",
+        "emotion": "ผิดหวัง",
+        "camera": "slow push",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "ภูเขาป้ายเต็มจอ",
+        "lighting": "แสงเทา",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [
+          "list: คำสัญญาที่ถูกลืม"
+        ],
+        "assets": [
+          "p3"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "ไม่มีใครอ่านอีก"
+        ],
+        "appearAtText": [
+          "ไม่มีใครหยิบ"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S14",
+        "scene": "หอประชุมรัฐสภา",
+        "narration": "ผลออก ป้ายคำสัญญาถูกกองทิ้งไว้เป็นภูเขา ไม่มีใครหยิบขึ้นมาอ่านอีก",
+        "characterIds": [],
+        "sceneId": "SC04",
+        "narrationRef": "S14",
+        "background": "หอประชุมรัฐสภา",
+        "props": [],
+        "action": "นาฬิกาทรายเม็ดสตางค์ไหล",
+        "pose": "มองนาฬิกาทราย",
+        "emotion": "เซ็ง",
+        "camera": "macro close",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "นาฬิกาเต็มจอ",
+        "lighting": "แสงเย็น",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [
+          "bar: เวลาที่เหลือ:0"
+        ],
+        "assets": [
+          "p4"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "เวลาทำงานหมด"
+        ],
+        "appearAtText": [
+          "เวลาหมดไป"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S15",
+        "scene": "หอประชุมรัฐสภา",
+        "narration": "นายกล่องหน้าเซ็งกอดอก นาฬิกาทรายเม็ดทรายเป็นสตางค์ไหลอยู่ข้างตัว",
+        "characterIds": [
+          "C1"
+        ],
+        "sceneId": "SC04",
+        "narrationRef": "S15",
+        "background": "หอประชุมรัฐสภา",
+        "props": [],
+        "action": "หนูบัตรมองมือถือดูข่าว",
+        "pose": "ยืนมองมือถือ",
+        "emotion": "ผิดหวัง",
+        "camera": "medium shot",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "คนมองมือถือรอบตัว",
+        "lighting": "แสงจอฟ้า",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [
+          "a2"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "สี่ปีผ่านไป"
+        ],
+        "appearAtText": [
+          "สี่ปีผ่านไป"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S16",
+        "scene": "หอประชุมรัฐสภา",
+        "narration": "นาฬิกาทรายบอกเวลาที่เหลือ เวลาทำงานหมดไป แต่งานยังไม่เริ่ม",
+        "characterIds": [],
+        "sceneId": "SC04",
+        "narrationRef": "S16",
+        "background": "หอประชุมรัฐสภา",
+        "props": [],
+        "action": "เวทีเดิมเปิดอีกครั้ง",
+        "pose": "นายกล่องยิ้มถือไมค์",
+        "emotion": "ยิ้มกว้าง",
+        "camera": "wide shot",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "เวทีไฟฉูดฉาด",
+        "lighting": "ไฟเวทีใหม่",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [
+          "stamp: คำตัดสิน"
+        ],
+        "assets": [
+          "a1"
+        ],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "ป้ายคำสัญญาใหม่"
+        ],
+        "appearAtText": [
+          "บทเดิม"
+        ],
+        "holdAfter": 1
+      },
+      {
+        "id": "S17",
+        "scene": "ตรอกบ้านคน",
+        "narration": "หนูบัตรยืนมองมือถือดูข่าว ข้างหลังคนในชุมชนก็มองมือถือกันหมด",
+        "characterIds": [
+          "C2"
+        ],
+        "sceneId": "SC03",
+        "narrationRef": "S17",
+        "background": "ตรอกบ้านคน",
+        "props": [],
+        "action": "หนูบัตรยืนหน้าเครื่องโหวตอีก",
+        "pose": "ยืนนิ่งไม่กด",
+        "emotion": "ลังเล",
+        "camera": "จอนิ่งช้า",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "เครื่องโหวตหลังตัวละคร",
+        "lighting": "แสงนิ่ง",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [
+          "ครั้งนี้"
+        ],
+        "appearAtText": [],
+        "holdAfter": 0
+      },
+      {
+        "id": "S18",
+        "scene": "ตรอกบ้านคน",
+        "narration": "สี่ปีผ่านไปเร็วเหมือนสไลด์ แล้วเสียงเวทีก็กลับมาดังอีกครั้ง",
+        "characterIds": [],
+        "sceneId": "SC03",
+        "narrationRef": "S18",
+        "background": "ตรอกบ้านคน",
+        "props": [],
+        "action": "ตีความการกระทำจากบทพากย์โดยตรง",
+        "pose": "เลือกท่าทางที่สื่อการกระทำ",
+        "emotion": "ตีความจากน้ำเสียงและบริบท",
+        "camera": "เลือกตามจุดสนใจ",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "จัด foreground, midground, background และ focal point ให้ชัด",
+        "lighting": "ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [],
+        "appearAtText": [],
+        "holdAfter": 0
+      },
+      {
+        "id": "S19",
+        "scene": "เวทีหาเสียง",
+        "narration": "เวทีเดิม แสงเดิม ป้ายคำสัญญาใหม่เอี่ยม นายกล่องยิ้มถือไมค์เหมือนเดิม",
+        "characterIds": [
+          "C1"
+        ],
+        "sceneId": "SC02",
+        "narrationRef": "S19",
+        "background": "เวทีหาเสียง",
+        "props": [],
+        "action": "ตีความการกระทำจากบทพากย์โดยตรง",
+        "pose": "เลือกท่าทางที่สื่อการกระทำ",
+        "emotion": "ตีความจากน้ำเสียงและบริบท",
+        "camera": "เลือกตามจุดสนใจ",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "จัด foreground, midground, background และ focal point ให้ชัด",
+        "lighting": "ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [],
+        "appearAtText": [],
+        "holdAfter": 0
+      },
+      {
+        "id": "S20",
+        "scene": "เวทีหาเสียง",
+        "narration": "ป้ายคำสัญญาเปลี่ยนสีใหม่ แต่บทเดิม เพลงเดิม คนดูคนเดิม",
+        "characterIds": [],
+        "sceneId": "SC02",
+        "narrationRef": "S20",
+        "background": "เวทีหาเสียง",
+        "props": [],
+        "action": "ตีความการกระทำจากบทพากย์โดยตรง",
+        "pose": "เลือกท่าทางที่สื่อการกระทำ",
+        "emotion": "ตีความจากน้ำเสียงและบริบท",
+        "camera": "เลือกตามจุดสนใจ",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "จัด foreground, midground, background และ focal point ให้ชัด",
+        "lighting": "ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [],
+        "appearAtText": [],
+        "holdAfter": 0
+      },
+      {
+        "id": "S21",
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "narration": "หนูบัตรยืนหน้าเครื่องโหวตอีกครั้ง มองปุ่ม \"เปลี่ยน\" นิ่งๆ ไม่กด หันมามองผู้ชม",
+        "characterIds": [
+          "C2"
+        ],
+        "sceneId": "SC01",
+        "narrationRef": "S21",
+        "background": "หน้าคูหาเลือกตั้ง",
+        "props": [],
+        "action": "ตีความการกระทำจากบทพากย์โดยตรง",
+        "pose": "เลือกท่าทางที่สื่อการกระทำ",
+        "emotion": "ตีความจากน้ำเสียงและบริบท",
+        "camera": "เลือกตามจุดสนใจ",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "จัด foreground, midground, background และ focal point ให้ชัด",
+        "lighting": "ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [],
+        "appearAtText": [],
+        "holdAfter": 0
+      },
+      {
+        "id": "S22",
+        "scene": "หน้าคูหาเลือกตั้ง",
+        "narration": "ครั้งนี้คุณจะกดไหม หรือปุ่มมันควรเป็นของเราทุกคน?",
+        "characterIds": [],
+        "sceneId": "SC01",
+        "narrationRef": "S22",
+        "background": "หน้าคูหาเลือกตั้ง",
+        "props": [],
+        "action": "ตีความการกระทำจากบทพากย์โดยตรง",
+        "pose": "เลือกท่าทางที่สื่อการกระทำ",
+        "emotion": "ตีความจากน้ำเสียงและบริบท",
+        "camera": "เลือกตามจุดสนใจ",
+        "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+        "composition": "จัด foreground, midground, background และ focal point ให้ชัด",
+        "lighting": "ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก",
+        "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+        "visualEffects": [],
+        "cards": [],
+        "assets": [],
+        "transition": "เลือกตามจังหวะเรื่อง",
+        "importantVisualEvents": [],
+        "atText": [],
+        "appearAtText": [],
+        "holdAfter": 0
+      }
+    ],
+    "g5": null,
+    "g6": [
+      "same character = same face, hair, outfit, colors",
+      "same scene = consistent environment and lighting",
+      "no invented numbers, sources or characters"
+    ],
+    "g3": {
+      "narration": [
+        {
+          "shotId": "S01",
+          "text": "หนูบัตรยืนถือบัตรเลือกตั้ง มองเครื่องโหวตที่มีปุ่มเขียนว่า \"เปลี่ยน\"",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 6.181818181818182
+        },
+        {
+          "shotId": "S02",
+          "text": "การเลือกตั้งทุกครั้ง ปุ่มนี้ก็เปิดให้กดเสมอ แต่กดแล้วเกิดอะไรบ้าง?",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 6
+        },
+        {
+          "shotId": "S03",
+          "text": "เวทีป้ายใหญ่เขียนคำสัญญาสวยหรู นายกล่องยืนถือไมค์ยิ้มกว้าง ฝูงชนเฝ้าดู",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 6.363636363636363
+        },
+        {
+          "shotId": "S04",
+          "text": "นักการเมืองแคมเปญเหมือนขายของออนไลน์ สัญญาลด ล้าง ฟรี ทุกอย่าง!",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.7272727272727275
+        },
+        {
+          "shotId": "S05",
+          "text": "นายกล่องยกมือประกอบคำพูด ข้างหลังเป็นป้ายคำสัญญาเต็มจอ",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 4.909090909090909
+        },
+        {
+          "shotId": "S06",
+          "text": "แต่คำสัญญาบนป้าย เหมือนโปรโมชั่นที่ตัวเล็กเขียนว่า \"มีเงื่อนไข\"",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.7272727272727275
+        },
+        {
+          "shotId": "S07",
+          "text": "นายกล่องเดินแจกซองเงินให้คนในชุมชน คนรับมือสั่นๆ มองกัน",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5
+        },
+        {
+          "shotId": "S08",
+          "text": "ช่วงหาเสียง ทุกคนเป็นคนดี เดินทางไกลมาบ้านเราด้วยซ้ำ",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 4.7272727272727275
+        },
+        {
+          "shotId": "S09",
+          "text": "มุมกล้องเห็นซองเงินใกล้ๆ คนรับยิ้มเขินๆ กันสักหน่อย",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 4.636363636363637
+        },
+        {
+          "shotId": "S10",
+          "text": "แต่ซองเล็กๆ นี่ เดี๋ยวมันกลับมาเป็นนโยบายใหญ่ ที่คุณต้องจ่ายคืน",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.7272727272727275
+        },
+        {
+          "shotId": "S11",
+          "text": "หนูบัตรยืนกดปุ่ม \"เปลี่ยน\" หน้าตั้งใจ แสงสว่างเต็มเครื่องโหวต",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.545454545454546
+        },
+        {
+          "shotId": "S12",
+          "text": "วันเลือกตั้ง ทุกคนหวังเหมือนกัน กดเพื่อเปลี่ยน กดเพื่ออนาคต",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.363636363636363
+        },
+        {
+          "shotId": "S13",
+          "text": "นายกล่องนั่งเก้าอี้ใหญ่ ข้างหลังเป็นกองป้ายคำสัญญาเป็นภูเขา",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.363636363636363
+        },
+        {
+          "shotId": "S14",
+          "text": "ผลออก ป้ายคำสัญญาถูกกองทิ้งไว้เป็นภูเขา ไม่มีใครหยิบขึ้นมาอ่านอีก",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.909090909090909
+        },
+        {
+          "shotId": "S15",
+          "text": "นายกล่องหน้าเซ็งกอดอก นาฬิกาทรายเม็ดทรายเป็นสตางค์ไหลอยู่ข้างตัว",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.818181818181818
+        },
+        {
+          "shotId": "S16",
+          "text": "นาฬิกาทรายบอกเวลาที่เหลือ เวลาทำงานหมดไป แต่งานยังไม่เริ่ม",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.2727272727272725
+        },
+        {
+          "shotId": "S17",
+          "text": "หนูบัตรยืนมองมือถือดูข่าว ข้างหลังคนในชุมชนก็มองมือถือกันหมด",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.454545454545454
+        },
+        {
+          "shotId": "S18",
+          "text": "สี่ปีผ่านไปเร็วเหมือนสไลด์ แล้วเสียงเวทีก็กลับมาดังอีกครั้ง",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 5.363636363636363
+        },
+        {
+          "shotId": "S19",
+          "text": "เวทีเดิม แสงเดิม ป้ายคำสัญญาใหม่เอี่ยม นายกล่องยิ้มถือไมค์เหมือนเดิม",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 6.181818181818182
+        },
+        {
+          "shotId": "S20",
+          "text": "ป้ายคำสัญญาเปลี่ยนสีใหม่ แต่บทเดิม เพลงเดิม คนดูคนเดิม",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 4.909090909090909
+        },
+        {
+          "shotId": "S21",
+          "text": "หนูบัตรยืนหน้าเครื่องโหวตอีกครั้ง มองปุ่ม \"เปลี่ยน\" นิ่งๆ ไม่กด หันมามองผู้ชม",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 7
+        },
+        {
+          "shotId": "S22",
+          "text": "ครั้งนี้คุณจะกดไหม หรือปุ่มมันควรเป็นของเราทุกคน?",
+          "speaker": "ผู้บรรยาย",
+          "emotion": "ตามบริบท",
+          "durationEstimate": 4.454545454545454
+        }
+      ]
+    },
+    "g4": {
+      "scenes": [
+        {
+          "sceneId": "SC01",
+          "shots": [
+            {
+              "id": "S01",
+              "scene": "หน้าคูหาเลือกตั้ง",
+              "narration": "หนูบัตรยืนถือบัตรเลือกตั้ง มองเครื่องโหวตที่มีปุ่มเขียนว่า \"เปลี่ยน\"",
+              "characterIds": [
+                "C2"
+              ],
+              "sceneId": "SC01",
+              "narrationRef": "S01",
+              "background": "หน้าคูหาเลือกตั้ง",
+              "props": [],
+              "action": "หนูบัตรยืนมองเครื่องโหวต",
+              "pose": "ยืนถือบัตร",
+              "emotion": "งง",
+              "camera": "จอนิ่ง",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "กลางจอเครื่องโหวต",
+              "lighting": "แสงแบน",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [
+                "a2",
+                "p2"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "การเลือกตั้ง"
+              ],
+              "appearAtText": [
+                "เลือกตั้ง"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S02",
+              "scene": "หน้าคูหาเลือกตั้ง",
+              "narration": "การเลือกตั้งทุกครั้ง ปุ่มนี้ก็เปิดให้กดเสมอ แต่กดแล้วเกิดอะไรบ้าง?",
+              "characterIds": [],
+              "sceneId": "SC01",
+              "narrationRef": "S02",
+              "background": "หน้าคูหาเลือกตั้ง",
+              "props": [],
+              "action": "ซูมที่ปุ่มเปลี่ยน",
+              "pose": "ชี้ปุ่ม",
+              "emotion": "สงสัย",
+              "camera": "push in",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "ปุ่มเต็มจอ",
+              "lighting": "แสงสว่าง",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [
+                "chip: การเลือกตั้ง"
+              ],
+              "assets": [
+                "p2"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "ปุ่มนี้"
+              ],
+              "appearAtText": [
+                "เปิดให้กด"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S11",
+              "scene": "หน้าคูหาเลือกตั้ง",
+              "narration": "หนูบัตรยืนกดปุ่ม \"เปลี่ยน\" หน้าตั้งใจ แสงสว่างเต็มเครื่องโหวต",
+              "characterIds": [
+                "C2"
+              ],
+              "sceneId": "SC01",
+              "narrationRef": "S11",
+              "background": "หน้าคูหาเลือกตั้ง",
+              "props": [],
+              "action": "ผลออกแสงวิ้งเต็มจอ",
+              "pose": "ยกมือฉลอง",
+              "emotion": "ดีใจ",
+              "camera": "crash zoom",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "แสงวิบวับ",
+              "lighting": "ผลออก",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "ผลออก"
+              ],
+              "appearAtText": [
+                "1"
+              ],
+              "holdAfter": 0
+            },
+            {
+              "id": "S12",
+              "scene": "หน้าคูหาเลือกตั้ง",
+              "narration": "วันเลือกตั้ง ทุกคนหวังเหมือนกัน กดเพื่อเปลี่ยน กดเพื่ออนาคต",
+              "characterIds": [],
+              "sceneId": "SC01",
+              "narrationRef": "S12",
+              "background": "หน้าคูหาเลือกตั้ง",
+              "props": [],
+              "action": "นายกล่องนั่งเก้าอี้ใหญ่",
+              "pose": "นั่งกอดอก",
+              "emotion": "เซ็ง",
+              "camera": "wide shot",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "กองป้ายด้านหลัง",
+              "lighting": "แสงหม่น",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [
+                "a13"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "ภูเขาป้าย"
+              ],
+              "appearAtText": [
+                "กองทิ้งไว้"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S21",
+              "scene": "หน้าคูหาเลือกตั้ง",
+              "narration": "หนูบัตรยืนหน้าเครื่องโหวตอีกครั้ง มองปุ่ม \"เปลี่ยน\" นิ่งๆ ไม่กด หันมามองผู้ชม",
+              "characterIds": [
+                "C2"
+              ],
+              "sceneId": "SC01",
+              "narrationRef": "S21",
+              "background": "หน้าคูหาเลือกตั้ง",
+              "props": [],
+              "action": "ตีความการกระทำจากบทพากย์โดยตรง",
+              "pose": "เลือกท่าทางที่สื่อการกระทำ",
+              "emotion": "ตีความจากน้ำเสียงและบริบท",
+              "camera": "เลือกตามจุดสนใจ",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "จัด foreground, midground, background และ focal point ให้ชัด",
+              "lighting": "ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [],
+              "appearAtText": [],
+              "holdAfter": 0
+            },
+            {
+              "id": "S22",
+              "scene": "หน้าคูหาเลือกตั้ง",
+              "narration": "ครั้งนี้คุณจะกดไหม หรือปุ่มมันควรเป็นของเราทุกคน?",
+              "characterIds": [],
+              "sceneId": "SC01",
+              "narrationRef": "S22",
+              "background": "หน้าคูหาเลือกตั้ง",
+              "props": [],
+              "action": "ตีความการกระทำจากบทพากย์โดยตรง",
+              "pose": "เลือกท่าทางที่สื่อการกระทำ",
+              "emotion": "ตีความจากน้ำเสียงและบริบท",
+              "camera": "เลือกตามจุดสนใจ",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "จัด foreground, midground, background และ focal point ให้ชัด",
+              "lighting": "ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [],
+              "appearAtText": [],
+              "holdAfter": 0
+            }
+          ]
+        },
+        {
+          "sceneId": "SC02",
+          "shots": [
+            {
+              "id": "S03",
+              "scene": "เวทีหาเสียง",
+              "narration": "เวทีป้ายใหญ่เขียนคำสัญญาสวยหรู นายกล่องยืนถือไมค์ยิ้มกว้าง ฝูงชนเฝ้าดู",
+              "characterIds": [
+                "C1"
+              ],
+              "sceneId": "SC02",
+              "narrationRef": "S03",
+              "background": "เวทีหาเสียง",
+              "props": [],
+              "action": "เปิดฉากเวทีหาเสียง",
+              "pose": "นายกล่องยิ้มถือไมค์",
+              "emotion": "ยิ้มกว้าง",
+              "camera": "wide shot",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "เวทีกลางภาพ",
+              "lighting": "ไฟสีฉูดฉาด",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [
+                "a1"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "เวทีหาเสียง"
+              ],
+              "appearAtText": [
+                "เวทีหาเสียง"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S04",
+              "scene": "เวทีหาเสียง",
+              "narration": "นักการเมืองแคมเปญเหมือนขายของออนไลน์ สัญญาลด ล้าง ฟรี ทุกอย่าง!",
+              "characterIds": [],
+              "sceneId": "SC02",
+              "narrationRef": "S04",
+              "background": "เวทีหาเสียง",
+              "props": [],
+              "action": "นายกล่องพูดขายของ",
+              "pose": "ยกมือพูด",
+              "emotion": "ตื่นเต้น",
+              "camera": "จอนิ่งเร็ว",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "ครึ่งตัว",
+              "lighting": "ไฟเวที",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [
+                "a11"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "ลด ล้าง ฟรี"
+              ],
+              "appearAtText": [
+                "ขายของออนไลน์"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S05",
+              "scene": "เวทีหาเสียง",
+              "narration": "นายกล่องยกมือประกอบคำพูด ข้างหลังเป็นป้ายคำสัญญาเต็มจอ",
+              "characterIds": [
+                "C1"
+              ],
+              "sceneId": "SC02",
+              "narrationRef": "S05",
+              "background": "เวทีหาเสียง",
+              "props": [],
+              "action": "ซูมป้ายคำสัญญา",
+              "pose": "ชี้ป้าย",
+              "emotion": "มั่นใจ",
+              "camera": "push in",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "ป้ายเต็มจอ",
+              "lighting": "ไฟสว่าง",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [
+                "bubble: คำสัญญา"
+              ],
+              "assets": [
+                "a11"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "คำสัญญา"
+              ],
+              "appearAtText": [
+                "คำสัญญา"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S06",
+              "scene": "เวทีหาเสียง",
+              "narration": "แต่คำสัญญาบนป้าย เหมือนโปรโมชั่นที่ตัวเล็กเขียนว่า \"มีเงื่อนไข\"",
+              "characterIds": [],
+              "sceneId": "SC02",
+              "narrationRef": "S06",
+              "background": "เวทีหาเสียง",
+              "props": [],
+              "action": "เห็นตัวเล็กเงื่อนไขบนป้าย",
+              "pose": "ยักไหล่",
+              "emotion": "แอบมุ่ย",
+              "camera": "tilt down",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "มุมตัวเล็ก",
+              "lighting": "แสงริบหรี่",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [
+                "a11"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "เงื่อนไข"
+              ],
+              "appearAtText": [
+                "ตัวเล็กเขียน"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S19",
+              "scene": "เวทีหาเสียง",
+              "narration": "เวทีเดิม แสงเดิม ป้ายคำสัญญาใหม่เอี่ยม นายกล่องยิ้มถือไมค์เหมือนเดิม",
+              "characterIds": [
+                "C1"
+              ],
+              "sceneId": "SC02",
+              "narrationRef": "S19",
+              "background": "เวทีหาเสียง",
+              "props": [],
+              "action": "ตีความการกระทำจากบทพากย์โดยตรง",
+              "pose": "เลือกท่าทางที่สื่อการกระทำ",
+              "emotion": "ตีความจากน้ำเสียงและบริบท",
+              "camera": "เลือกตามจุดสนใจ",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "จัด foreground, midground, background และ focal point ให้ชัด",
+              "lighting": "ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [],
+              "appearAtText": [],
+              "holdAfter": 0
+            },
+            {
+              "id": "S20",
+              "scene": "เวทีหาเสียง",
+              "narration": "ป้ายคำสัญญาเปลี่ยนสีใหม่ แต่บทเดิม เพลงเดิม คนดูคนเดิม",
+              "characterIds": [],
+              "sceneId": "SC02",
+              "narrationRef": "S20",
+              "background": "เวทีหาเสียง",
+              "props": [],
+              "action": "ตีความการกระทำจากบทพากย์โดยตรง",
+              "pose": "เลือกท่าทางที่สื่อการกระทำ",
+              "emotion": "ตีความจากน้ำเสียงและบริบท",
+              "camera": "เลือกตามจุดสนใจ",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "จัด foreground, midground, background และ focal point ให้ชัด",
+              "lighting": "ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [],
+              "appearAtText": [],
+              "holdAfter": 0
+            }
+          ]
+        },
+        {
+          "sceneId": "SC03",
+          "shots": [
+            {
+              "id": "S07",
+              "scene": "ตรอกบ้านคน",
+              "narration": "นายกล่องเดินแจกซองเงินให้คนในชุมชน คนรับมือสั่นๆ มองกัน",
+              "characterIds": [
+                "C1"
+              ],
+              "sceneId": "SC03",
+              "narrationRef": "S07",
+              "background": "ตรอกบ้านคน",
+              "props": [],
+              "action": "นายกล่องเดินแจกซองเงิน",
+              "pose": "ยื่นซองให้ชาวบ้าน",
+              "emotion": "ยิ้มเจ้าเล่ห์",
+              "camera": "tracking shot",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "ถนนตรอก",
+              "lighting": "แสงเช้า",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [
+                "a12"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "ทุกคนเป็นคนดี"
+              ],
+              "appearAtText": [
+                "เดินทางไกลมาบ้านเรา"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S08",
+              "scene": "ตรอกบ้านคน",
+              "narration": "ช่วงหาเสียง ทุกคนเป็นคนดี เดินทางไกลมาบ้านเราด้วยซ้ำ",
+              "characterIds": [],
+              "sceneId": "SC03",
+              "narrationRef": "S08",
+              "background": "ตรอกบ้านคน",
+              "props": [],
+              "action": "คนรับซองยิ้มเขิน",
+              "pose": "รับซองสองมือ",
+              "emotion": "เขิน",
+              "camera": "close up",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "มือกับซอง",
+              "lighting": "แสงนุ่ม",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [
+                "p3"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "ซองเล็กๆ"
+              ],
+              "appearAtText": [
+                "ซองเล็กๆ"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S09",
+              "scene": "ตรอกบ้านคน",
+              "narration": "มุมกล้องเห็นซองเงินใกล้ๆ คนรับยิ้มเขินๆ กันสักหน่อย",
+              "characterIds": [],
+              "sceneId": "SC03",
+              "narrationRef": "S09",
+              "background": "ตรอกบ้านคน",
+              "props": [],
+              "action": "ซองเปลี่ยนเป็นบิลภาษี",
+              "pose": "มองบิล",
+              "emotion": "ตกใจ",
+              "camera": "match cut",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "บิลเต็มจอ",
+              "lighting": "แสงเย็น",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [
+                "stamp: คำตัดสิน"
+              ],
+              "assets": [
+                "p4"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "นโยบายใหญ่"
+              ],
+              "appearAtText": [
+                "จ่ายคืน"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S10",
+              "scene": "ตรอกบ้านคน",
+              "narration": "แต่ซองเล็กๆ นี่ เดี๋ยวมันกลับมาเป็นนโยบายใหญ่ ที่คุณต้องจ่ายคืน",
+              "characterIds": [],
+              "sceneId": "SC03",
+              "narrationRef": "S10",
+              "background": "ตรอกบ้านคน",
+              "props": [],
+              "action": "หนูบัตรกดปุ่มเปลี่ยน",
+              "pose": "เอื้อมกดปุ่ม",
+              "emotion": "ตั้งใจ",
+              "camera": "over shoulder",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "เครื่องโหวตหน้าจอ",
+              "lighting": "แสงสว่าง",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [
+                "a21"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "กดเพื่อเปลี่ยน"
+              ],
+              "appearAtText": [
+                "กดเพื่อเปลี่ยน"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S17",
+              "scene": "ตรอกบ้านคน",
+              "narration": "หนูบัตรยืนมองมือถือดูข่าว ข้างหลังคนในชุมชนก็มองมือถือกันหมด",
+              "characterIds": [
+                "C2"
+              ],
+              "sceneId": "SC03",
+              "narrationRef": "S17",
+              "background": "ตรอกบ้านคน",
+              "props": [],
+              "action": "หนูบัตรยืนหน้าเครื่องโหวตอีก",
+              "pose": "ยืนนิ่งไม่กด",
+              "emotion": "ลังเล",
+              "camera": "จอนิ่งช้า",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "เครื่องโหวตหลังตัวละคร",
+              "lighting": "แสงนิ่ง",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "ครั้งนี้"
+              ],
+              "appearAtText": [],
+              "holdAfter": 0
+            },
+            {
+              "id": "S18",
+              "scene": "ตรอกบ้านคน",
+              "narration": "สี่ปีผ่านไปเร็วเหมือนสไลด์ แล้วเสียงเวทีก็กลับมาดังอีกครั้ง",
+              "characterIds": [],
+              "sceneId": "SC03",
+              "narrationRef": "S18",
+              "background": "ตรอกบ้านคน",
+              "props": [],
+              "action": "ตีความการกระทำจากบทพากย์โดยตรง",
+              "pose": "เลือกท่าทางที่สื่อการกระทำ",
+              "emotion": "ตีความจากน้ำเสียงและบริบท",
+              "camera": "เลือกตามจุดสนใจ",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "จัด foreground, midground, background และ focal point ให้ชัด",
+              "lighting": "ใช้ทิศทางแสงที่สอดคล้องกับสถานที่และคงที่ภายในฉาก",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [],
+              "appearAtText": [],
+              "holdAfter": 0
+            }
+          ]
+        },
+        {
+          "sceneId": "SC04",
+          "shots": [
+            {
+              "id": "S13",
+              "scene": "หอประชุมรัฐสภา",
+              "narration": "นายกล่องนั่งเก้าอี้ใหญ่ ข้างหลังเป็นกองป้ายคำสัญญาเป็นภูเขา",
+              "characterIds": [
+                "C1"
+              ],
+              "sceneId": "SC04",
+              "narrationRef": "S13",
+              "background": "หอประชุมรัฐสภา",
+              "props": [],
+              "action": "ซูมกองป้ายคำสัญญาเป็นภูเขา",
+              "pose": "ชี้ภูเขาป้าย",
+              "emotion": "ผิดหวัง",
+              "camera": "slow push",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "ภูเขาป้ายเต็มจอ",
+              "lighting": "แสงเทา",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [
+                "list: คำสัญญาที่ถูกลืม"
+              ],
+              "assets": [
+                "p3"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "ไม่มีใครอ่านอีก"
+              ],
+              "appearAtText": [
+                "ไม่มีใครหยิบ"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S14",
+              "scene": "หอประชุมรัฐสภา",
+              "narration": "ผลออก ป้ายคำสัญญาถูกกองทิ้งไว้เป็นภูเขา ไม่มีใครหยิบขึ้นมาอ่านอีก",
+              "characterIds": [],
+              "sceneId": "SC04",
+              "narrationRef": "S14",
+              "background": "หอประชุมรัฐสภา",
+              "props": [],
+              "action": "นาฬิกาทรายเม็ดสตางค์ไหล",
+              "pose": "มองนาฬิกาทราย",
+              "emotion": "เซ็ง",
+              "camera": "macro close",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "นาฬิกาเต็มจอ",
+              "lighting": "แสงเย็น",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [
+                "bar: เวลาที่เหลือ:0"
+              ],
+              "assets": [
+                "p4"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "เวลาทำงานหมด"
+              ],
+              "appearAtText": [
+                "เวลาหมดไป"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S15",
+              "scene": "หอประชุมรัฐสภา",
+              "narration": "นายกล่องหน้าเซ็งกอดอก นาฬิกาทรายเม็ดทรายเป็นสตางค์ไหลอยู่ข้างตัว",
+              "characterIds": [
+                "C1"
+              ],
+              "sceneId": "SC04",
+              "narrationRef": "S15",
+              "background": "หอประชุมรัฐสภา",
+              "props": [],
+              "action": "หนูบัตรมองมือถือดูข่าว",
+              "pose": "ยืนมองมือถือ",
+              "emotion": "ผิดหวัง",
+              "camera": "medium shot",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "คนมองมือถือรอบตัว",
+              "lighting": "แสงจอฟ้า",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [],
+              "assets": [
+                "a2"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "สี่ปีผ่านไป"
+              ],
+              "appearAtText": [
+                "สี่ปีผ่านไป"
+              ],
+              "holdAfter": 1
+            },
+            {
+              "id": "S16",
+              "scene": "หอประชุมรัฐสภา",
+              "narration": "นาฬิกาทรายบอกเวลาที่เหลือ เวลาทำงานหมดไป แต่งานยังไม่เริ่ม",
+              "characterIds": [],
+              "sceneId": "SC04",
+              "narrationRef": "S16",
+              "background": "หอประชุมรัฐสภา",
+              "props": [],
+              "action": "เวทีเดิมเปิดอีกครั้ง",
+              "pose": "นายกล่องยิ้มถือไมค์",
+              "emotion": "ยิ้มกว้าง",
+              "camera": "wide shot",
+              "cameraMovement": "ใช้การเคลื่อนกล้องเมื่อช่วยเล่าเรื่องเท่านั้น",
+              "composition": "เวทีไฟฉูดฉาด",
+              "lighting": "ไฟเวทีใหม่",
+              "atmosphere": "สอดคล้องกับอารมณ์ของบท",
+              "visualEffects": [],
+              "cards": [
+                "stamp: คำตัดสิน"
+              ],
+              "assets": [
+                "a1"
+              ],
+              "transition": "เลือกตามจังหวะเรื่อง",
+              "importantVisualEvents": [],
+              "atText": [
+                "ป้ายคำสัญญาใหม่"
+              ],
+              "appearAtText": [
+                "บทเดิม"
+              ],
+              "holdAfter": 1
+            }
+          ]
+        }
+      ]
+    },
+    "assets": [
+      {
+        "id": "a1",
+        "draw": "นายกล่องยืนยิ้มถือไมค์"
+      },
+      {
+        "id": "a11",
+        "draw": "นายกล่องยกมือประกอบคำพูด"
+      },
+      {
+        "id": "a12",
+        "draw": "นายกล่องแจกซองเงิน"
+      },
+      {
+        "id": "a13",
+        "draw": "นายกล่องหน้าเซ็งกอดอก"
+      },
+      {
+        "id": "a2",
+        "draw": "หนูบัตรยืนกอดอกมองมือถือ"
+      },
+      {
+        "id": "a21",
+        "draw": "หนูบัตรเอื้อมกดปุ่มเครื่องโหวต"
+      },
+      {
+        "id": "a22",
+        "draw": "หนูบัตรเดินหนีโบกมือ"
+      },
+      {
+        "id": "p1",
+        "draw": "บัตรเลือกตั้งใบใหญ่เขียนว่า \"คำสัญญา\""
+      },
+      {
+        "id": "p2",
+        "draw": "เครื่องโหวตมีปุ่มใหญ่เขียน \"เปลี่ยน\""
+      },
+      {
+        "id": "p3",
+        "draw": "กองป้ายหาเสียงเป็นภูเขา"
+      },
+      {
+        "id": "p4",
+        "draw": "นาฬิกาทรายเม็ดทรายเป็นสตางค์"
+      }
+    ]
+  }
+}
